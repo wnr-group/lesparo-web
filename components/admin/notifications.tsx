@@ -140,7 +140,7 @@ export function NotificationBell({ initial }: { initial: Notifications }) {
               ))}
             </ul>
           ) : (
-            <p className="px-4 py-5 text-sm text-muted">You are all caught up. New wholesale enquiries appear here as soon as they arrive, and clear once you open them.</p>
+            <p className="px-4 py-5 text-sm text-muted">You are all caught up. New B2B enquiries appear here as soon as they arrive, and clear once you open them.</p>
           )}
           <Link href="/admin/enquiries?status=new" onClick={() => setOpen(false)} className="block border-t border-line px-4 py-3 text-center text-sm font-medium text-indigo hover:bg-ivory">
             View all enquiries
@@ -154,7 +154,7 @@ export function NotificationBell({ initial }: { initial: Notifications }) {
             <Bell className="size-4" aria-hidden />
           </span>
           <div className="min-w-0 flex-1 text-sm">
-            <p className="font-semibold">New enquiry received</p>
+            <p className="font-semibold">New B2B enquiry received</p>
             <p className="mt-0.5 truncate text-ink-soft">
               {toast.number} · {toast.name}
             </p>

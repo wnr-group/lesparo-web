@@ -11,6 +11,7 @@ import { sanitiseSearch } from "@/lib/catalogue/queries";
 import { requestDb } from "@/lib/db";
 import { publicMediaUrl } from "@/lib/storage";
 import { deleteProduct } from "./actions";
+import { categoryOptions } from "./shared";
 
 const PAGE_SIZE = 30;
 
@@ -23,7 +24,7 @@ export default async function AdminProductsPage(props: PageProps<"/admin/product
 
   const isAdmin = (await getStaffSession())?.isAdmin ?? false;
   const db = await requestDb();
-  const categories = await db.category.findMany({ select: { id: true, name: true, parent_id: true }, orderBy: { display_order: "asc" } });
+  const categories = await categoryOptions();
   const where: Prisma.ProductWhereInput = {
     ...(q && { OR: [{ name: { contains: q, mode: "insensitive" as const } }, { slug: { contains: q, mode: "insensitive" as const } }, { sku: { contains: q, mode: "insensitive" as const } }, { fabric: { contains: q, mode: "insensitive" as const } }] }),
     ...(status === "published"
@@ -44,7 +45,8 @@ export default async function AdminProductsPage(props: PageProps<"/admin/product
         category: { select: { name: true } },
         images: { select: { storage_path: true, is_primary: true }, orderBy: { display_order: "asc" } },
       },
-      orderBy: { updated_at: "desc" },
+      // Published products first, then drafts; the most recently changed first within each.
+      orderBy: [{ is_published: "desc" }, { updated_at: "desc" }],
       skip: (page - 1) * PAGE_SIZE,
       take: PAGE_SIZE,
     }),
@@ -58,7 +60,6 @@ export default async function AdminProductsPage(props: PageProps<"/admin/product
     if (p > 1) params.set("page", String(p));
     return `/admin/products${params.size ? `?${params}` : ""}`;
   };
-  const nameOf = (id: string | null) => categories.find((c) => c.id === id)?.name;
 
   return (
     <>
@@ -95,11 +96,16 @@ export default async function AdminProductsPage(props: PageProps<"/admin/product
           </label>
           <select id="category" name="category" defaultValue={category} className="field h-9 py-0 text-sm">
             <option value="">All</option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.parent_id ? `${nameOf(c.parent_id)} › ` : ""}
-                {c.name}
-              </option>
+            {[true, false].map((visible) => (
+              <optgroup key={String(visible)} label={visible ? "On the website" : "Hidden from customers"}>
+                {categories
+                  .filter((c) => c.visible === visible)
+                  .map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.label}
+                    </option>
+                  ))}
+              </optgroup>
             ))}
           </select>
         </div>
