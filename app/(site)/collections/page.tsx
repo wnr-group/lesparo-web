@@ -10,7 +10,7 @@ import { getCategoryTree } from "@/lib/catalogue/queries";
 
 export const metadata: Metadata = {
   title: "Collections",
-  description: "LESPARO garments for gents and kids, and unstitched fabrics: lungi, kavi, towels and kerchiefs.",
+  description: "LESPARO garments for gents: shorts, track pants, 3/4ths and hoodies.",
   alternates: { canonical: "/collections" },
 };
 
@@ -23,7 +23,7 @@ export default async function CollectionsPage() {
         <h1 className="mt-3 max-w-xl font-display text-[clamp(2.4rem,1.4rem+4vw,5rem)] font-extrabold uppercase leading-[0.95] tracking-tight">
           <SplitWords onLoad>Shop the</SplitWords> <SplitWords onLoad className="text-white/55">whole range</SplitWords>
         </h1>
-        <p className="mt-5 max-w-md text-white/70">Gents and kids garments, and woven fabrics from Erode: pick a range, or send us a wholesale enquiry.</p>
+        <p className="mt-5 max-w-md text-white/70">Gents garments from Erode: pick a range, or send us a wholesale enquiry.</p>
         <div className="mt-8 flex flex-wrap gap-3">
           <Link href="/shop" className="inline-flex h-12 items-center gap-2 rounded-full bg-white px-6 text-sm font-bold text-ink transition-transform hover:-translate-y-0.5">
             Shop all <ArrowRight className="size-4" aria-hidden />

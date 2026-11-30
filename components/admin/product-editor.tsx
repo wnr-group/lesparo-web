@@ -1,12 +1,17 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Plus, Star, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Eye, ImagePlus, Plus, Star, Trash2, X } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useRef, useState, useTransition } from "react";
+import { BUSINESS } from "@/lib/business";
+import { DELIVERY_POINTS, PLACEHOLDER_CARE, PLACEHOLDER_SIZE_NOTE } from "@/lib/catalogue/placeholder-content";
+import { composeSpecs, splitSpecs, type SpecParts } from "@/lib/catalogue/product-specs";
 import { slugify } from "@/lib/validation/catalogue";
-import { setDraft, type Draft } from "./card-preview";
+import { buttonClass } from "@/components/ui/button";
+import { CardPreview } from "./card-preview";
 import { FilePicker } from "./file-picker";
 import { ActionButton, ActionForm, FieldError } from "./forms";
+import { ProductPagePreview, type PagePreview } from "./product-page-preview";
 
 type ActionState = { ok?: boolean; error?: string; fields?: Record<string, string> };
 type Spec = { label: string; value: string };
@@ -49,13 +54,6 @@ const EMPTY: EditableProduct = {
   seoDescription: null,
 };
 
-/** Reads the card-relevant fields straight from the form, so uncontrolled inputs are covered too. */
-function readDraft(form: HTMLFormElement): Draft {
-  const fd = new FormData(form);
-  const text = (k: string) => String(fd.get(k) ?? "");
-  return { name: text("name"), fabric: text("fabric"), description: text("description"), categoryId: text("categoryId"), price: text("price"), quoteEnabled: fd.get("quoteEnabled") === "on", retailEnabled: fd.get("retailEnabled") === "on" };
-}
-
 function L({ htmlFor, children, hint }: { htmlFor: string; children: React.ReactNode; hint?: string }) {
   return (
     <label htmlFor={htmlFor} className="mb-1 block text-xs text-muted">
@@ -65,161 +63,348 @@ function L({ htmlFor, children, hint }: { htmlFor: string; children: React.React
   );
 }
 
+/** A heading drawn like the section headings on the product page. */
+function Heading({ children, note }: { children: string; note?: string }) {
+  return (
+    <div className="mb-3">
+      <h3 className="flex items-center gap-2.5 text-base font-bold text-indigo-deep">
+        <span aria-hidden className="h-5 w-1.5 rounded-full bg-indigo-deep" />
+        {children}
+      </h3>
+      {note && <p className="mt-1 text-xs text-muted">{note}</p>}
+    </div>
+  );
+}
+
+/** One of the expandable panels at the foot of the product page. */
+function Fold({ title, open, children }: { title: string; open?: boolean; children: React.ReactNode }) {
+  return (
+    <details open={open} className="group border-b border-line last:border-b-0">
+      <summary className="flex cursor-pointer list-none items-center justify-between py-3.5 text-[0.95rem] font-semibold text-indigo-deep [&::-webkit-details-marker]:hidden">
+        {title}
+        <ArrowDown aria-hidden className="size-4 transition-transform group-open:rotate-180" />
+      </summary>
+      <div className="pb-4">{children}</div>
+    </details>
+  );
+}
+
+/** New products: choose photos and see them laid out like the product page gallery, with the first as the main photo. */
+function PhotoPicker({ urls, onPick }: { urls: string[]; onPick: (files: File[]) => void }) {
+  return (
+    <div>
+      <h3 className="mb-2 text-sm font-medium">Photos</h3>
+      <div className="flex flex-wrap items-start gap-3">
+        {urls.map((u, i) => (
+          <div key={u} className="relative aspect-[3/4] w-20 overflow-hidden rounded-lg bg-[#eceef5] ring-1 ring-line">
+            {/* eslint-disable-next-line @next/next/no-img-element -- a local preview of a file not uploaded yet */}
+            <img src={u} alt={`Photo ${i + 1}`} className="size-full object-cover" />
+            {i === 0 && <span className="absolute inset-x-0 bottom-0 bg-indigo-deep/90 py-0.5 text-center text-[0.6rem] font-semibold uppercase tracking-wider text-white">Main</span>}
+          </div>
+        ))}
+        <label htmlFor="new-images" className="grid aspect-[3/4] w-28 cursor-pointer place-items-center rounded-lg border border-dashed border-sand bg-[#eceef5] px-2 text-center text-xs text-ink-soft has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-indigo">
+          <span>
+            <ImagePlus aria-hidden className="mx-auto mb-1 size-6 text-indigo" />
+            {urls.length ? "Choose again" : "Add product photos"}
+          </span>
+          <input id="new-images" name="images" type="file" multiple accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => onPick([...(e.target.files ?? [])])} />
+        </label>
+      </div>
+      <p className="mt-2 text-xs text-muted">JPG, PNG or WebP, up to 10 MB each, up to 12. The first is the main photo; you can reorder them after saving.</p>
+    </div>
+  );
+}
+
 export function ProductEditor({
   action,
   product,
   categories,
   isNew,
+  images = [],
 }: {
   action: (state: ActionState, fd: FormData) => Promise<ActionState>;
   product: EditableProduct | null;
-  categories: { id: string; label: string }[];
+  categories: { id: string; label: string; visible: boolean }[];
   isNew: boolean;
+  /** Photos already saved on the product, for the preview. */
+  images?: { url: string; alt: string }[];
 }) {
   const p = product ?? EMPTY;
   const [name, setName] = useState(p.name);
   const [slug, setSlug] = useState(p.slug);
   const [slugTouched, setSlugTouched] = useState(!isNew);
-  const [specs, setSpecs] = useState<Spec[]>(p.specs);
+  const [parts, setParts] = useState<SpecParts>(() => splitSpecs(p.specs));
   const [retail, setRetail] = useState(p.retailEnabled);
+  const [categoryId, setCategoryId] = useState(p.categoryId ?? "");
+  const [sizes, setSizes] = useState(p.sizes.join(", "));
+  const [quote, setQuote] = useState(p.quoteEnabled);
+  const [price, setPrice] = useState(p.price?.toString() ?? "");
+  const [fabric, setFabric] = useState(p.fabric ?? "");
+  const [packing, setPacking] = useState(p.packing ?? "");
+  const [description, setDescription] = useState(p.description ?? "");
+  const [sku, setSku] = useState(p.sku ?? "");
+  const [photos, setPhotos] = useState<string[]>([]);
+  const [view, setView] = useState<"page" | "card">("page");
+  const large = useRef<HTMLDialogElement>(null);
+  useEffect(() => () => photos.forEach((u) => URL.revokeObjectURL(u)), [photos]);
   const wrap = useRef<HTMLDivElement>(null);
 
-  // Feed the card preview: once on mount, then on every change below; cleared when the editor goes away.
+  const change = (next: Partial<SpecParts>) => setParts((old) => ({ ...old, ...next }));
+  const setHighlight = (i: number, next: Partial<Spec>) => change({ others: parts.others.map((s, j) => (j === i ? { ...s, ...next } : s)) });
+  const setFeature = (i: number, next: Partial<SpecParts["features"][number]>) => change({ features: parts.features.map((f, j) => (j === i ? { ...f, ...next } : f)) });
+  const moveFeature = (i: number, by: -1 | 1) => {
+    const features = [...parts.features];
+    [features[i], features[i + by]] = [features[i + by], features[i]];
+    change({ features });
+  };
+  const sizeList = sizes.split(",").map((s) => s.trim().toUpperCase()).filter(Boolean);
+  const uses = [...new Set(parts.suitable.split(",").map((s) => s.trim()).filter(Boolean))];
+  const categoryName = categories.find((c) => c.id === categoryId)?.label.split(" › ").pop();
+
+  const shownImages = isNew ? photos.map((url, i) => ({ url, alt: `Photo ${i + 1}` })) : images;
+  const preview: PagePreview = {
+    images: shownImages,
+    name,
+    categoryName: categoryName ?? null,
+    retail,
+    price,
+    quote,
+    sizes: sizeList,
+    uses,
+    fabric,
+    packing,
+    highlights: parts.others,
+    description,
+    care: parts.care.split("\n").map((l) => l.trim()).filter(Boolean),
+    sizeGuide: parts.sizeGuide,
+    features: parts.features,
+    sku,
+  };
+
+  // React empties a form after its action runs, even when saving failed. Keep what was typed and the photos chosen.
   useEffect(() => {
     const form = wrap.current?.closest("form");
-    if (form) setDraft(readDraft(form));
-    return () => setDraft(null);
+    const keep = (e: Event) => e.preventDefault();
+    form?.addEventListener("reset", keep);
+    return () => form?.removeEventListener("reset", keep);
   }, []);
 
   return (
-    <ActionForm action={action} submitLabel={isNew ? "Create product" : "Save product"} className="space-y-8">
-      <div
-        ref={wrap}
-        className="space-y-8"
-        onChange={(e) => {
-          const form = (e.target as HTMLElement).closest("form");
-          if (form) setDraft(readDraft(form));
-        }}
-      >
-      <input type="hidden" name="specs" value={JSON.stringify(specs.filter((s) => s.label.trim() && s.value.trim()))} />
-      {isNew && (
-        <section>
-          <h3 className="mb-2 text-sm font-medium">Images</h3>
-          <p className="mb-3 text-xs text-muted">JPG, PNG or WebP, up to 10 MB each, up to 12. The first is the main image; you can reorder or change them after saving.</p>
-          <FilePicker id="new-images" name="images" multiple accept="image/jpeg,image/png,image/webp" label="Choose images" />
-        </section>
-      )}
+    <ActionForm action={action} submitLabel={isNew ? "Create product" : "Save product"}>
+      <div ref={wrap} className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,25rem)]">
+        <div className="min-w-0 space-y-8">
+        <input type="hidden" name="specs" value={JSON.stringify(composeSpecs(parts))} />
+        <button type="button" onClick={() => large.current?.showModal()} className={`${buttonClass("secondary", "sm")} xl:hidden`}>
+          <Eye className="size-4" aria-hidden /> Preview product page
+        </button>
 
-      <section className="grid gap-4 md:grid-cols-2">
-        <div>
-          <L htmlFor="name">Name</L>
-          <input
-            id="name"
-            name="name"
-            required
-            value={name}
-            onChange={(e) => {
-              setName(e.target.value);
-              if (!slugTouched) setSlug(slugify(e.target.value));
-            }}
-            className="field h-10 py-0"
-          />
-          <FieldError name="name" />
-        </div>
-        <div>
-          <L htmlFor="slug" hint="used in the URL">
-            Slug
-          </L>
-          <input
-            id="slug"
-            name="slug"
-            required
-            value={slug}
-            onChange={(e) => {
-              setSlugTouched(true);
-              setSlug(e.target.value);
-            }}
-            className="field h-10 py-0 font-mono text-sm"
-          />
-          <FieldError name="slug" />
-        </div>
-        <div>
-          <L htmlFor="categoryId">Category</L>
-          <select id="categoryId" name="categoryId" defaultValue={p.categoryId ?? ""} className="field h-10 py-0">
-            <option value="">— None —</option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.label}
-              </option>
+        {/* Breadcrumb: Shop › category › name */}
+        <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
+          <span>Shop</span>
+          <span aria-hidden>›</span>
+          <label htmlFor="categoryId" className="sr-only">
+            Category
+          </label>
+          <select id="categoryId" name="categoryId" value={categoryId} onChange={(e) => setCategoryId(e.target.value)} className="field h-9 w-auto max-w-full py-0 text-sm">
+            <option value="">Choose a category</option>
+            {[true, false].map((visible) => (
+              <optgroup key={String(visible)} label={visible ? "On the website" : "Hidden from customers"}>
+                {categories
+                  .filter((c) => c.visible === visible)
+                  .map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.label}
+                    </option>
+                  ))}
+              </optgroup>
             ))}
           </select>
+          <span aria-hidden>›</span>
+          <span className="min-w-0 truncate text-ink">{name || "New product"}</span>
           <FieldError name="categoryId" />
         </div>
-        <div>
-          <L htmlFor="sku">SKU / reference</L>
-          <input id="sku" name="sku" defaultValue={p.sku ?? ""} className="field h-10 py-0" />
-          <FieldError name="sku" />
-        </div>
-        <div className="md:col-span-2">
-          <L htmlFor="description">Description</L>
-          <textarea id="description" name="description" rows={4} defaultValue={p.description ?? ""} className="field" />
-        </div>
-        <div>
-          <L htmlFor="fabric">Fabric</L>
-          <input id="fabric" name="fabric" defaultValue={p.fabric ?? ""} className="field h-10 py-0" />
-        </div>
-        <div>
-          <L htmlFor="sizes" hint="comma-separated">
-            Sizes
-          </L>
-          <input id="sizes" name="sizes" defaultValue={p.sizes.join(", ")} placeholder="M, L, XL, 2XL" className="field h-10 py-0" />
-        </div>
-        <div className="md:col-span-2">
-          <L htmlFor="packing">Packing</L>
-          <input id="packing" name="packing" defaultValue={p.packing ?? ""} placeholder="Set of six pcs" className="field h-10 py-0" />
-        </div>
-      </section>
 
-      <section>
-        <h3 className="mb-2 text-sm font-medium">Specifications</h3>
-        <p className="mb-3 text-xs text-muted">Shown on the product page in this order. Use label “Feature” for bullet points.</p>
-        <ul className="space-y-2">
-          {specs.map((s, i) => (
-            <li key={i} className="grid grid-cols-[10rem_1fr_auto] gap-2">
-              <input aria-label={`Specification ${i + 1} label`} value={s.label} onChange={(e) => setSpecs((ss) => ss.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))} className="field h-9 py-0 text-sm" />
-              <input aria-label={`Specification ${i + 1} value`} value={s.value} onChange={(e) => setSpecs((ss) => ss.map((x, j) => (j === i ? { ...x, value: e.target.value } : x)))} className="field h-9 py-0 text-sm" />
-              <button type="button" onClick={() => setSpecs((ss) => ss.filter((_, j) => j !== i))} className="px-2 text-muted hover:text-danger" aria-label={`Remove specification ${i + 1}`}>
-                <X className="size-4" aria-hidden />
-              </button>
-            </li>
-          ))}
-        </ul>
-        <button type="button" onClick={() => setSpecs((ss) => [...ss, { label: "", value: "" }])} className="mt-3 inline-flex items-center gap-1 text-sm text-indigo hover:underline">
-          <Plus className="size-4" aria-hidden /> Add specification
-        </button>
-        <FieldError name="specs" />
-      </section>
+        {isNew && <PhotoPicker urls={photos} onPick={(files) => setPhotos(files.map((f) => URL.createObjectURL(f)))} />}
 
-      <section className="grid gap-4 md:grid-cols-2">
-        <fieldset className="space-y-2 border border-line p-4">
-          <legend className="px-1 text-sm font-medium">Ordering</legend>
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" name="quoteEnabled" defaultChecked={p.quoteEnabled} className="accent-indigo" /> Wholesale (B2B): show Enquire now
-          </label>
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" name="retailEnabled" checked={retail} onChange={(e) => setRetail(e.target.checked)} className="accent-indigo" /> Retail (B2C): show price, Add to cart and Buy now
-          </label>
-          <FieldError name="quoteEnabled" />
-          {retail && (
-            <div className="pt-2">
-              <L htmlFor="price">Price (INR)</L>
-              <input id="price" name="price" inputMode="decimal" defaultValue={p.price ?? ""} className="field h-10 py-0" />
-              <FieldError name="price" />
-              <p className="mt-1 text-xs text-muted">Retail price per piece. You can also edit prices for many products at once under Pricing.</p>
+        <div>
+          <div className="min-w-0 space-y-6">
+            <div>
+              <L htmlFor="name">Product name</L>
+              <input
+                id="name"
+                name="name"
+                required
+                value={name}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  if (!slugTouched) setSlug(slugify(e.target.value));
+                }}
+                placeholder="Product name"
+                className="field h-12 py-0 text-xl font-semibold text-indigo-deep"
+              />
+              <FieldError name="name" />
+              <div className="mt-2 flex items-center gap-2">
+                <label htmlFor="slug" className="shrink-0 text-xs text-muted">
+                  Web address: /products/
+                </label>
+                <input
+                  id="slug"
+                  name="slug"
+                  required
+                  value={slug}
+                  onChange={(e) => {
+                    setSlugTouched(true);
+                    setSlug(e.target.value);
+                  }}
+                  className="field h-8 min-w-0 flex-1 py-0 font-mono text-xs"
+                />
+              </div>
+              <FieldError name="slug" />
             </div>
-          )}
-        </fieldset>
-        <fieldset className="space-y-2 border border-line p-4">
+
+            <section className="border-t border-line pt-5">
+              <label className="flex items-center gap-2 text-sm font-medium">
+                <input type="checkbox" name="retailEnabled" checked={retail} onChange={(e) => setRetail(e.target.checked)} className="accent-indigo" /> Retail: show price, Add to cart and Buy now
+              </label>
+              {retail && (
+                <div className="mt-3">
+                  <L htmlFor="price">Price (₹)</L>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <input id="price" name="price" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="0" className="field h-12 w-40 py-0 text-2xl font-extrabold text-indigo-deep" />
+                    <span className="text-xs font-semibold text-offer">(Inclusive of taxes)</span>
+                    <span className="text-xs text-muted">per piece</span>
+                  </div>
+                  <FieldError name="price" />
+                </div>
+              )}
+            </section>
+
+            <section className="border-t border-line pt-5">
+              <label htmlFor="sizes" className="mb-1 block text-base font-semibold text-indigo-deep">
+                Size
+              </label>
+              <input id="sizes" name="sizes" value={sizes} onChange={(e) => setSizes(e.target.value)} placeholder="M, L, XL, 2XL" className="field h-10 py-0" />
+              <p className="mt-1 text-xs text-muted">Separate sizes with commas.</p>
+            </section>
+
+            <section className="border-t border-line pt-5">
+              <label className="flex items-center gap-2 text-sm font-medium">
+                <input type="checkbox" name="quoteEnabled" checked={quote} onChange={(e) => setQuote(e.target.checked)} className="accent-indigo" /> Wholesale &amp; bulk: show “Buying for a shop?” and Enquire now
+              </label>
+              <FieldError name="quoteEnabled" />
+            </section>
+
+            <section className="border-t border-line pt-5">
+              <Heading note="Separate with commas. Each becomes a tile; its icon is picked from the words.">Suitable for</Heading>
+              <input aria-label="Suitable for" value={parts.suitable} onChange={(e) => change({ suitable: e.target.value })} placeholder="Daily wear, Sports, Travel" className="field h-10 py-0" />
+            </section>
+
+            <section className="border-t border-line pt-5">
+              <Heading note="Greyed lines fill in by themselves.">Key highlights</Heading>
+              <div className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+                {[
+                  ["Country of origin", "India"],
+                  ["Product type", categoryName ?? "From the category"],
+                  ["Sizes", sizeList.join(", ") || "From the sizes above"],
+                ].map(([label, value]) => (
+                  <div key={label}>
+                    <p className="mb-1 text-xs text-muted">{label}</p>
+                    <p className="flex min-h-10 items-center rounded-lg bg-linen px-3 py-1.5 text-sm text-ink-soft">{value}</p>
+                  </div>
+                ))}
+                <div>
+                  <L htmlFor="fabric">Fabric</L>
+                  <input id="fabric" name="fabric" value={fabric} onChange={(e) => setFabric(e.target.value)} placeholder="Cotton single jersey" className="field h-10 py-0" />
+                </div>
+                <div>
+                  <L htmlFor="packing">Packing</L>
+                  <input id="packing" name="packing" value={packing} onChange={(e) => setPacking(e.target.value)} placeholder="Set of six pcs" className="field h-10 py-0" />
+                </div>
+              </div>
+              <ul className="mt-3 space-y-2">
+                {parts.others.map((s, i) => (
+                  <li key={i} className="grid grid-cols-[10rem_minmax(0,1fr)_auto] gap-2">
+                    <input aria-label={`Highlight ${i + 1} label`} value={s.label} onChange={(e) => setHighlight(i, { label: e.target.value })} placeholder="Fit" className="field h-9 py-0 text-sm" />
+                    <input aria-label={`Highlight ${i + 1} value`} value={s.value} onChange={(e) => setHighlight(i, { value: e.target.value })} placeholder="Regular" className="field h-9 py-0 text-sm" />
+                    <button type="button" onClick={() => change({ others: parts.others.filter((_, j) => j !== i) })} className="px-2 text-muted hover:text-danger" aria-label={`Remove highlight ${i + 1}`}>
+                      <X className="size-4" aria-hidden />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <button type="button" onClick={() => change({ others: [...parts.others, { label: "", value: "" }] })} className="mt-3 inline-flex items-center gap-1 text-sm text-indigo hover:underline">
+                <Plus className="size-4" aria-hidden /> Add highlight
+              </button>
+            </section>
+
+            <div className="rounded-xl border border-line bg-white px-5">
+              <Fold title="Product details" open>
+                <label htmlFor="description" className="sr-only">
+                  Description
+                </label>
+                <textarea id="description" name="description" rows={5} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Describe the product" className="field text-sm" />
+              </Fold>
+              <Fold title="Care instructions" open>
+                <textarea aria-label="Care instructions" rows={4} value={parts.care} onChange={(e) => change({ care: e.target.value })} placeholder={PLACEHOLDER_CARE.join("\n")} className="field text-sm" />
+                <p className="mt-1 text-xs text-muted">One per line. Left empty, the page shows the standard lines in grey.</p>
+              </Fold>
+              <Fold title="Size guide" open>
+                <textarea aria-label="Size guide" rows={3} value={parts.sizeGuide} onChange={(e) => change({ sizeGuide: e.target.value })} placeholder={PLACEHOLDER_SIZE_NOTE} className="field text-sm" />
+              </Fold>
+              <Fold title="Delivery, returns & wholesale">
+                <p className="mb-2 text-xs text-muted">The same on every product.</p>
+                <dl className="space-y-2 text-sm">
+                  {DELIVERY_POINTS.map((d) => (
+                    <div key={d.title}>
+                      <dt className="font-semibold">{d.title}</dt>
+                      <dd className="text-ink-soft">{d.body}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </Fold>
+              <Fold title="Questions?">
+                <p className="text-sm text-ink-soft">
+                  The same on every product: call {BUSINESS.phone.display} or customer care {BUSINESS.customerCare.display}.
+                </p>
+              </Fold>
+            </div>
+
+            <div className="ml-auto max-w-xs">
+              <L htmlFor="sku">SKU ID</L>
+              <input id="sku" name="sku" value={sku} onChange={(e) => setSku(e.target.value)} placeholder="LSP-000" className="field h-10 py-0" />
+              <FieldError name="sku" />
+            </div>
+          </div>
+        </div>
+
+        <section className="border-t border-line pt-6">
+          <Heading note="Shown further down the page beside a close-up of the first photo. The page shows the first sentence of each description.">Features</Heading>
+          <ul className="space-y-3">
+            {parts.features.map((f, i) => (
+              <li key={i} className="grid gap-2 rounded-xl border border-line p-3 md:grid-cols-[14rem_minmax(0,1fr)_auto] md:items-start">
+                <input aria-label={`Feature ${i + 1} title`} value={f.title} maxLength={69} onChange={(e) => setFeature(i, { title: e.target.value })} placeholder="Title" className="field h-10 py-0 text-sm font-semibold" />
+                <textarea aria-label={`Feature ${i + 1} description`} value={f.text} rows={2} onChange={(e) => setFeature(i, { text: e.target.value })} placeholder="Description" className="field text-sm" />
+                <span className="flex items-center text-muted">
+                  <button type="button" disabled={i === 0} onClick={() => moveFeature(i, -1)} className="p-1.5 hover:text-ink disabled:opacity-30" aria-label={`Move feature ${i + 1} up`}>
+                    <ArrowUp className="size-4" aria-hidden />
+                  </button>
+                  <button type="button" disabled={i === parts.features.length - 1} onClick={() => moveFeature(i, 1)} className="p-1.5 hover:text-ink disabled:opacity-30" aria-label={`Move feature ${i + 1} down`}>
+                    <ArrowDown className="size-4" aria-hidden />
+                  </button>
+                  <button type="button" onClick={() => change({ features: parts.features.filter((_, j) => j !== i) })} className="p-1.5 hover:text-danger" aria-label={`Remove feature ${i + 1}`}>
+                    <X className="size-4" aria-hidden />
+                  </button>
+                </span>
+              </li>
+            ))}
+          </ul>
+          <button type="button" onClick={() => change({ features: [...parts.features, { title: "", text: "" }] })} className="mt-3 inline-flex items-center gap-1 text-sm text-indigo hover:underline">
+            <Plus className="size-4" aria-hidden /> Add feature
+          </button>
+          <FieldError name="specs" />
+        </section>
+
+        <fieldset className="flex flex-wrap gap-6 border border-line p-4">
           <legend className="px-1 text-sm font-medium">Visibility</legend>
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" name="isPublished" defaultChecked={p.isPublished} className="accent-indigo" /> Published on the website
@@ -228,25 +413,63 @@ export function ProductEditor({
             <input type="checkbox" name="isFeatured" defaultChecked={p.isFeatured} className="accent-indigo" /> Featured (sorted first)
           </label>
         </fieldset>
-      </section>
 
-      <details className="border border-line p-4">
-        <summary className="cursor-pointer text-sm font-medium">Search engine settings</summary>
-        <div className="mt-4 grid gap-4">
-          <div>
-            <L htmlFor="seoTitle" hint="max 70 characters">
-              SEO title
-            </L>
-            <input id="seoTitle" name="seoTitle" maxLength={70} defaultValue={p.seoTitle ?? ""} className="field h-10 py-0" />
+        <details className="border border-line p-4">
+          <summary className="cursor-pointer text-sm font-medium">Search engine settings</summary>
+          <div className="mt-4 grid gap-4">
+            <div>
+              <L htmlFor="seoTitle" hint="max 70 characters">
+                SEO title
+              </L>
+              <input id="seoTitle" name="seoTitle" maxLength={70} defaultValue={p.seoTitle ?? ""} className="field h-10 py-0" />
+            </div>
+            <div>
+              <L htmlFor="seoDescription" hint="max 170 characters">
+                SEO description
+              </L>
+              <textarea id="seoDescription" name="seoDescription" maxLength={170} rows={2} defaultValue={p.seoDescription ?? ""} className="field" />
+            </div>
           </div>
-          <div>
-            <L htmlFor="seoDescription" hint="max 170 characters">
-              SEO description
-            </L>
-            <textarea id="seoDescription" name="seoDescription" maxLength={170} rows={2} defaultValue={p.seoDescription ?? ""} className="field" />
-          </div>
+        </details>
         </div>
-      </details>
+
+        <aside aria-label="Preview" className="hidden xl:sticky xl:top-16 xl:flex xl:max-h-[calc(100dvh-5rem)] xl:flex-col xl:self-start">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <div className="flex gap-1 rounded-full bg-linen p-1 text-xs font-semibold">
+              {(["page", "card"] as const).map((v) => (
+                <button key={v} type="button" onClick={() => setView(v)} aria-pressed={view === v} className={`rounded-full px-3 py-1.5 ${view === v ? "bg-ink text-white" : "text-ink-soft"}`}>
+                  {v === "page" ? "Product page" : "Shop card"}
+                </button>
+              ))}
+            </div>
+            <button type="button" onClick={() => large.current?.showModal()} className="text-xs font-semibold text-indigo hover:underline">
+              Large preview
+            </button>
+          </div>
+          <div className="min-h-0 overflow-y-auto rounded-2xl border border-line bg-white p-4">
+            {view === "page" ? (
+              <ProductPagePreview data={preview} />
+            ) : (
+              <CardPreview
+                draft={{ name, fabric, description, categoryId, price, quoteEnabled: quote, retailEnabled: retail }}
+                images={shownImages.map((i) => ({ ...i, width: null, height: null }))}
+                categories={categories.map((c) => ({ id: c.id, name: c.label.split(" › ").pop() ?? c.label, slug: "" }))}
+              />
+            )}
+          </div>
+        </aside>
+
+        <dialog ref={large} aria-label="Product page preview" className="m-auto max-h-[92dvh] w-[min(68rem,94vw)] rounded-2xl p-0 backdrop:bg-black/60">
+          <div className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-line bg-white px-5 py-3">
+            <p className="text-sm font-semibold">Preview: how customers will see it</p>
+            <button type="button" onClick={() => large.current?.close()} className={buttonClass("secondary", "sm")}>
+              <X className="size-4" aria-hidden /> Close
+            </button>
+          </div>
+          <div className="p-5">
+            <ProductPagePreview data={preview} wide />
+          </div>
+        </dialog>
       </div>
     </ActionForm>
   );
@@ -274,7 +497,7 @@ export function ImageManager({
   return (
     <div aria-busy={pending}>
       {images.length ? (
-        <ol className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+        <ol className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-6">
           {images.map((img, i) => (
             <li key={img.id} className="border border-line bg-ivory p-2">
               <div className="relative aspect-[513/655] bg-plate">

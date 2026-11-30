@@ -10,7 +10,7 @@ import { SiteNav } from "./site-nav";
 /**
  * The navigation, built from the live category tree: Shop, Men, Trending, About, Wholesale, Contact.
  * A link is only added when its category exists, so a menu never points at something the catalogue does not sell.
- * Photographs: Men and Women use studio/licensed photography in public/menu (see SOURCES.txt there); Kids and Hoodies use
+ * Photographs: Men uses studio photography in public/menu (see SOURCES.txt there); Hoodies uses
  * existing project photography and real catalogue product photos. Catalogue product images themselves are never altered.
  */
 
@@ -37,7 +37,7 @@ async function buildNav(): Promise<NavItem[]> {
 
   const items: NavItem[] = [];
 
-  // Shop: the whole catalogue, by audience and by range.
+  // Shop: the whole catalogue, by range.
   items.push({
     key: "shop",
     label: "Shop",
@@ -47,8 +47,7 @@ async function buildNav(): Promise<NavItem[]> {
       blurb: "The full LESPARO catalogue: shorts, track pants, 3/4th pants, T-shirts and hoodies.",
       columns: [
         ...col("Browse", [{ label: "Shop all", href: "/shop" }, { label: "New arrivals", href: "/shop?sort=newest" }]),
-        ...col("By audience", [...link("gents", "Men’s wear"), ...link("women", "Women’s wear"), ...link("kids", "Kids’ wear"), ...link("boys", "Boys’ wear")]),
-        ...col("By range", [...link("hoodies", "Hoodies"), ...link("new-styles", "New styles")]),
+        ...col("By range", [...link("gents", "Men’s wear"), ...link("hoodies", "Hoodies"), ...link("new-styles", "New styles")]),
       ],
       tiles: [{ label: "Shop all", href: "/shop", image: "/menu/men-casual.jpg", pos: "50% 22%" }],
       shape: "portrait",

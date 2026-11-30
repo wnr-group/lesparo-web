@@ -35,7 +35,6 @@ const HISTORY = [
     body: "Mr. Yuvaraj founds R. Yuvaraj in Erode, a city known for textiles. The business begins by supplying lungis, dhoties and mull cloth to Kerala.",
     photo: { src: "/history/1979.jpg", pos: "50% 55%" },
     caption: "A weaver at a hand loom",
-    range: { src: "/history/today-lungi.jpg", pos: "50% 50%", label: "Lungi", href: "/collections/lungi" },
   },
   {
     year: "1999",
@@ -51,12 +50,11 @@ const HISTORY = [
     body: "After about two years in the family business, he starts Y. Sathish & Co.: churidar materials, Kerala special dhoties and Kerala sarees, sold to showrooms, chain stores and wholesalers in Kerala and Tamil Nadu.",
     photo: { src: "/history/2001.jpg", pos: "50% 50%" },
     caption: "Rolls of cloth, ready for showrooms",
-    range: { src: "/history/today-kavi.jpg", pos: "50% 50%", label: "Kavi dhothy", href: "/collections/kavi" },
   },
   {
     year: "2017",
     title: "Abija Exports and LESPARO",
-    body: "After his own market survey, he launches Abija Exports, the unit behind LESPARO: knitted and woven unisex and kids’ casual wear. Shorts, 3/4th pants and track suits for leisure, sports and ethnic wear.",
+    body: "After his own market survey, he launches Abija Exports, the unit behind LESPARO: knitted and woven casual wear. Shorts, 3/4th pants and track suits for leisure, sports and ethnic wear.",
     photo: { src: "/history/2017.jpg", pos: "50% 38%" },
     caption: "Yarn cones on a mill rack",
     range: { src: "/history/today-tracks.jpg", pos: "50% 50%", label: "Gents tracks", href: "/collections/gents-tracks" },
@@ -66,11 +64,11 @@ const HISTORY = [
 /** Vision text as words, so each can pull into focus with scroll. */
 const VISION = ["To be India’s most customer-centric company of leisure wear", "for people who need comfort, perfect wear."];
 
-/** The three ranges, each with a photograph from the studio shoot or the lifestyle artwork. */
+/** The ranges, each with a photograph from the studio shoot or the lifestyle artwork. */
 const RANGES = [
   { name: "Gents", href: "/collections/gents", note: "Shorts, tracks, 3/4th and T-shirts for men.", src: "/collections/gents.jpg", pos: "50% 28%" },
-  { name: "Kids", href: "/collections/kids", note: "Shorts, tracks and 3/4th for kids.", src: "/about/range-kids.jpg", pos: "50% 50%" },
-  { name: "Fabric unstitched", href: "/collections/fabric-unstitched", note: "Lungi, kavi dhothy, towels and kerchiefs: the woven lines the family trade began with.", src: "/about/range-fabric.jpg", pos: "50% 50%" },
+  { name: "Hoodies", href: "/collections/hoodies", note: "Hoodies for cooler days, with and without a zip.", src: "/menu/hoodies.jpg", pos: "50% 20%" },
+  { name: "New styles", href: "/collections/new-styles", note: "The newest styles from LESPARO.", src: "/looks/pattern-tee.jpg", pos: "50% 18%" },
 ];
 
 /** The quality policy in four short lines; the full wording is one click away, unchanged. */
@@ -121,7 +119,7 @@ export default function AboutPage() {
 
       {/* ========================================================== vision */}
       <section aria-labelledby="vision-heading" className="relative isolate overflow-clip bg-[#1c1d1a] py-16 text-white lg:py-24">
-        <Image src="/collections/banner-kids.jpg" alt="" fill sizes="100vw" className="scrub-parallax -z-10 object-cover opacity-45" style={{ objectPosition: "70% 40%" }} />
+        <Image src="/hero-bg/banner-category-hoodies.webp" alt="" fill sizes="100vw" className="scrub-parallax -z-10 object-cover opacity-45" style={{ objectPosition: "70% 0%" }} />
         <span aria-hidden className="absolute inset-0 -z-[5] bg-gradient-to-r from-black/85 via-black/55 to-black/25" />
         <div className="mx-auto max-w-page px-4 sm:px-6 lg:px-10">
           <p data-reveal="up" className="eyebrow !text-white/60">
@@ -170,7 +168,7 @@ export default function AboutPage() {
             What we make
           </p>
           <h2 id="range-heading" className="mt-4 max-w-4xl font-display text-[clamp(2.2rem,1.2rem+4vw,5rem)] font-extrabold uppercase leading-[0.95] tracking-tight">
-            <SplitWords>Garments, and the cloth behind them.</SplitWords>
+            <SplitWords>Garments made in Erode.</SplitWords>
           </h2>
           <ul className="mt-12 grid gap-4 md:grid-cols-3 md:gap-6 lg:mt-16">
             {RANGES.map(({ name, href, note, src, pos }, ri) => (
@@ -199,7 +197,7 @@ export default function AboutPage() {
         <div className="mx-auto grid max-w-page gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:items-center lg:gap-16 lg:px-10">
           <div data-reveal="clip" className="lg:col-span-6">
             <div className="relative aspect-[4/3] overflow-hidden bg-night lg:aspect-[5/4]">
-              <Image src="/about/range-fabric.jpg" alt="Woven LESPARO fabric" fill unoptimized sizes="(min-width:1024px) 50vw, 100vw" className="object-cover" />
+              <Image src="/spotlight/waist.jpg" alt="Close-up of the waistband, drawcord and stitching on LESPARO track pants" fill sizes="(min-width:1024px) 50vw, 100vw" className="object-cover" style={{ objectPosition: "50% 25%" }} />
             </div>
           </div>
           <div className="lg:col-span-6">

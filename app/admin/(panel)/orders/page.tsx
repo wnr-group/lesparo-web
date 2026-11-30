@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AudienceTag } from "@/components/admin/audience";
 import { formatDate, PageHeader, Pagination, Table } from "@/components/admin/ui";
 import { Badge, EmptyState } from "@/components/ui/primitives";
 import type { Prisma } from "@prisma/client";
@@ -23,7 +24,7 @@ export default async function OrdersPage(props: PageProps<"/admin/orders">) {
 
   return (
     <>
-      <PageHeader title="Retail orders" description={`${count} order${count === 1 ? "" : "s"} from the website cart. Wholesale requests are under Enquiries.`} />
+      <PageHeader title="Retail orders" tag={<AudienceTag type="retail" />} description={`${count} order${count === 1 ? "" : "s"} from the website cart. Wholesale requests are under B2B enquiries.`} />
       <form className="mb-4 flex items-end gap-3" action="/admin/orders">
         <div>
           <label htmlFor="status" className="mb-1 block text-xs text-muted">
@@ -53,8 +54,12 @@ export default async function OrdersPage(props: PageProps<"/admin/orders">) {
               </td>
               <td className="px-4 py-2 text-ink-soft">{formatDate(o.created_at, true)}</td>
               <td className="px-4 py-2">
-                {o.customer_name}
-                <span className="block text-xs text-muted">{o.city}</span>
+                <Link href={`/admin/customers/${o.customer_id ?? o.id}?type=retail`} className="hover:underline">
+                  {o.customer_name}
+                </Link>
+                <span className="block text-xs text-muted">
+                  {o.city} · {o.customer_id ? "Account" : "Guest"}
+                </span>
               </td>
               <td className="px-4 py-2 tabular-nums">{o._count.items}</td>
               <td className="px-4 py-2 font-medium tabular-nums">{money(o.subtotal, o.currency)}</td>

@@ -109,111 +109,111 @@
   },
   {
     "source": "/en/46-kids",
-    "destination": "/collections/kids"
+    "destination": "/shop"
   },
   {
     "source": "/en/92-shorts",
-    "destination": "/collections/kids-shorts"
+    "destination": "/shop"
   },
   {
     "source": "/en/104-loom-kids",
-    "destination": "/collections/kids-shorts"
+    "destination": "/shop"
   },
   {
     "source": "/en/109-jersey-kids-shorts",
-    "destination": "/products/jersy-kids-shorts"
+    "destination": "/shop"
   },
   {
     "source": "/en/110-honey-kids-shorts",
-    "destination": "/products/honey-kids-shorts"
+    "destination": "/shop"
   },
   {
     "source": "/en/111-jersey-boys-shorts",
-    "destination": "/products/jersey-boys-shorts"
+    "destination": "/shop"
   },
   {
     "source": "/en/112-honey-boys-shorts",
-    "destination": "/products/honey-boys-shorts"
+    "destination": "/shop"
   },
   {
     "source": "/en/113-urban-boys-shorts",
-    "destination": "/products/urban-boys-shorts"
+    "destination": "/shop"
   },
   {
     "source": "/en/93-tracks",
-    "destination": "/collections/kids-tracks"
+    "destination": "/shop"
   },
   {
     "source": "/en/105-new-york-kids-track",
-    "destination": "/products/new-york-kids-track"
+    "destination": "/shop"
   },
   {
     "source": "/en/106-new-york-boys-track",
-    "destination": "/products/new-york-boys-track"
+    "destination": "/shop"
   },
   {
     "source": "/en/114-new-york-kids-jogger",
-    "destination": "/products/new-york-kids-jogger"
+    "destination": "/shop"
   },
   {
     "source": "/en/115-new-york-boys-jogger",
-    "destination": "/products/new-york-boys-jogger"
+    "destination": "/shop"
   },
   {
     "source": "/en/103--34-th",
-    "destination": "/collections/kids-3-4th"
+    "destination": "/shop"
   },
   {
     "source": "/en/107-new-york-kids-34th",
-    "destination": "/collections/kids-3-4th"
+    "destination": "/shop"
   },
   {
     "source": "/en/108-new-york-boys-34th",
-    "destination": "/products/new-york-boys-34th"
+    "destination": "/shop"
   },
   {
     "source": "/en/116-new-york-kids-34th-jogger",
-    "destination": "/collections/kids-3-4th"
+    "destination": "/shop"
   },
   {
     "source": "/en/117-new-york-boys-34th-jogger",
-    "destination": "/products/new-york-boys-34th-jogger"
+    "destination": "/shop"
   },
   {
     "source": "/en/73-fabric-unstitched",
-    "destination": "/collections/fabric-unstitched"
+    "destination": "/shop"
   },
   {
     "source": "/en/75-lungi",
-    "destination": "/collections/lungi"
+    "destination": "/shop"
   },
   {
     "source": "/en/80-printed-lungi",
-    "destination": "/collections/printed-lungi"
+    "destination": "/shop"
   },
   {
     "source": "/en/83-checked-lungi",
-    "destination": "/collections/checked-lungi"
+    "destination": "/shop"
   },
   {
     "source": "/en/77-kavi",
-    "destination": "/collections/kavi"
+    "destination": "/shop"
   },
   {
     "source": "/en/84-kavi-dhothy",
-    "destination": "/collections/kavi-dhothy"
+    "destination": "/shop"
   },
   {
     "source": "/en/78-towels",
-    "destination": "/collections/towels"
+    "destination": "/shop"
   },
   {
     "source": "/en/79-kerchief",
-    "destination": "/collections/kerchief"
+    "destination": "/shop"
   },
   {
     "source": "/en/home/-61loom-kids.html",
-    "destination": "/products/loom-kids"
+    "destination": "/shop"
   },
   {
     "source": "/en/home/fine-comfort-track.html",
@@ -237,15 +237,15 @@
   },
   {
     "source": "/en/home/hand-kerchief-160.html",
-    "destination": "/products/hand-kerchief-160"
+    "destination": "/shop"
   },
   {
     "source": "/en/home/benz-kavi.html",
-    "destination": "/products/benz-kavi"
+    "destination": "/shop"
   },
   {
     "source": "/en/home/jai-classic-lungi.html",
-    "destination": "/products/jai-classic-lungi"
+    "destination": "/shop"
   },
   {
     "source": "/en/home/gents-boxer.html",
@@ -285,55 +285,55 @@
   },
   {
     "source": "/en/new-york-kids-track/new-york-kids-track.html",
-    "destination": "/products/new-york-kids-track"
+    "destination": "/shop"
   },
   {
     "source": "/en/home/new-york-boys-track.html",
-    "destination": "/products/new-york-boys-track"
+    "destination": "/shop"
   },
   {
     "source": "/en/new-york-kids-34th/new-york-kids-34th-.html",
-    "destination": "/products/new-york-kids-34th"
+    "destination": "/shop"
   },
   {
     "source": "/en/new-york-boys-34th/new-york-boys-34th.html",
-    "destination": "/products/new-york-boys-34th"
+    "destination": "/shop"
   },
   {
     "source": "/en/jersey-kids-shorts/jersy-kids-shorts.html",
-    "destination": "/products/jersy-kids-shorts"
+    "destination": "/shop"
   },
   {
     "source": "/en/honey-kids-shorts/honey-kids-shorts.html",
-    "destination": "/products/honey-kids-shorts"
+    "destination": "/shop"
   },
   {
     "source": "/en/urban-boys-shorts/urban-boys-shorts.html",
-    "destination": "/products/urban-boys-shorts"
+    "destination": "/shop"
   },
   {
     "source": "/en/jersey-boys-shorts/jersey-boys-shorts.html",
-    "destination": "/products/jersey-boys-shorts"
+    "destination": "/shop"
   },
   {
     "source": "/en/honey-boys-shorts/honey-boys-shorts.html",
-    "destination": "/products/honey-boys-shorts"
+    "destination": "/shop"
   },
   {
     "source": "/en/new-york-kids-jogger/new-york-kids-jogger.html",
-    "destination": "/products/new-york-kids-jogger"
+    "destination": "/shop"
   },
   {
     "source": "/en/new-york-boys-jogger/new-york-boys-jogger.html",
-    "destination": "/products/new-york-boys-jogger"
+    "destination": "/shop"
   },
   {
     "source": "/en/new-york-kids-34th/new-kids-34th-jogger.html",
-    "destination": "/products/new-kids-34th-jogger"
+    "destination": "/shop"
   },
   {
     "source": "/en/new-york-boys-34th-jogger/new-york-boys-34th-jogger.html",
-    "destination": "/products/new-york-boys-34th-jogger"
+    "destination": "/shop"
   },
   {
     "source": "/en/home/prime-fit-gents-shorts.html",
@@ -353,119 +353,119 @@
   },
   {
     "source": "/en/home/city-king-lungi.html",
-    "destination": "/products/city-king-lungi"
+    "destination": "/shop"
   },
   {
     "source": "/en/home/royal-lungi.html",
-    "destination": "/products/royal-lungi"
+    "destination": "/shop"
   },
   {
     "source": "/en/home/oscar-lungi.html",
-    "destination": "/products/oscar-lungi"
+    "destination": "/shop"
   },
   {
     "source": "/en/home/1st-class-lungi.html",
-    "destination": "/products/1st-class-lungi"
+    "destination": "/shop"
   },
   {
     "source": "/en/home/polo-lungi.html",
-    "destination": "/products/polo-lungi"
+    "destination": "/shop"
   },
   {
     "source": "/en/home/golden-eagle-lungi.html",
-    "destination": "/products/golden-eagle-lungi"
+    "destination": "/shop"
   },
   {
     "source": "/en/home/mayil-brand-lungi.html",
-    "destination": "/products/mayil-brand-lungi"
+    "destination": "/shop"
   },
   {
     "source": "/en/home/tatoo-lungi.html",
-    "destination": "/products/tatoo-lungi"
+    "destination": "/shop"
   },
   {
     "source": "/en/home/don-lungi.html",
-    "destination": "/products/don-lungi"
+    "destination": "/shop"
   },
   {
     "source": "/en/home/vel-brand-lungi.html",
-    "destination": "/products/vel-brand-lungi"
+    "destination": "/shop"
   },
   {
     "source": "/en/home/black-forest-kavi.html",
-    "destination": "/products/black-forest-kavi"
+    "destination": "/shop"
   },
   {
     "source": "/en/home/colour-cube-kavi.html",
-    "destination": "/products/colour-cube-kavi"
+    "destination": "/shop"
   },
   {
     "source": "/en/home/colour-fantasy-kavi.html",
-    "destination": "/products/colour-fantasy-kavi"
+    "destination": "/shop"
   },
   {
     "source": "/en/home/colour-spark-kavi.html",
-    "destination": "/products/colour-spark-kavi"
+    "destination": "/shop"
   },
   {
     "source": "/en/home/crown-spark-kavi.html",
-    "destination": "/products/crown-spark-kavi"
+    "destination": "/shop"
   },
   {
     "source": "/en/home/crysta-kavi.html",
-    "destination": "/products/crysta-kavi"
+    "destination": "/shop"
   },
   {
     "source": "/en/home/kaala-kavi.html",
-    "destination": "/products/kaala-kavi"
+    "destination": "/shop"
   },
   {
     "source": "/en/home/kohinoor-kavi.html",
-    "destination": "/products/kohinoor-kavi"
+    "destination": "/shop"
   },
   {
     "source": "/en/home/lotus-kavi.html",
-    "destination": "/products/lotus-kavi"
+    "destination": "/shop"
   },
   {
     "source": "/en/home/majestic-kavi.html",
-    "destination": "/products/majestic-kavi"
+    "destination": "/shop"
   },
   {
     "source": "/en/home/rose-kavi.html",
-    "destination": "/products/rose-kavi"
+    "destination": "/shop"
   },
   {
     "source": "/en/home/super-fast-kavi.html",
-    "destination": "/products/super-fast-kavi"
+    "destination": "/shop"
   },
   {
     "source": "/en/home/target-kavi.html",
-    "destination": "/products/target-kavi"
+    "destination": "/shop"
   },
   {
     "source": "/en/home/-prince-towel.html",
-    "destination": "/products/prince-towel"
+    "destination": "/shop"
   },
   {
     "source": "/en/home/-prince-white-towel.html",
-    "destination": "/products/prince-white-towel"
+    "destination": "/shop"
   },
   {
     "source": "/en/home/vip-colour-towel.html",
-    "destination": "/products/vip-colour-towel"
+    "destination": "/shop"
   },
   {
     "source": "/en/home/-vip-white-1-towel.html",
-    "destination": "/products/vip-white-1-towel"
+    "destination": "/shop"
   },
   {
     "source": "/en/home/-vip-white-2-towel.html",
-    "destination": "/products/vip-white-2-towel"
+    "destination": "/shop"
   },
   {
     "source": "/en/home/-white-jagard-towel.html",
-    "destination": "/products/white-jagard-towel"
+    "destination": "/shop"
   },
   {
     "source": "/en/home/charle-check.html",
@@ -481,31 +481,31 @@
   },
   {
     "source": "/en/home/handkerchief-160.html",
-    "destination": "/products/handkerchief-160"
+    "destination": "/shop"
   },
   {
     "source": "/en/home/white-handkerchief-1030.html",
-    "destination": "/products/white-handkerchief-1030"
+    "destination": "/shop"
   },
   {
     "source": "/en/home/handkerchief-3450.html",
-    "destination": "/products/handkerchief-3450"
+    "destination": "/shop"
   },
   {
     "source": "/en/home/handkerchief-4400.html",
-    "destination": "/products/handkerchief-4400"
+    "destination": "/shop"
   },
   {
     "source": "/en/home/handkerchief-4450.html",
-    "destination": "/products/handkerchief-4450"
+    "destination": "/shop"
   },
   {
     "source": "/en/home/handkerchief-160-light.html",
-    "destination": "/products/handkerchief-160-light"
+    "destination": "/shop"
   },
   {
     "source": "/en/home/handkerchief-44001.html",
-    "destination": "/products/handkerchief-44001"
+    "destination": "/shop"
   },
   {
     "source": "/en/87-ladies",

@@ -8,7 +8,7 @@ import { BUSINESS } from "@/lib/business";
 
 /** The brand line, large, on a light panel beside a studio photograph. */
 export function BrandStatement() {
-  const points = ["Gents and kids wear", "Woven fabrics from the family trade", "Made in Erode, supplied across three states"];
+  const points = ["Gents wear", "Textiles from the family trade", "Made in Erode, supplied across three states"];
   return (
     <section aria-labelledby="brand-line" className="mx-auto max-w-page px-4 py-6 sm:px-6 lg:px-10">
       <div className="grid overflow-clip rounded-[1.6rem] bg-mist lg:min-h-[32rem] lg:grid-cols-[1.15fr_0.85fr]">
@@ -60,7 +60,7 @@ export function BrandStory() {
             <SplitWords>Four decades of cloth, one new name.</SplitWords>
           </h2>
           <p data-reveal="up" className="mt-6 max-w-lg leading-relaxed text-ink-soft">
-            LESPARO grows out of a family textile trade in Erode. Today it brings gents and kids casual wear to showrooms, alongside the family’s woven fabrics: lungi, kavi dhothies, towels and kerchiefs.
+            LESPARO grows out of a family textile trade in Erode. Today it brings gents casual wear to showrooms.
           </p>
           <dl data-reveal="stagger" className="mt-10 divide-y divide-line border-y border-line">
             {facts.map(([v, l]) => (

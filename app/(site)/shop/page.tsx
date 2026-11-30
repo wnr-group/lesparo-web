@@ -11,7 +11,7 @@ import { CollectionBanner } from "@/components/site/collection-banner";
 
 export const metadata: Metadata = {
   title: "Shop all products",
-  description: "Browse the full LESPARO catalogue: gents and kids shorts, tracks and 3/4ths, lungis, kavi dhothies, towels and kerchiefs.",
+  description: "Browse the full LESPARO catalogue: gents shorts, tracks, 3/4ths and hoodies.",
   alternates: { canonical: "/shop" },
 };
 

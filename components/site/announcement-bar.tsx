@@ -9,7 +9,7 @@ import { BUSINESS } from "@/lib/business";
  */
 export function AnnouncementBar() {
   const messages = [
-    { key: "shop", body: <>Gents & kids wear, now online · <Link href="/shop" className="inline-flex items-center gap-1 underline decoration-sun underline-offset-4 hover:text-sun">shop online <ArrowRight className="size-3" aria-hidden /></Link></> },
+    { key: "shop", body: <>Men’s wear, now online · <Link href="/shop" className="inline-flex items-center gap-1 underline decoration-sun underline-offset-4 hover:text-sun">shop online <ArrowRight className="size-3" aria-hidden /></Link></> },
     { key: "trade", body: <>Supplying showrooms across Tamil Nadu, Kerala & Karnataka · <Link href="/wholesale#enquire" className="underline decoration-sun underline-offset-4 hover:text-sun">Get a wholesale quote</Link></> },
     { key: "care", body: <>Customer care <a href={BUSINESS.customerCare.href} className="font-sport font-bold italic tabular-nums text-sun hover:underline">{BUSINESS.customerCare.display}</a> · {BUSINESS.customerCare.hours}</> },
   ];

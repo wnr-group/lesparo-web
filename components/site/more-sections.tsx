@@ -88,7 +88,7 @@ const FAQ: [string, string][] = [
   ["How do I get wholesale prices?", "Wholesale rates are quoted, not listed. Add products to your enquiry list or send a wholesale enquiry with quantities, sizes and colours, and our sales team will come back with a quotation."],
   ["Can I buy a single piece online?", "Products that show a retail price can be added to the cart and bought online. Everything else is by enquiry."],
   ["Where do you supply?", "LESPARO supplies textile showrooms across Tamil Nadu, Kerala and Karnataka, from Erode."],
-  ["What does the range include?", "Gents and kids shorts, track pants and 3/4ths, plus lungi, kavi dhothies, towels and kerchiefs."],
+  ["What does the range include?", "Gents shorts, track pants, 3/4ths and hoodies."],
   ["How can I reach you?", `Call the office on ${BUSINESS.phone.display}, or customer care on ${BUSINESS.customerCare.display} (${BUSINESS.customerCare.hours}). You can also write to ${BUSINESS.email}.`],
 ];
 

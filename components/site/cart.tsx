@@ -127,7 +127,7 @@ export function RetailPurchase({ product }: { product: BuyableProduct }) {
     <div id="buy" className="scroll-mt-28">
       {product.sizes.length > 0 && (
         <fieldset>
-          <legend className="flex w-full items-baseline justify-between text-sm font-medium">
+          <legend className="flex w-full items-baseline justify-between text-base font-semibold text-indigo-deep">
             <span>
               Size <span className="text-danger">*</span>
             </span>
@@ -139,7 +139,7 @@ export function RetailPurchase({ product }: { product: BuyableProduct }) {
               return (
               <label key={s} className="relative">
                 <input type="radio" name={`${uid}-size`} value={s} checked={size === s} disabled={soldOut} onChange={() => (setSize(s), setError(""))} className="peer sr-only" />
-                <span className={clsx("flex h-11 min-w-[3.25rem] cursor-pointer items-center justify-center rounded-md border border-sand bg-white px-4 text-sm font-medium transition-[border-color,background-color,color] duration-200 hover:border-ink peer-checked:border-ink peer-checked:bg-ink peer-checked:text-white peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-indigo", soldOut && "!cursor-not-allowed !border-line !bg-paper text-muted line-through hover:!border-line")}>
+                <span className={clsx("flex h-11 min-w-11 cursor-pointer items-center justify-center rounded-lg border border-sand bg-white px-3 text-sm font-semibold transition-[border-color,background-color,color] duration-200 hover:border-indigo-deep peer-checked:border-indigo-deep peer-checked:bg-indigo-deep peer-checked:text-white peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-indigo", soldOut && "!cursor-not-allowed !border-line !bg-paper text-muted line-through hover:!border-line")}>
                   {s}
                 </span>
               </label>
@@ -171,7 +171,7 @@ export function RetailPurchase({ product }: { product: BuyableProduct }) {
         </p>
       </div>
 
-      <div className="mt-5 grid gap-2.5">
+      <div className="mt-5 grid max-w-md gap-2.5 sm:grid-cols-2">
         <button
           type="button"
           onClick={() => {
@@ -181,7 +181,7 @@ export function RetailPurchase({ product }: { product: BuyableProduct }) {
             setJustAdded(true);
             window.setTimeout(() => setJustAdded(false), 2200);
           }}
-          className="inline-flex h-13 items-center justify-center gap-2 rounded-md bg-indigo px-6 text-[0.9rem] font-semibold text-white transition-[background-color,transform] duration-300 hover:bg-indigo-deep active:scale-[0.99]"
+          className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-indigo-deep px-6 text-[0.9rem] font-semibold text-white transition-[background-color,transform] duration-300 hover:bg-indigo active:scale-[0.99]"
         >
           {justAdded ? <Check className="size-4" aria-hidden /> : <ShoppingBag className="size-4" aria-hidden />}
           {justAdded ? "Added to cart" : "Add to cart"}
@@ -194,7 +194,7 @@ export function RetailPurchase({ product }: { product: BuyableProduct }) {
             cart.add(l);
             router.push("/checkout");
           }}
-          className="inline-flex h-13 items-center justify-center rounded-md border border-ink px-6 text-[0.9rem] font-semibold text-ink transition-[background-color,color,transform] duration-300 hover:bg-ink hover:text-white active:scale-[0.99]"
+          className="inline-flex h-12 items-center justify-center rounded-full border border-ink px-6 text-[0.9rem] font-semibold text-ink transition-[background-color,color,transform] duration-300 hover:bg-ink hover:text-white active:scale-[0.99]"
         >
           Buy now
         </button>

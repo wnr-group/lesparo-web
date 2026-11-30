@@ -1,6 +1,7 @@
 import Link from "next/link";
+import { AudienceTag } from "@/components/admin/audience";
 import { EnquiryStatusBadge, formatDate, PageHeader, Pagination, Table } from "@/components/admin/ui";
-import { EmptyState } from "@/components/ui/primitives";
+import { Badge, EmptyState } from "@/components/ui/primitives";
 import { sanitiseSearch } from "@/lib/catalogue/queries";
 import type { Prisma } from "@prisma/client";
 import { requestDb } from "@/lib/db";
@@ -25,7 +26,7 @@ export default async function EnquiriesPage(props: PageProps<"/admin/enquiries">
     db.wholesaleEnquiry.findMany({
       where,
       select: {
-        id: true, enquiry_number: true, customer_name: true, company_name: true, email: true, country: true, status: true, created_at: true, follow_up_at: true, admin_seen_at: true,
+        id: true, enquiry_number: true, customer_id: true, customer_name: true, company_name: true, gst_number: true, price_list_request: true, email: true, country: true, status: true, created_at: true, follow_up_at: true, admin_seen_at: true,
         _count: { select: { items: true } },
       },
       orderBy: { created_at: "desc" },
@@ -45,7 +46,7 @@ export default async function EnquiriesPage(props: PageProps<"/admin/enquiries">
 
   return (
     <>
-      <PageHeader title="Wholesale enquiries" description={`${count} matching`} />
+      <PageHeader title="B2B enquiries" tag={<AudienceTag type="b2b" />} description={`${count} matching. Bulk and wholesale requests from shops; cart orders are under Retail orders.`} />
       <form className="mb-4 flex flex-wrap items-end gap-3" action="/admin/enquiries">
         <div>
           <label htmlFor="q" className="mb-1 block text-xs text-muted">
@@ -73,22 +74,22 @@ export default async function EnquiriesPage(props: PageProps<"/admin/enquiries">
       </form>
 
       {data.length ? (
-        <Table head={["Reference", "Buyer", "Lines", "Received", "Follow-up", "Status"]}>
+        <Table head={["Reference", "Shop / buyer", "Lines", "Received", "Follow-up", "Status"]}>
           {data.map((e) => (
             <tr key={e.id} className="hover:bg-ivory">
               <td className="px-4 py-3">
-                <Link href={`/admin/enquiries/${e.id}`} className={`inline-flex items-center gap-2 tabular-nums text-indigo hover:underline ${e.admin_seen_at ? "font-medium" : "font-bold"}`}>
+                <Link href={`/admin/enquiries/${e.id}`} className={`inline-flex items-center gap-2 tabular-nums text-teal-700 hover:underline ${e.admin_seen_at ? "font-medium" : "font-bold"}`}>
                   {!e.admin_seen_at && <span aria-hidden className="size-2 rounded-full bg-danger" />}
                   {e.enquiry_number}
                   {!e.admin_seen_at && <span className="sr-only"> (unread)</span>}
                 </Link>
               </td>
               <td className="px-4 py-3">
-                <span className="block">{e.company_name ?? e.customer_name}</span>
-                <span className="text-xs text-muted">
-                  {e.company_name ? `${e.customer_name} · ` : ""}
-                  {e.country ?? ""}
-                </span>
+                <Link href={`/admin/customers/${e.customer_id ?? e.id}?type=b2b`} className="block hover:underline">
+                  {e.company_name ?? e.customer_name}
+                </Link>
+                <span className="block text-xs text-muted">{[e.company_name && e.customer_name, e.country, e.gst_number && `GSTIN ${e.gst_number}`].filter(Boolean).join(" · ")}</span>
+                {e.price_list_request && <Badge tone="brass" className="mt-1">Price list</Badge>}
               </td>
               <td className="px-4 py-3 tabular-nums">{e._count.items}</td>
               <td className="px-4 py-3 text-muted">{formatDate(e.created_at, true)}</td>

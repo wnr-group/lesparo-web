@@ -33,7 +33,7 @@ const checkbox = z
 
 export const specSchema = z.object({
   label: z.string().trim().min(1).max(60),
-  value: z.string().trim().min(1).max(400),
+  value: z.string().trim().min(1).max(1000, "Keep each line under 1000 characters."),
 });
 
 export const productSchema = z
@@ -54,7 +54,7 @@ export const productSchema = z
           .filter(Boolean),
       ),
     packing: optionalText(160),
-    specs: z.array(specSchema).max(30).default([]),
+    specs: z.array(specSchema).max(60, "Up to 60 features, highlights and care lines in total.").default([]),
     quoteEnabled: checkbox,
     retailEnabled: checkbox,
     price: z

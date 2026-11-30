@@ -6,10 +6,11 @@ import type { ReactNode } from "react";
 const PHOTOS: Record<string, { src: string; pos: string }> = {
   garments: { src: "/collections/garments.jpg", pos: "50% 30%" },
   gents: { src: "/collections/gents.jpg", pos: "50% 28%" },
-  kids: { src: "/collections/kids.jpg", pos: "50% 25%" },
   tracks: { src: "/collections/tracks.jpg", pos: "50% 82%" },
   shorts: { src: "/collections/shorts.jpg", pos: "50% 60%" },
-  "three-quarter": { src: "/collections/three-quarter.jpg", pos: "50% 55%" },
+  "three-quarter": { src: "/collections/gents-3-4th.jpg", pos: "50% 44%" },
+  "t-shirt": { src: "/spotlight/tee-detail.jpg", pos: "50% 30%" },
+  hoodies: { src: "/menu/hoodies.jpg", pos: "50% 32%" },
   fabric: { src: "/collections/fabric.jpg", pos: "50% 35%" },
   lungi: { src: "/collections/lungi.jpg", pos: "50% 35%" },
   kavi: { src: "/collections/kavi.jpg", pos: "50% 40%" },
@@ -21,18 +22,17 @@ const PHOTOS: Record<string, { src: string; pos: string }> = {
   contact: { src: "/collections/contact-banner.jpg", pos: "50% 18%" },
 };
 
-/** Lifestyle banner artwork for the kids and fabric collections (public/collections/banner-*.jpg). The dark left side of each is left clear for the title. */
+/** Lifestyle banner artwork for the fabric collections (public/collections/banner-*.jpg). The dark left side of each is left clear for the title. */
 const COVERS: { match: string; src: string; pos: string }[] = [
   { match: "kerchief", src: "/collections/banner-kerchief.jpg", pos: "64% 40%" },
   { match: "towel", src: "/collections/banner-towels.jpg", pos: "75% 50%" },
   { match: "kavi", src: "/collections/banner-kavi.jpg", pos: "64% 50%" },
   { match: "lungi", src: "/collections/banner-lungi.jpg", pos: "64% 40%" },
-  { match: "kids", src: "/collections/banner-kids.jpg", pos: "72% 40%" },
 ];
 const coverFor = (slug?: string) => (slug ? COVERS.find((c) => slug.includes(c.match)) : undefined);
 
-/** Only the gents garment ranges have a model photograph from the shoot; every other collection shows its own products. */
-const PHOTO_SLUGS: Record<string, string> = { about: "about", wholesale: "wholesale", contact: "contact", garments: "garments", gents: "gents", "gents-tracks": "tracks", "gents-shorts": "shorts" };
+/** Collections with a model photograph for their banner; every other collection shows its own products. */
+const PHOTO_SLUGS: Record<string, string> = { about: "about", wholesale: "wholesale", contact: "contact", garments: "garments", gents: "gents", "gents-tracks": "tracks", "gents-shorts": "shorts", "gents-t-shirt": "t-shirt", "gents-3-4th": "three-quarter", hoodies: "hoodies" };
 export const hasPhoto = (slug?: string) => !slug || slug in PHOTO_SLUGS;
 
 /** Which photograph a collection slug gets (see hasPhoto). */
@@ -41,8 +41,8 @@ export function photoFor(slug?: string) {
 }
 
 /**
- * A wide banner: text on a warm charcoal panel, and on the right either a studio photograph (the gents garment ranges)
- * or the collection's own product images standing on a stone panel (kids, 3/4ths, lungi, kavi, towels, kerchiefs).
+ * A wide banner: text on a warm charcoal panel, and on the right either a model photograph (see PHOTO_SLUGS)
+ * or the collection's own product images standing on a stone panel.
  */
 export function CollectionBanner({ slug, products, video, clip, children }: { slug?: string; products?: { src: string; alt: string }[]; video?: string; clip?: [number, number]; children: ReactNode }) {
   const photo = photoFor(slug);

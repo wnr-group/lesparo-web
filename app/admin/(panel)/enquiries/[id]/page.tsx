@@ -2,6 +2,7 @@ import { FileText } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
+import { AUDIENCE, AudienceTag } from "@/components/admin/audience";
 import { ActionButton, ActionForm, FieldError } from "@/components/admin/forms";
 import { MarkSeen } from "@/components/admin/notifications";
 import { EnquiryStatusBadge, formatDate, PageHeader, Panel, SyncBadge } from "@/components/admin/ui";
@@ -53,7 +54,8 @@ export default async function EnquiryDetailPage(props: PageProps<"/admin/enquiri
     <>
       <MarkSeen id={id} />
       <PageHeader
-        back={{ href: "/admin/enquiries", label: "Enquiries" }}
+        back={{ href: "/admin/enquiries", label: "B2B enquiries" }}
+        tag={<AudienceTag type="b2b">B2B enquiry</AudienceTag>}
         title={e.enquiry_number}
         description={<>Received {formatDate(e.created_at, true)} · via {e.source}</>}
         actions={
@@ -148,7 +150,15 @@ export default async function EnquiryDetailPage(props: PageProps<"/admin/enquiri
         </div>
 
         <div className="space-y-6">
-          <Panel title="Buyer">
+          <Panel
+            title="B2B customer"
+            className={AUDIENCE.b2b.edge}
+            actions={
+              <Link href={`/admin/customers/${e.customer_id ?? e.id}?type=b2b`} className="text-xs font-medium text-teal-700 hover:underline">
+                View customer
+              </Link>
+            }
+          >
             <dl className="space-y-2 text-sm">
               {[
                 ["Name", e.customer_name],

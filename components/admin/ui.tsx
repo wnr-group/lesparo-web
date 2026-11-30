@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/primitives";
 import { ENQUIRY_STATUS_LABELS, type EnquiryStatus } from "@/lib/validation/enquiry";
 
-export function PageHeader({ title, description, actions, back }: { title: string; description?: ReactNode; actions?: ReactNode; back?: { href: string; label: string } }) {
+export function PageHeader({ title, description, actions, back, tag }: { title: string; description?: ReactNode; actions?: ReactNode; back?: { href: string; label: string }; tag?: ReactNode }) {
   return (
     <div className="mb-7 flex flex-col gap-4 border-b border-line pb-6 md:flex-row md:items-end md:justify-between">
       <div>
@@ -13,6 +13,7 @@ export function PageHeader({ title, description, actions, back }: { title: strin
             ← {back.label}
           </Link>
         )}
+        {tag && <div className="mt-2">{tag}</div>}
         <h1 className="mt-1 font-display text-3xl font-semibold tracking-tight">{title}</h1>
         {description && <p className="mt-2 text-sm text-ink-soft">{description}</p>}
       </div>
@@ -119,6 +120,8 @@ export function Pagination({ page, pageCount, href }: { page: number; pageCount:
     </nav>
   );
 }
+
+export const formatMoney = (amount: number, currency = "INR") => new Intl.NumberFormat("en-IN", { style: "currency", currency, maximumFractionDigits: 0 }).format(amount);
 
 export function formatDate(iso: string | Date | null | undefined, withTime = false) {
   if (!iso) return "—";

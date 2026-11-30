@@ -10,7 +10,7 @@ import { prisma } from "@/lib/db";
 import { fieldErrors } from "@/lib/services/enquiry-form";
 import { sniffFileType } from "@/lib/services/file-sniff";
 import { removeFile, saveFile } from "@/lib/storage";
-import { productSchema, specSchema } from "@/lib/validation/catalogue";
+import { productSchema } from "@/lib/validation/catalogue";
 
 export type ActionState = { ok?: boolean; error?: string; fields?: Record<string, string> };
 
@@ -66,7 +66,7 @@ export async function saveProduct(id: string | null, _prev: ActionState, fd: For
     } catch {
       return { error: "Specifications could not be read.", fields: { specs: "Invalid specifications." } };
     }
-    const parsed = productSchema.safeParse({ ...Object.fromEntries(fd.entries()), specs: z.array(specSchema).safeParse(specs).success ? specs : [] });
+    const parsed = productSchema.safeParse({ ...Object.fromEntries(fd.entries()), specs });
     if (!parsed.success) return { error: "Please check the highlighted fields.", fields: fieldErrors(parsed.error) };
     const p = parsed.data;
     // New products can come with their photos; they are checked first so a bad file cannot leave a half-saved product behind.

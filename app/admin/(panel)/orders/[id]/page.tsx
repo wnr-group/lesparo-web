@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
+import { AUDIENCE, AudienceTag } from "@/components/admin/audience";
 import { ActionForm } from "@/components/admin/forms";
 import { formatDate, PageHeader, Panel } from "@/components/admin/ui";
 import { requestDb } from "@/lib/db";
@@ -17,7 +19,7 @@ export default async function OrderPage(props: PageProps<"/admin/orders/[id]">) 
 
   return (
     <>
-      <PageHeader title={order.order_number} description={`Placed ${formatDate(order.created_at, true)}`} back={{ href: "/admin/orders", label: "All orders" }} />
+      <PageHeader title={order.order_number} description={`Placed ${formatDate(order.created_at, true)}`} back={{ href: "/admin/orders", label: "Retail orders" }} tag={<AudienceTag type="retail">Retail order</AudienceTag>} />
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
         <div className="space-y-6">
           <Panel title="Items">
@@ -41,7 +43,15 @@ export default async function OrderPage(props: PageProps<"/admin/orders/[id]">) 
             </p>
             <p className="mt-2 text-xs text-muted">Prices are those in force when the order was placed.</p>
           </Panel>
-          <Panel title="Customer and delivery">
+          <Panel
+            title="Retail customer and delivery"
+            className={AUDIENCE.retail.edge}
+            actions={
+              <Link href={`/admin/customers/${order.customer_id ?? order.id}?type=retail`} className="text-xs font-medium text-indigo hover:underline">
+                View customer
+              </Link>
+            }
+          >
             <dl className="grid gap-3 text-sm sm:grid-cols-2">
               <div>
                 <dt className="text-xs text-muted">Name</dt>

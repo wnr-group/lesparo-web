@@ -21,10 +21,10 @@ const STEPS = [
 export default async function HomePage() {
   const [content, tree] = await Promise.all([getHomepageContent(), getCategoryTree()]);
   const { sections } = content;
-  // New launches: the newest products that have a photo from Gents, Hoodies and Boys (3 + 3 + 2). A card reading "Image coming soon"
+  // New launches: the newest products that have a photo from Gents and Hoodies (6 + 2). A card reading "Image coming soon"
   // does not belong on the home page, so products without a photo are skipped.
   const launches = await Promise.all(
-    [["gents", 3], ["hoodies", 3], ["boys", 2]].map(async ([slug, take]) => {
+    [["gents", 6], ["hoodies", 2]].map(async ([slug, take]) => {
       const cat = await getCategoryBySlug(slug as string);
       if (!cat) return [];
       const { products } = await listProducts({ sort: "newest", pageSize: 40, categoryIds: cat.subtreeIds });

@@ -5,8 +5,8 @@ import { getCategoryTree } from "@/lib/catalogue/queries";
 
 export async function Footer() {
   const tree = await getCategoryTree();
-  // Fabric Unstitched (and its sub-categories), Kids, Boys and Women are not listed in the footer.
-  const hidden = ["fabric-unstitched", "kids", "boys", "women"];
+  // Fabric Unstitched (and its sub-categories) is not listed in the footer.
+  const hidden = ["fabric-unstitched"];
   const collections = tree.flatMap((t) => (hidden.includes(t.slug) ? [] : [t, ...t.children.filter((c) => !hidden.includes(c.slug))]));
 
   return (

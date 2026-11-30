@@ -88,7 +88,7 @@ export function AddToEnquiryButton({ product, variant = "full" }: { product: Lis
         variant === "icon"
           ? "size-9 rounded-full bg-white text-ink shadow-[0_6px_16px_-6px_rgb(18_22_76/0.45)] ring-1 ring-line hover:bg-indigo hover:text-white"
           : variant === "flat"
-          ? "h-12 w-full rounded-md border border-ink/20 px-5 text-[0.88rem] hover:border-ink hover:bg-ink hover:text-white"
+          ? "h-12 w-full rounded-full border border-ink/20 px-5 text-[0.88rem] hover:border-ink hover:bg-ink hover:text-white"
           : variant === "full"
           ? "h-13 w-full border border-ink/15 px-6 text-[0.9rem] hover:border-ink hover:bg-ink hover:text-white"
           : "h-9 w-full bg-white/95 px-3 text-[0.78rem] text-ink shadow-[0_8px_20px_-8px_rgb(18_22_76/0.35)] ring-1 ring-line backdrop-blur hover:bg-indigo hover:text-white",
