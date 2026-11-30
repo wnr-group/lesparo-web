@@ -4,9 +4,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { SplitWords } from "@/components/site/split-words";
 import { CollectionBanner } from "@/components/site/collection-banner";
-import { RANGE_TILES } from "@/components/site/home-photos";
 import { ShopByRange } from "@/components/site/home-sections";
-import { getCategoryTree } from "@/lib/catalogue/queries";
+import { liveTiles } from "@/components/site/home-view";
+import { getCategories, getCategoryTree, getHomePage } from "@/lib/catalogue/queries";
 
 export const metadata: Metadata = {
   title: "Collections",
@@ -15,7 +15,9 @@ export const metadata: Metadata = {
 };
 
 export default async function CollectionsPage() {
-  const tree = await getCategoryTree();
+  const [tree, categories, home] = await Promise.all([getCategoryTree(), getCategories(), getHomePage()]);
+  // The same "Shop by category" tiles as the home page.
+  const tiles = liveTiles(home.shopBy.tiles, categories.map((c) => c.slug)).map((t) => ({ name: t.name, href: t.link, src: t.image, pos: t.focus }));
   return (
     <>
       <CollectionBanner>
@@ -34,7 +36,7 @@ export default async function CollectionsPage() {
         </div>
       </CollectionBanner>
 
-      <ShopByRange items={RANGE_TILES} />
+      <ShopByRange heading={home.shopBy.heading} items={tiles} />
 
 
       <div className="mx-auto mt-16 max-w-page space-y-16 px-4 pb-20 sm:px-6 lg:px-10">

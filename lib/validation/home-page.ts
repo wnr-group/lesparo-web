@@ -1,0 +1,217 @@
+import { z } from "zod";
+import { BUSINESS } from "@/lib/business";
+import { linkSchema } from "@/lib/validation/content";
+
+/**
+ * Everything on the home page that the admin can change, in page order. Stored as JSON in site_content under HOME_PAGE_KEY;
+ * until something is saved, DEFAULT_HOME keeps the page exactly as designed.
+ */
+export const HOME_PAGE_KEY = "home_page";
+
+const text = (max: number) => z.string().trim().max(max, `Keep this under ${max} characters.`);
+const needed = (max: number) => text(max).min(1, "This cannot be empty.");
+
+/** A picture shipped with the site (starts with "/") or one uploaded to the public media bucket. */
+export const imageSchema = z
+  .string()
+  .min(1, "Add a picture.")
+  .max(500)
+  .refine((v) => (v.startsWith("/") && !v.startsWith("//")) || /^https:\/\/[^/\s]+\/storage\/v1\/object\/public\/product-media\/\S+$/.test(v), "Upload the picture here.");
+
+/** CSS object-position, e.g. "50% 30%": which part of a picture stays in view when it is cropped. */
+const focus = z.string().regex(/^\d{1,3}% \d{1,3}%$/);
+
+const tile = z.object({ name: needed(40), link: linkSchema, image: imageSchema, focus });
+const picture = z.object({ title: needed(60), text: text(240), image: imageSchema, focus });
+const button = { buttonLabel: text(40), buttonLink: linkSchema };
+
+export const homeSchema = z.object({
+  banner: z.object({
+    show: z.boolean(),
+    slides: z
+      .array(
+        z.object({
+          label: text(60),
+          title: needed(40),
+          highlight: text(40),
+          text: text(160),
+          ...button,
+          image: imageSchema,
+          imagePhone: z.union([imageSchema, z.literal("")]),
+          focus,
+          alt: text(200),
+        }),
+      )
+      .min(1, "Keep at least one banner, or switch the banner off.")
+      .max(10),
+  }),
+  explore: z.object({ show: z.boolean(), heading: needed(60), tiles: z.array(tile).max(12) }),
+  shopBy: z.object({ show: z.boolean(), heading: needed(60), tiles: z.array(tile).max(4) }),
+  /** One product (by its web address name) for each card; an empty one is filled with the newest product. */
+  launches: z.object({ show: z.boolean(), heading: needed(60), products: z.array(z.string().max(160)).max(4) }),
+  film1: z.object({ show: z.boolean() }),
+  statement: z.object({ show: z.boolean(), label: text(60), heading: needed(80), points: z.array(needed(100)).max(5), ...button, image: imageSchema, focus }),
+  story: z.object({ show: z.boolean(), label: text(60), heading: needed(100), text: text(500), facts: z.array(z.object({ value: needed(20), text: text(100) })).max(4), ...button, image: imageSchema, focus }),
+  film2: z.object({ show: z.boolean() }),
+  details: z.object({ show: z.boolean(), label: text(60), heading: needed(100), panels: z.array(picture).max(3) }),
+  quality: z.object({ show: z.boolean(), label: text(60), heading: needed(100), highlight: text(100), points: z.array(z.object({ title: needed(60), text: text(300) })).max(3), ...button, badge: text(60), image: imageSchema, focus }),
+  looks: z.object({ show: z.boolean(), heading: needed(60), ...button, items: z.array(z.object({ title: needed(40), link: linkSchema, image: imageSchema, focus })).max(8) }),
+  faq: z.object({ show: z.boolean(), label: text(60), heading: needed(80), ...button, items: z.array(z.object({ question: needed(150), answer: needed(800) })).max(12) }),
+  wholesale: z.object({ show: z.boolean(), label: text(40), heading: needed(120), text: text(500), ...button, steps: z.array(z.object({ title: needed(40), text: text(200) })).max(4) }),
+});
+
+export type HomeContent = z.infer<typeof homeSchema>;
+
+const slide = (id: string, label: string, title: string, highlight: string, body: string, buttonLabel: string, buttonLink: string, focusAt: string, alt: string) => ({
+  label,
+  title,
+  highlight,
+  text: body,
+  buttonLabel,
+  buttonLink,
+  image: `/hero-bg/banner-${id}.webp`,
+  imagePhone: `/hero-bg/banner-${id}-mobile.webp`,
+  focus: focusAt,
+  alt,
+});
+const range = (name: string, slug: string, file: string) => ({ name, link: `/collections/${slug}`, image: `/range/${file}.webp`, focus: "50% 50%" });
+
+export const DEFAULT_HOME: HomeContent = {
+  banner: {
+    show: true,
+    slides: [
+      slide("lifestyle", "", "Everyday Wear.", "Made to Move.", "Soft cotton knits for men, women and kids.", "Shop the look", "/shop", "50% 55%", "A young woman and man laughing together on old stone steps, wearing LESPARO tees and track pants"),
+      slide("sprint", "", "Move Better.", "Live Brighter.", "Plain, rib and jogger track pants that keep up.", "Shop track pants", "/collections/gents-tracks", "55% 28%", "A runner mid-stride on a track in a mustard LESPARO tee and navy track pants"),
+      slide("minimal", "", "Style in", "Every Stitch.", "Everyday and training tees you will live in.", "Shop T-shirts", "/shop", "55% 42%", "A woman seated in front of colourful arches, wearing a mauve LESPARO tee"),
+      slide("category-hoodies", "Hoodies Collection", "Layer Up.", "Stay Cool.", "Hoodies for cooler days.", "Shop Hoodies", "/collections/hoodies", "50% 50%", "A man in a slate-blue LESPARO zip hoodie standing on a city overpass"),
+      slide("category-new-styles", "New Styles", "Just In.", "Fresh Looks.", "The newest styles from LESPARO.", "Shop New Styles", "/collections/new-styles", "50% 50%", "A man in a cream LESPARO tee and black trousers posing against pastel colour blocks and arches"),
+    ],
+  },
+  explore: {
+    show: true,
+    heading: "Explore the range",
+    tiles: [
+      range("Gents", "gents", "gents"),
+      range("Shorts", "gents-shorts", "shorts"),
+      range("Tracks", "gents-tracks", "tracks"),
+      range("3/4th", "gents-3-4th", "three-quarter"),
+      range("Hoodies", "hoodies", "hoodies"),
+      range("New Styles", "new-styles", "new-styles"),
+    ],
+  },
+  shopBy: {
+    show: true,
+    heading: "Shop by category",
+    tiles: [
+      { name: "Gents", link: "/collections/gents", image: "/collections/gents.jpg", focus: "50% 28%" },
+      { name: "Track pants", link: "/collections/gents-tracks", image: "/collections/tracks.jpg", focus: "50% 75%" },
+      { name: "Shorts", link: "/collections/gents-shorts", image: "/collections/shorts.jpg", focus: "50% 60%" },
+      { name: "Tees", link: "/shop", image: "/looks/tee-knee.jpg", focus: "50% 30%" },
+    ],
+  },
+  launches: { show: true, heading: "Our new launches", products: [] },
+  film1: { show: true },
+  statement: {
+    show: true,
+    label: "The LESPARO promise",
+    heading: BUSINESS.tagline,
+    points: ["Gents wear", "Textiles from the family trade", "Made in Erode, supplied across three states"],
+    buttonLabel: "Shop the range",
+    buttonLink: "/shop",
+    image: "/looks/training.jpg",
+    focus: "50% 30%",
+  },
+  story: {
+    show: true,
+    label: "Our story",
+    heading: "Four decades of cloth, one new name.",
+    text: "LESPARO grows out of a family textile trade in Erode. Today it brings gents casual wear to showrooms.",
+    facts: [
+      { value: "1979", text: "The family cloth trade begins in Erode" },
+      { value: "2017", text: "LESPARO launches as its own brand" },
+      { value: "3 states", text: "Tamil Nadu, Kerala and Karnataka" },
+    ],
+    buttonLabel: "Read our story",
+    buttonLink: "/about",
+    image: "/collections/range.jpg",
+    focus: "50% 30%",
+  },
+  film2: { show: true },
+  details: {
+    show: true,
+    label: "In the detail",
+    heading: "Look closer at the cloth.",
+    panels: [
+      { title: "Drawcord waistband", text: "A soft elasticated waist with a woven drawcord, set into a fine textured knit.", image: "/spotlight/waist.jpg", focus: "50% 25%" },
+      { title: "Textured jacquard knit", text: "A raised, crinkled surface knitted into the cloth, with the LESPARO bird on the chest.", image: "/spotlight/tee-detail.jpg", focus: "50% 55%" },
+      { title: "Contrast collar and cuffs", text: "A brown honeycomb knit polo, trimmed in cream at the collar and sleeves.", image: "/collections/garments.jpg", focus: "50% 25%" },
+    ],
+  },
+  quality: {
+    show: true,
+    label: "Quality promise",
+    heading: "Good-quality wearables, and an",
+    highlight: "unforgettable wearing experience.",
+    points: [
+      { title: "Quality policy", text: "We commit to the agreed requirement, details and price, and to customer satisfaction through quality procedures that meet or exceed international standards." },
+      { title: "Replacement policy", text: "Our replacement policy speaks to our quality assurance: we make every effort to meet international quality, to a high standard of quality parameters." },
+    ],
+    buttonLabel: "About LESPARO",
+    buttonLink: "/about",
+    badge: "Abija Exports · Erode",
+    image: "/collections/kavi.jpg",
+    focus: "50% 30%",
+  },
+  looks: {
+    show: true,
+    heading: "The studio edit",
+    buttonLabel: "Shop everything",
+    buttonLink: "/shop",
+    items: [
+      { title: "Everyday tee", link: "/shop", image: "/looks/grey-tee.jpg", focus: "50% 30%" },
+      { title: "Cargo track pants", link: "/collections/gents-tracks", image: "/looks/cargo-pants.jpg", focus: "50% 60%" },
+      { title: "Tee and cargos", link: "/shop", image: "/looks/beige-tee.jpg", focus: "50% 35%" },
+      { title: "Training fit", link: "/collections/gents", image: "/looks/white-tee.jpg", focus: "50% 35%" },
+    ],
+  },
+  faq: {
+    show: true,
+    label: "Buying from LESPARO",
+    heading: "Questions, answered.",
+    buttonLabel: "Ask us directly",
+    buttonLink: "/contact",
+    items: [
+      { question: "How do I get wholesale prices?", answer: "Wholesale rates are quoted, not listed. Add products to your enquiry list or send a wholesale enquiry with quantities, sizes and colours, and our sales team will come back with a quotation." },
+      { question: "Can I buy a single piece online?", answer: "Products that show a retail price can be added to the cart and bought online. Everything else is by enquiry." },
+      { question: "Where do you supply?", answer: "LESPARO supplies textile showrooms across Tamil Nadu, Kerala and Karnataka, from Erode." },
+      { question: "What does the range include?", answer: "Gents shorts, track pants, 3/4ths and hoodies." },
+      { question: "How can I reach you?", answer: `Call the office on ${BUSINESS.phone.display}, or customer care on ${BUSINESS.customerCare.display} (${BUSINESS.customerCare.hours}). You can also write to ${BUSINESS.email}.` },
+    ],
+  },
+  wholesale: {
+    show: true,
+    label: "Wholesale",
+    heading: "Supplying showrooms, retailers and wholesalers.",
+    text: "LESPARO supplies textile showrooms across Tamil Nadu, Kerala and Karnataka. Tell us what you need (products, quantities, sizes and colours) and our sales team will come back to you with a quotation.",
+    buttonLabel: "Request a quote",
+    buttonLink: "/wholesale#enquire",
+    steps: [
+      { title: "Browse", text: "Add products to your enquiry list as you explore the catalogue." },
+      { title: "Specify", text: "Share quantities, sizes, colours and any reference images." },
+      { title: "Review", text: "Our sales team reviews your requirement and follows up." },
+      { title: "Quotation", text: "Receive pricing and supply details for your order." },
+    ],
+  },
+};
+
+/** Saved content laid over the defaults section by section, so one bad or missing section never blanks the whole page. */
+export function readHome(data: unknown): HomeContent {
+  const saved = (data ?? {}) as Record<string, unknown>;
+  return Object.fromEntries(
+    Object.entries(homeSchema.shape).map(([key, schema]) => {
+      const fallback = DEFAULT_HOME[key as keyof HomeContent];
+      const parsed = schema.safeParse({ ...fallback, ...((saved[key] ?? {}) as object) });
+      return [key, parsed.success ? parsed.data : fallback];
+    }),
+  ) as HomeContent;
+}

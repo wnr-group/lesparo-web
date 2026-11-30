@@ -3,7 +3,7 @@
 import { ArrowLeft, ArrowRight, Pause, Play } from "lucide-react";
 import Image, { getImageProps } from "next/image";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type Cta = { label: string; href: string };
 /** A full-bleed campaign banner: the photograph under a dark fade, white headline, yellow button. */
@@ -15,15 +15,23 @@ type Slide = PhotoSlide | Campaign;
 const NAVY = "#0c0f2e";
 const BRAND = "Abija Exports · Erode, Tamil Nadu";
 
-// Banner photographs (public/hero-bg): a wide image (the 2200:1228 shape) and a 9:16 phone crop of each. `pos` is the focal point as percentages.
-// Slides 1 to 3 are campaign banners. Slides 4 and 5 are category banners generated for LESPARO, each linking to its collection page.
-const PHOTOS: PhotoSlide[] = [
-  { kind: "photo", id: "lifestyle", a: "Everyday Wear.", b: "Made to Move.", text: "Soft cotton knits for men, women and kids.", cta: { label: "Shop the look", href: "/shop" }, img: "/hero-bg/banner-lifestyle.webp", imgM: "/hero-bg/banner-lifestyle-mobile.webp", pos: [50, 55], alt: "A young woman and man laughing together on old stone steps, wearing LESPARO tees and track pants", bg: NAVY },
-  { kind: "photo", id: "sprint", a: "Move Better.", b: "Live Brighter.", text: "Plain, rib and jogger track pants that keep up.", cta: { label: "Shop track pants", href: "/collections/gents-tracks" }, img: "/hero-bg/banner-sprint.webp", imgM: "/hero-bg/banner-sprint-mobile.webp", pos: [55, 28], alt: "A runner mid-stride on a track in a mustard LESPARO tee and navy track pants", bg: NAVY },
-  { kind: "photo", id: "minimal", a: "Style in", b: "Every Stitch.", text: "Everyday and training tees you will live in.", cta: { label: "Shop T-shirts", href: "/shop" }, img: "/hero-bg/banner-minimal.webp", imgM: "/hero-bg/banner-minimal-mobile.webp", pos: [55, 42], alt: "A woman seated in front of colourful arches, wearing a mauve LESPARO tee", bg: NAVY },
-  { kind: "photo", id: "cat-hoodies", eyebrow: "Hoodies Collection", a: "Layer Up.", b: "Stay Cool.", text: "Hoodies for cooler days.", cta: { label: "Shop Hoodies", href: "/collections/hoodies" }, img: "/hero-bg/banner-category-hoodies.webp", imgM: "/hero-bg/banner-category-hoodies-mobile.webp", pos: [50, 50], alt: "A man in a slate-blue LESPARO zip hoodie standing on a city overpass", bg: NAVY },
-  { kind: "photo", id: "cat-new-styles", eyebrow: "New Styles", a: "Just In.", b: "Fresh Looks.", text: "The newest styles from LESPARO.", cta: { label: "Shop New Styles", href: "/collections/new-styles" }, img: "/hero-bg/banner-category-new-styles.webp", imgM: "/hero-bg/banner-category-new-styles-mobile.webp", pos: [50, 50], alt: "A man in a cream LESPARO tee and black trousers posing against pastel colour blocks and arches", bg: NAVY },
-];
+/** One banner as the admin saved it: a wide picture (the 2200:1228 shape) and optionally a 9:16 phone picture. */
+export type BannerSlide = { label: string; title: string; highlight: string; text: string; buttonLabel: string; buttonLink: string; image: string; imagePhone: string; focus: string; alt: string };
+
+const toPhoto = (s: BannerSlide, n: number): PhotoSlide => ({
+  kind: "photo",
+  id: `${n}-${s.image}`,
+  eyebrow: s.label || undefined,
+  a: s.title,
+  b: s.highlight,
+  text: s.text,
+  cta: { label: s.buttonLabel, href: s.buttonLink },
+  img: s.image,
+  imgM: s.imagePhone || s.image,
+  pos: s.focus.split(" ").map((v) => Number.parseInt(v, 10)) as [number, number],
+  alt: s.alt,
+  bg: NAVY,
+});
 
 // The pastel cut-out campaign slides. They carry the same messages as the first photo banners, so they are off by default.
 // Set to true to play them after the photo banners.
@@ -40,21 +48,19 @@ const THUMBS = [
 ];
 const MS = 4000;
 const SUN = "#ffd23f";
-const SLIDES: Slide[] = [...PHOTOS, ...(SHOW_CUTOUT_CAMPAIGNS ? CAMPAIGNS : [])];
-// The srcset next/image would use for the first banner's wide picture, for the media-scoped preload above.
-const firstWide = getImageProps({ src: PHOTOS[0].img, alt: "", fill: true, sizes: "100vw" }).props;
-
 /**
- * Hero banner: five full-bleed banners in one format. The first three are campaign messages, the last two are category banners
- * (Hoodies, New Styles) linking to their collection pages. A counter with a progress line, pause, arrows and
+ * Hero banner: full-bleed banners in one format, set in the admin (Homepage). A counter with a progress line, pause, arrows and
  * swipe control them, and the controls are light because every banner is dark. It advances by itself (every 4 seconds), stops only
  * when the pause button is pressed (hovering does not pause it). Reduced motion keeps the automatic advance (with a plain fade) but
  * removes the entrance and drift animation.
  */
-export function HeroBanner() {
-  const slides = SLIDES;
+export function HeroBanner({ slides: banners, hold }: { slides: BannerSlide[]; /** Admin preview: stay on this banner. */ hold?: number }) {
+  const slides: Slide[] = [...banners.filter((s) => s.image).map(toPhoto), ...(SHOW_CUTOUT_CAMPAIGNS ? CAMPAIGNS : [])];
   const total = slides.length;
-  const [i, setI] = useState(0);
+  const [turn, setI] = useState(0);
+  const i = hold !== undefined && hold < total ? hold : turn < total ? turn : 0;
+  // The srcset next/image would use for the first banner's wide picture, for the media-scoped preload below.
+  const first = slides[0]?.kind === "photo" ? getImageProps({ src: slides[0].img, alt: "", fill: true, sizes: "100vw" }).props : null;
   const [userPaused, setUserPaused] = useState(false);
   const touch = useRef(0);
   // Only the banner on screen asks for its pictures at first, so they do not compete with the one that decides how fast the page
@@ -67,11 +73,11 @@ export function HeroBanner() {
     return () => window.removeEventListener("load", go);
   }, []);
   // The banners keep turning on their own, even with the pointer over them. Only the pause button stops them.
-  const running = !userPaused;
+  const running = !userPaused && hold === undefined;
   // Photo banners are dark, so the controls turn light while one is showing.
   const light = slides[i]?.kind === "photo";
 
-  const go = useCallback((n: number) => setI(((n % total) + total) % total), [total]);
+  const go = (n: number) => setI(((n % total) + total) % total);
   useEffect(() => {
     if (!running) return;
     const t = setTimeout(() => setI((v) => (v + 1) % total), MS);
@@ -79,6 +85,7 @@ export function HeroBanner() {
   }, [i, running, total]);
 
   const pad = (n: number) => String(n).padStart(2, "0");
+  if (!total) return null;
 
   return (
     <section
@@ -93,7 +100,7 @@ export function HeroBanner() {
     >
       {/* The first banner's wide picture is fetched early on wide screens only. A plain priority hint cannot say "not on phones", so a
           media-scoped preload does it: phones download just their own tall picture. */}
-      <link rel="preload" as="image" media="(min-width: 640px)" imageSrcSet={firstWide.srcSet} imageSizes="100vw" fetchPriority="high" />
+      {first && <link rel="preload" as="image" media="(min-width: 640px)" imageSrcSet={first.srcSet} imageSizes="100vw" fetchPriority="high" />}
       <div className="relative h-[44rem] sm:h-[46rem] lg:h-[min(44rem,calc(100svh-6.5rem))] lg:min-h-[36rem]">
         {slides.map((s, n) => {
           const on = n === i;
@@ -156,9 +163,9 @@ export function HeroBanner() {
                   {s.text}
                 </p>
                 <div className="hb-up mt-6 flex flex-wrap gap-3" style={{ ["--d" as string]: "290ms" }}>
-                  <Link href={s.cta.href} tabIndex={on ? 0 : -1} className={`hb-cta inline-flex ${photo ? "text-ink hover:bg-white" : "bg-ink text-white hover:bg-indigo"}`} style={photo ? { background: SUN } : undefined}>
+                  {s.cta.label && <Link href={s.cta.href} tabIndex={on ? 0 : -1} className={`hb-cta inline-flex ${photo ? "text-ink hover:bg-white" : "bg-ink text-white hover:bg-indigo"}`} style={photo ? { background: SUN } : undefined}>
                     {s.cta.label} <ArrowRight className="size-4" aria-hidden />
-                  </Link>
+                  </Link>}
                   <Link href="/wholesale#enquire" tabIndex={on ? 0 : -1} className={`hb-cta border ${photo ? "hidden border-white/40 bg-white/10 text-white backdrop-blur hover:bg-white hover:text-ink sm:inline-flex" : "inline-flex border-ink/25 bg-white/50 text-ink hover:border-ink hover:bg-white"}`}>
                     Wholesale Enquiry <ArrowRight className="size-4" aria-hidden />
                   </Link>

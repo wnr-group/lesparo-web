@@ -3,7 +3,7 @@ import type { Prisma } from "@prisma/client";
 import { cacheLife, cacheTag } from "next/cache";
 import { prisma } from "@/lib/db";
 import { publicMediaUrl } from "@/lib/storage";
-import { DEFAULT_HOMEPAGE, homepageSchema, type HomepageContent } from "@/lib/validation/content";
+import { HOME_PAGE_KEY, readHome, type HomeContent } from "@/lib/validation/home-page";
 import { liveQuantities, stockInfo, type StockInfo } from "@/lib/inventory/status";
 import type { Spec } from "./legacy-description";
 
@@ -266,13 +266,18 @@ export async function getQuotableProducts() {
   return rows.map((p) => ({ id: p.id, name: p.name, slug: p.slug, category: p.category?.name ?? null }));
 }
 
-export async function getHomepageContent(): Promise<HomepageContent> {
+export async function getHomePage(): Promise<HomeContent> {
   "use cache";
   cacheLife("hours");
   cacheTag(CONTENT_TAG);
-  const row = await prisma.siteContent.findUnique({ where: { key: "homepage" } });
-  const parsed = homepageSchema.safeParse(row?.data);
-  return parsed.success ? parsed.data : DEFAULT_HOMEPAGE;
+  const row = await prisma.siteContent.findUnique({ where: { key: HOME_PAGE_KEY } });
+  return readHome(row?.data);
+}
+
+/** Every product on sale that has a photo, newest first: a card reading "Image coming soon" does not belong on the home page. */
+export async function getLaunchProducts() {
+  const { products } = await listProducts({ sort: "newest", pageSize: 1000 });
+  return products.filter((p) => p.images.length > 0);
 }
 
 export async function getAllPublishedSlugs() {

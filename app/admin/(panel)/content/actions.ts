@@ -1,74 +1,57 @@
 "use server";
 
-import { randomUUID } from "node:crypto";
 import { refresh, updateTag } from "next/cache";
 import { AuthorizationError, requireAdmin } from "@/lib/auth/staff";
 import { CONTENT_TAG } from "@/lib/catalogue/queries";
-import { fieldErrors } from "@/lib/services/enquiry-form";
-import { sniffFileType } from "@/lib/services/file-sniff";
 import { prisma } from "@/lib/db";
-import { saveFile } from "@/lib/storage";
-import { homepageSchema } from "@/lib/validation/content";
+import { saveUploadedImage, UploadError } from "@/lib/services/admin-upload";
+import { publicMediaUrl } from "@/lib/storage";
+import { HOME_PAGE_KEY, homeSchema } from "@/lib/validation/home-page";
 
 export type ActionState = { ok?: boolean; error?: string; fields?: Record<string, string> };
 
-const s = (fd: FormData, k: string) => (typeof fd.get(k) === "string" ? String(fd.get(k)) : "");
-const list = (v: string) =>
-  v
-    .split(/[\s,]+/)
-    .map((x) => x.trim().toLowerCase())
-    .filter(Boolean);
+const SECTION_NAMES: Record<string, string> = {
+  banner: "Banner",
+  explore: "Explore the range",
+  shopBy: "Shop by category",
+  launches: "New launches",
+  statement: "Promise",
+  story: "Our story",
+  details: "In the detail",
+  quality: "Quality promise",
+  looks: "Studio edit",
+  faq: "Questions",
+  wholesale: "Wholesale",
+};
 
-export async function saveHomepage(_prev: ActionState, fd: FormData): Promise<ActionState> {
+/** "Banner › slides 2 › title: This cannot be empty." */
+function describe(path: PropertyKey[], message: string) {
+  const [section, ...rest] = path;
+  return `${[SECTION_NAMES[String(section)] ?? String(section), ...rest.map((p) => (typeof p === "number" ? String(p + 1) : String(p)))].join(" › ")}: ${message}`;
+}
+
+export async function saveHomePage(_prev: ActionState, fd: FormData): Promise<ActionState> {
   try {
     const session = await requireAdmin();
-    const current = await prisma.siteContent.findUnique({ where: { key: "homepage" }, select: { data: true } });
-    let imagePath: string | null = (current?.data as { hero?: { imagePath?: string | null } } | null)?.hero?.imagePath ?? null;
-
-    if (fd.get("removeHeroImage") === "on") imagePath = null;
-    const file = fd.get("heroImage");
-    if (file instanceof File && file.size > 0) {
-      if (file.size > 10 * 1024 * 1024) return { error: "Hero image must be under 10 MB.", fields: { "hero.imagePath": "Too large." } };
-      const bytes = new Uint8Array(await file.arrayBuffer());
-      const type = sniffFileType(bytes);
-      if (!type || type.mime === "application/pdf") return { error: "Hero image must be JPG, PNG or WebP.", fields: { "hero.imagePath": "Unsupported file." } };
-      imagePath = `site/hero/${randomUUID()}.${type.ext}`;
-      await saveFile("media", imagePath, bytes);
+    let sent: unknown;
+    try {
+      sent = JSON.parse(String(fd.get("content") ?? ""));
+    } catch {
+      return { error: "The page content could not be read. Reload and try again." };
     }
-
-    const candidate = {
-      hero: {
-        eyebrow: s(fd, "hero.eyebrow"),
-        heading: s(fd, "hero.heading"),
-        subheading: s(fd, "hero.subheading"),
-        primaryCta: { label: s(fd, "hero.primaryCta.label"), href: s(fd, "hero.primaryCta.href") },
-        secondaryCta: { label: s(fd, "hero.secondaryCta.label"), href: s(fd, "hero.secondaryCta.href") },
-        imagePath,
-      },
-      featuredCategorySlugs: fd.getAll("featuredCategorySlugs").map(String),
-      featuredProductSlugs: list(s(fd, "featuredProductSlugs")),
-      story: { approved: fd.get("story.approved") === "on", heading: s(fd, "story.heading"), body: s(fd, "story.body") },
-      sections: {
-        categories: fd.get("sections.categories") === "on",
-        products: fd.get("sections.products") === "on",
-        story: fd.get("sections.story") === "on",
-        fabrics: fd.get("sections.fabrics") === "on",
-        wholesale: fd.get("sections.wholesale") === "on",
-      },
-    };
-    const parsed = homepageSchema.safeParse(candidate);
-    if (!parsed.success) return { error: "Please check the highlighted fields.", fields: fieldErrors(parsed.error) };
-
-    const slugs = parsed.data.featuredProductSlugs;
-    if (slugs.length) {
-      const found = await prisma.product.findMany({ where: { slug: { in: slugs }, is_published: true, archived_at: null }, select: { slug: true } });
-      const missing = slugs.filter((x) => !found.some((f) => f.slug === x));
-      if (missing.length) return { error: "Some featured products are unknown or unpublished.", fields: { featuredProductSlugs: `Not found or unpublished: ${missing.join(", ")}` } };
+    const parsed = homeSchema.safeParse(sent);
+    if (!parsed.success) {
+      const issue = parsed.error.issues[0];
+      return { error: describe(issue.path, issue.message) };
     }
+    // Uploaded pictures must be ones in this site's own storage.
+    const own = publicMediaUrl("x")!.slice(0, -1);
+    const foreign = JSON.stringify(parsed.data).match(/https:\/\/[^"]+\/storage\/v1\/object\/public\/[^"]+/g)?.find((url) => !url.startsWith(own));
+    if (foreign) return { error: "A picture comes from another site. Upload it here instead." };
 
     await prisma.siteContent.upsert({
-      where: { key: "homepage" },
-      create: { key: "homepage", data: parsed.data, updated_by: session.userId },
+      where: { key: HOME_PAGE_KEY },
+      create: { key: HOME_PAGE_KEY, data: parsed.data, updated_by: session.userId },
       update: { data: parsed.data, updated_by: session.userId },
     });
     updateTag(CONTENT_TAG);
@@ -78,5 +61,17 @@ export async function saveHomepage(_prev: ActionState, fd: FormData): Promise<Ac
     if (err instanceof AuthorizationError) return { error: err.message };
     console.error("[admin/content]", err);
     return { error: "Something went wrong. Please try again." };
+  }
+}
+
+/** Stores one picture for the home page and returns the address to show it from. The page changes only when it is saved. */
+export async function uploadHomeImage(fd: FormData): Promise<{ url?: string; error?: string }> {
+  try {
+    await requireAdmin();
+    return { url: publicMediaUrl(await saveUploadedImage(fd, "image", "site/home"))! };
+  } catch (err) {
+    if (err instanceof AuthorizationError || err instanceof UploadError) return { error: err.message };
+    console.error("[admin/content]", err);
+    return { error: "The upload failed. Please try again." };
   }
 }
