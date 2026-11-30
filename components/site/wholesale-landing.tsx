@@ -6,7 +6,7 @@ import { BUSINESS } from "@/lib/business";
 const BENEFITS = [
   { icon: BadgePercent, title: "Wholesale prices", text: "Request our B2B price list for retailers, showrooms and wholesalers." },
   { icon: FileText, title: "Quotations for your quantities", text: "Tell us what you need and receive a written quotation from our sales team." },
-  { icon: Truck, title: "Direct from the maker", text: "Garments, lungis, kavi dhothies, towels and kerchiefs made in Erode." },
+  { icon: Truck, title: "Direct from the maker", text: "Garments made in Erode." },
   { icon: Headset, title: "A team you can call", text: "Reach our sales team by phone or email and speak to people who know the range." },
   { icon: ShieldCheck, title: "Quality you can rely on", text: "Quality and replacement policies backed by Abija Exports." },
   { icon: Building2, title: "Supplying since 1979", text: "Showrooms across Tamil Nadu, Kerala and Karnataka buy from us." },

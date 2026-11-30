@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: { default: "LESPARO | Abija Exports, Erode", template: "%s | LESPARO" },
   description:
-    "LESPARO by Abija Exports, Erode: gents and kids shorts, tracks and 3/4ths, lungis, kavi dhothies, towels and kerchiefs. Wholesale enquiries welcome.",
+    "LESPARO by Abija Exports, Erode: gents shorts, tracks, 3/4ths and hoodies. Wholesale enquiries welcome.",
   openGraph: { siteName: "LESPARO | Abija Exports", type: "website", locale: "en_IN" },
 };
 

@@ -16,15 +16,11 @@ const NAVY = "#0c0f2e";
 const BRAND = "Abija Exports · Erode, Tamil Nadu";
 
 // Banner photographs (public/hero-bg): a wide image (the 2200:1228 shape) and a 9:16 phone crop of each. `pos` is the focal point as percentages.
-// Slides 1 to 4 are the campaign banners. Slides 5 to 8 are category banners generated for LESPARO, each linking to its collection page.
+// Slides 1 to 3 are campaign banners. Slides 4 and 5 are category banners generated for LESPARO, each linking to its collection page.
 const PHOTOS: PhotoSlide[] = [
   { kind: "photo", id: "lifestyle", a: "Everyday Wear.", b: "Made to Move.", text: "Soft cotton knits for men, women and kids.", cta: { label: "Shop the look", href: "/shop" }, img: "/hero-bg/banner-lifestyle.webp", imgM: "/hero-bg/banner-lifestyle-mobile.webp", pos: [50, 55], alt: "A young woman and man laughing together on old stone steps, wearing LESPARO tees and track pants", bg: NAVY },
   { kind: "photo", id: "sprint", a: "Move Better.", b: "Live Brighter.", text: "Plain, rib and jogger track pants that keep up.", cta: { label: "Shop track pants", href: "/collections/gents-tracks" }, img: "/hero-bg/banner-sprint.webp", imgM: "/hero-bg/banner-sprint-mobile.webp", pos: [55, 28], alt: "A runner mid-stride on a track in a mustard LESPARO tee and navy track pants", bg: NAVY },
   { kind: "photo", id: "minimal", a: "Style in", b: "Every Stitch.", text: "Everyday and training tees you will live in.", cta: { label: "Shop T-shirts", href: "/shop" }, img: "/hero-bg/banner-minimal.webp", imgM: "/hero-bg/banner-minimal-mobile.webp", pos: [55, 42], alt: "A woman seated in front of colourful arches, wearing a mauve LESPARO tee", bg: NAVY },
-  { kind: "photo", id: "kids", a: "Little Ones.", b: "Big Energy.", text: "Tees, tracks and shorts for kids.", cta: { label: "Shop kids", href: "/collections/kids" }, img: "/hero-bg/banner-kids.webp", imgM: "/hero-bg/banner-kids-mobile.webp", pos: [72, 55], alt: "Two children jumping in a park at sunset in navy and yellow LESPARO outfits", bg: NAVY },
-
-  { kind: "photo", id: "cat-boys", eyebrow: "Boys Collection", a: "Game On.", b: "All Day.", text: "T-shirts, tracks, shorts and 3/4ths for boys.", cta: { label: "Shop Boys", href: "/collections/boys" }, img: "/hero-bg/banner-category-boys.webp", imgM: "/hero-bg/banner-category-boys-mobile.webp", pos: [50, 50], alt: "Two boys standing on a rooftop at sunset, one holding a cricket bat, in LESPARO tees and track pants", bg: NAVY },
-  { kind: "photo", id: "cat-women", eyebrow: "Women Collection", a: "Easy Days.", b: "Effortless Style.", text: "T-shirts, tracks and 3/4ths for women.", cta: { label: "Shop Women", href: "/collections/women" }, img: "/hero-bg/banner-category-women.webp", imgM: "/hero-bg/banner-category-women-mobile.webp", pos: [50, 50], alt: "A woman seated on a window seat in a bright loft, wearing a lavender LESPARO tee and grey track pants", bg: NAVY },
   { kind: "photo", id: "cat-hoodies", eyebrow: "Hoodies Collection", a: "Layer Up.", b: "Stay Cool.", text: "Hoodies for cooler days.", cta: { label: "Shop Hoodies", href: "/collections/hoodies" }, img: "/hero-bg/banner-category-hoodies.webp", imgM: "/hero-bg/banner-category-hoodies-mobile.webp", pos: [50, 50], alt: "A man in a slate-blue LESPARO zip hoodie standing on a city overpass", bg: NAVY },
   { kind: "photo", id: "cat-new-styles", eyebrow: "New Styles", a: "Just In.", b: "Fresh Looks.", text: "The newest styles from LESPARO.", cta: { label: "Shop New Styles", href: "/collections/new-styles" }, img: "/hero-bg/banner-category-new-styles.webp", imgM: "/hero-bg/banner-category-new-styles-mobile.webp", pos: [50, 50], alt: "A man in a cream LESPARO tee and black trousers posing against pastel colour blocks and arches", bg: NAVY },
 ];
@@ -49,8 +45,8 @@ const SLIDES: Slide[] = [...PHOTOS, ...(SHOW_CUTOUT_CAMPAIGNS ? CAMPAIGNS : [])]
 const firstWide = getImageProps({ src: PHOTOS[0].img, alt: "", fill: true, sizes: "100vw" }).props;
 
 /**
- * Hero banner: eight full-bleed campaign banners in one format. The first four are campaign messages, the next four are category
- * banners (Boys, Women, Hoodies, New Styles) linking to their collection pages. A counter with a progress line, pause, arrows and
+ * Hero banner: five full-bleed banners in one format. The first three are campaign messages, the last two are category banners
+ * (Hoodies, New Styles) linking to their collection pages. A counter with a progress line, pause, arrows and
  * swipe control them, and the controls are light because every banner is dark. It advances by itself (every 4 seconds), stops only
  * when the pause button is pressed (hovering does not pause it). Reduced motion keeps the automatic advance (with a plain fade) but
  * removes the entrance and drift animation.

@@ -7,7 +7,7 @@ import { submitEnquiryAction } from "./actions";
 
 export const metadata: Metadata = {
   title: "B2B sales: wholesale enquiries",
-  description: "Request the LESPARO (Abija Exports, Erode) B2B price list. Garments, lungis, kavi dhothies, towels and kerchiefs for retailers, showrooms and wholesalers, from Erode since 1979.",
+  description: "Request the LESPARO (Abija Exports, Erode) B2B price list. Garments for retailers, showrooms and wholesalers, from Erode since 1979.",
   alternates: { canonical: "/wholesale" },
 };
 

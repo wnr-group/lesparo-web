@@ -51,7 +51,7 @@ export const DEFAULT_HOMEPAGE: HomepageContent = {
     eyebrow: "Abija Exports · Erode, Tamil Nadu",
     heading: "Knitted and woven textiles from Erode.",
     subheading:
-      "Gents and kids casual wear, lungis, kavi dhothies, towels and kerchiefs from LESPARO — supplied to showrooms across Tamil Nadu, Kerala and Karnataka.",
+      "Gents casual wear from LESPARO, supplied to showrooms across Tamil Nadu, Kerala and Karnataka.",
     primaryCta: { label: "Explore the collection", href: "/shop" },
     secondaryCta: { label: "Wholesale enquiries", href: "/wholesale" },
     imagePath: null,
@@ -62,7 +62,7 @@ export const DEFAULT_HOMEPAGE: HomepageContent = {
     approved: true,
     heading: "Four decades of textiles from Erode",
     body:
-      "The family business began in 1979, when Mr. Yuvaraj founded R. Yuvaraj in Erode, known for lungis, dhoties and mull cloth supplied to Kerala. Y. Sathish joined in 1999 and started Y. Sathish & Co. in 2001. In 2017 he launched Abija Exports, the unit behind LESPARO, making knitted and woven casual wear for gents and kids.",
+      "The family business began in 1979, when Mr. Yuvaraj founded R. Yuvaraj in Erode, known for lungis, dhoties and mull cloth supplied to Kerala. Y. Sathish joined in 1999 and started Y. Sathish & Co. in 2001. In 2017 he launched Abija Exports, the unit behind LESPARO, making knitted and woven casual wear for gents.",
   },
   sections: { categories: true, products: true, story: true, fabrics: true, wholesale: true },
 };

@@ -20,9 +20,6 @@ export async function getCategoryGroups(): Promise<CategoryTab[]> {
 
   const defs = [
     { key: "men", label: "Men", slugs: ["gents"], href: "/collections/gents" },
-    { key: "women", label: "Women", slugs: ["women"], href: "/collections/women" },
-    { key: "kids", label: "Kids", slugs: ["kids"], href: "/collections/kids" },
-    { key: "boys", label: "Boys", slugs: ["boys"], href: "/collections/boys" },
     { key: "collections", label: "Collections", slugs: ["hoodies", "new-styles"], href: "/shop" },
   ];
   const groups = await Promise.all(

@@ -310,7 +310,7 @@ export function EnquiryForm({
                   onChange={(e) => update(line.key, { productName: e.target.value })}
                   aria-label={`Describe custom product ${i + 1}`}
                   className="field field-soft col-span-full"
-                  placeholder="What product do you need? e.g. cotton towels, 30 × 60 in"
+                  placeholder="What product do you need? e.g. gents track pants, size L"
                 />
               )}
               {(err(`items.${i}.productName`) || err(`items.${i}.quantity`)) && (
