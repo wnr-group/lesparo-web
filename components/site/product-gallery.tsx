@@ -7,8 +7,15 @@ import { useRef, useState, ViewTransition } from "react";
 import type { ProductImage } from "@/lib/catalogue/queries";
 import { ImagePlaceholder } from "./image-placeholder";
 
-/** Warm studio neutral. The catalogue photos are shot on white, so `cutout` (multiply) drops the white and the garment sits on this. */
-const STAGE = "bg-[#eceef5] rounded-[1.25rem]";
+/** Warm studio neutral behind the catalogue photos. */
+const STAGE = "bg-[#eceef5] rounded-xl";
+/**
+ * The main photo: portrait. On desktop its width follows the window height (3:4), so the whole garment is in view without
+ * scrolling. Sized by width, not height, so the frame can never collapse inside its auto-sized column. The thumbnail
+ * column's max height below is the same range multiplied by 4/3.
+ */
+const FRAME = "aspect-[3/4] w-full lg:w-[clamp(24rem,calc((100dvh-7.5rem)*0.75),min(40rem,44vw))]";
+const ARROW = "absolute top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-white text-ink shadow-[0_4px_14px_-4px_rgb(18_22_76/0.35)] transition-transform hover:scale-105";
 
 export function ProductGallery({ images, name, productId }: { images: ProductImage[]; name: string; productId: string }) {
   const [active, setActive] = useState(0);
@@ -18,7 +25,7 @@ export function ProductGallery({ images, name, productId }: { images: ProductIma
   const count = images.length;
 
   if (!count) {
-    return <div className={clsx("relative aspect-[4/5] lg:aspect-auto lg:h-[calc(100dvh-9rem)] lg:min-h-[30rem]", STAGE)}><ImagePlaceholder label="Photo coming soon" /></div>;
+    return <div className={clsx("relative", FRAME, STAGE)}><ImagePlaceholder label="Photo coming soon" /></div>;
   }
 
   const go = (d: number) => {
@@ -47,7 +54,7 @@ export function ProductGallery({ images, name, productId }: { images: ProductIma
   return (
     <div className="flex min-w-0 flex-col-reverse gap-3 lg:flex-row lg:gap-4">
       {count > 1 && (
-        <ul className="flex gap-2 overflow-x-auto pb-1 lg:max-h-[calc(100dvh-9rem)] lg:w-[4.5rem] lg:shrink-0 lg:flex-col lg:overflow-y-auto lg:overflow-x-hidden lg:pb-0" aria-label={`${name} images`}>
+        <ul className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] lg:max-h-[clamp(32rem,calc(100dvh-7.5rem),min(53.33rem,58.66vw))] lg:w-[4.75rem] lg:shrink-0 lg:flex-col lg:overflow-y-auto lg:overflow-x-hidden lg:pb-0 [&::-webkit-scrollbar]:hidden" aria-label={`${name} images`}>
           {images.map((img, i) => (
             <li key={img.url} className="shrink-0">
               <button
@@ -59,10 +66,9 @@ export function ProductGallery({ images, name, productId }: { images: ProductIma
                 onKeyDown={onKeys}
                 aria-label={`Show image ${i + 1} of ${count}`}
                 aria-current={i === active}
-                className={clsx("group/t relative block aspect-[4/5] w-14 overflow-hidden transition-opacity duration-300 lg:w-full", STAGE, i === active ? "opacity-100" : "opacity-55 hover:opacity-100")}
+                className={clsx("relative block aspect-[3/4] w-16 overflow-hidden border-2 transition-colors duration-300 lg:w-full", STAGE, i === active ? "border-indigo-deep" : "border-transparent hover:border-indigo-200")}
               >
-                <Image src={img.url} alt="" fill sizes="72px" className="cutout object-contain p-1" />
-                <span aria-hidden className={clsx("absolute inset-x-0 bottom-0 h-0.5 bg-ink transition-transform duration-300 origin-left", i === active ? "scale-x-100" : "scale-x-0 group-hover/t:scale-x-50")} />
+                <Image src={img.url} alt="" fill sizes="80px" className="object-cover" />
               </button>
             </li>
           ))}
@@ -71,7 +77,7 @@ export function ProductGallery({ images, name, productId }: { images: ProductIma
 
       <ViewTransition name={`product-${productId}`} share="morph" default="none">
         <div
-          className={clsx("group/stage relative aspect-[4/5] min-w-0 flex-1 overflow-hidden lg:aspect-auto lg:h-[calc(100dvh-9rem)] lg:min-h-[30rem]", STAGE)}
+          className={clsx("relative min-w-0 max-w-full overflow-hidden lg:flex-none", FRAME, STAGE)}
           onTouchStart={(e) => (touchX.current = e.touches[0].clientX)}
           onTouchEnd={swipe}
           onKeyDown={onKeys}
@@ -85,24 +91,24 @@ export function ProductGallery({ images, name, productId }: { images: ProductIma
               aria-hidden={i !== active}
               fill
               priority={i === 0}
-              sizes="(min-width: 1024px) 45vw, 100vw"
-              className={clsx("object-cover object-center transition-opacity duration-500 ease-[var(--ease-atelier)]", i === active ? "opacity-100" : "opacity-0")}
+              sizes="(min-width: 1024px) 40vw, 100vw"
+              className={clsx("object-contain transition-opacity duration-500 ease-[var(--ease-atelier)]", i === active ? "opacity-100" : "opacity-0")}
             />
           ))}
           <button type="button" onClick={() => viewer.current?.showModal()} aria-label="View full screen and zoom" className="absolute inset-0 cursor-zoom-in focus-visible:outline-offset-[-4px]" />
-          <span aria-hidden className="pointer-events-none absolute right-3 top-3 grid size-9 place-items-center bg-white/85 text-ink opacity-0 backdrop-blur transition-opacity duration-300 group-hover/stage:opacity-100">
+          <span aria-hidden className="pointer-events-none absolute right-3 top-3 grid size-9 place-items-center rounded-full bg-white text-ink shadow-sm">
             <Maximize2 className="size-4" />
           </span>
           {count > 1 && (
             <>
-              <button type="button" onClick={() => go(-1)} aria-label="Previous image" className="absolute left-3 top-1/2 hidden size-10 -translate-y-1/2 place-items-center bg-white/85 opacity-0 backdrop-blur transition-opacity duration-300 hover:bg-white group-hover/stage:opacity-100 focus-visible:opacity-100 lg:grid">
+              <button type="button" onClick={() => go(-1)} aria-label="Previous image" className={clsx(ARROW, "left-3")}>
                 <ChevronLeft className="size-5" aria-hidden />
               </button>
-              <button type="button" onClick={() => go(1)} aria-label="Next image" className="absolute right-3 top-1/2 hidden size-10 -translate-y-1/2 place-items-center bg-white/85 opacity-0 backdrop-blur transition-opacity duration-300 hover:bg-white group-hover/stage:opacity-100 focus-visible:opacity-100 lg:grid">
+              <button type="button" onClick={() => go(1)} aria-label="Next image" className={clsx(ARROW, "right-3")}>
                 <ChevronRight className="size-5" aria-hidden />
               </button>
-              <span className="pointer-events-none absolute bottom-3 left-3 text-xs font-medium tabular-nums text-ink/70">
-                {String(active + 1).padStart(2, "0")} / {String(count).padStart(2, "0")}
+              <span className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-black/45 px-3 py-1 text-xs font-medium tabular-nums text-white">
+                {active + 1} / {count}
               </span>
             </>
           )}
