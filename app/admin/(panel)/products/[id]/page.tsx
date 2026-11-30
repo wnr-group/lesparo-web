@@ -20,7 +20,7 @@ export default async function EditProductPage(props: PageProps<"/admin/products/
   if (!z.uuid().safeParse(id).success) notFound();
   const db = await requestDb();
   const [p, session] = await Promise.all([
-    db.product.findUnique({ where: { id }, include: { images: { orderBy: { display_order: "asc" } } } }),
+    db.product.findUnique({ where: { id }, include: { images: { orderBy: { display_order: "asc" } }, stock: { select: { size: true, quantity: true }, orderBy: { size: "asc" } } } }),
     getStaffSession(),
   ]);
   if (!p) notFound();
@@ -77,6 +77,7 @@ export default async function EditProductPage(props: PageProps<"/admin/products/
               action={saveProduct.bind(null, id)}
               categories={categories}
               isNew={false}
+              productId={id}
               images={images.map((i) => ({ url: publicMediaUrl(i.storage_path)!, alt: i.alt_text || p.name }))}
               product={{
                 name: p.name,
@@ -95,6 +96,9 @@ export default async function EditProductPage(props: PageProps<"/admin/products/
                 isFeatured: p.is_featured,
                 seoTitle: p.seo_title,
                 seoDescription: p.seo_description,
+                trackInventory: p.track_inventory,
+                lowStockThreshold: p.low_stock_threshold,
+                stock: p.stock,
               }}
             />
           </fieldset>

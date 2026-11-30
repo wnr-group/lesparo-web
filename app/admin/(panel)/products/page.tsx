@@ -7,13 +7,32 @@ import { buttonClass } from "@/components/ui/button";
 import { Badge, EmptyState } from "@/components/ui/primitives";
 import type { Prisma } from "@prisma/client";
 import { getStaffSession } from "@/lib/auth/staff";
-import { sanitiseSearch } from "@/lib/catalogue/queries";
+import { jsonStrings, sanitiseSearch } from "@/lib/catalogue/queries";
+import { liveQuantities, stockInfo } from "@/lib/inventory/status";
 import { requestDb } from "@/lib/db";
 import { publicMediaUrl } from "@/lib/storage";
 import { deleteProduct } from "./actions";
 import { categoryOptions } from "./shared";
 
 const PAGE_SIZE = 30;
+
+/** Pieces on hand, size by size, linking to the product's inventory page. */
+function StockCell({ id, track, threshold, sizes, stock }: { id: string; track: boolean; threshold: number; sizes: string[]; stock: { size: string; quantity: number }[] }) {
+  const info = stockInfo(track, threshold, liveQuantities(sizes, stock));
+  return (
+    <Link href={`/admin/inventory/${id}`} className="block hover:underline">
+      {info.level === "untracked" ? (
+        <span className="text-xs text-muted">Not tracked</span>
+      ) : (
+        <>
+          <span className="font-semibold tabular-nums">{info.total}</span>
+          {info.level !== "in" && <Badge tone={info.level === "out" ? "danger" : "warning"} className="ml-2">{info.level === "out" ? "Out" : "Low"}</Badge>}
+          {sizes.length > 0 && <span className="block whitespace-nowrap text-xs text-muted">{sizes.map((z) => `${z}: ${stock.find((s) => s.size === z)?.quantity ?? 0}`).join(" · ")}</span>}
+        </>
+      )}
+    </Link>
+  );
+}
 
 export default async function AdminProductsPage(props: PageProps<"/admin/products">) {
   const sp = await props.searchParams;
@@ -41,7 +60,7 @@ export default async function AdminProductsPage(props: PageProps<"/admin/product
     db.product.findMany({
       where,
       select: {
-        id: true, name: true, slug: true, fabric: true, is_published: true, is_featured: true, archived_at: true, quote_enabled: true, retail_enabled: true,
+        id: true, name: true, slug: true, fabric: true, sizes: true, track_inventory: true, low_stock_threshold: true, stock: { select: { size: true, quantity: true } }, is_published: true, is_featured: true, archived_at: true, quote_enabled: true, retail_enabled: true,
         category: { select: { name: true } },
         images: { select: { storage_path: true, is_primary: true }, orderBy: { display_order: "asc" } },
       },
@@ -115,7 +134,7 @@ export default async function AdminProductsPage(props: PageProps<"/admin/product
       </form>
 
       {data.length ? (
-        <Table head={["", "Product", "Category", "Fabric", "Ordering", "Status", ""]}>
+        <Table head={["", "Product", "Category", "Fabric", "Ordering", "Quantity", "Status", ""]}>
           {data.map((p) => {
             const img = p.images.find((i) => i.is_primary) ?? p.images[0];
             return (
@@ -134,6 +153,9 @@ export default async function AdminProductsPage(props: PageProps<"/admin/product
                 <td className="px-4 py-2 text-ink-soft">{p.category?.name ?? "—"}</td>
                 <td className="px-4 py-2 text-ink-soft">{p.fabric ?? "—"}</td>
                 <td className="px-4 py-2 text-xs text-ink-soft">{[p.quote_enabled && "Wholesale", p.retail_enabled && "Retail"].filter(Boolean).join(" · ")}</td>
+                <td className="px-4 py-2">
+                  <StockCell id={p.id} track={p.track_inventory} threshold={p.low_stock_threshold} sizes={jsonStrings(p.sizes)} stock={p.stock} />
+                </td>
                 <td className="space-x-1 px-4 py-2">
                   {p.archived_at ? <Badge>Archived</Badge> : p.is_published ? <Badge tone="success">Published</Badge> : <Badge tone="warning">Draft</Badge>}
                   {p.is_featured && <Badge tone="brass">Featured</Badge>}

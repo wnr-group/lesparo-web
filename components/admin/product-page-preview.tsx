@@ -27,6 +27,8 @@ export type PagePreview = {
   sizeGuide: string;
   features: Feature[];
   sku: string;
+  /** "Only 3 left" or "Out of stock", when the shop would show it. */
+  stockText: string | null;
 };
 
 const ICONS: Record<string, LucideIcon> = { "Country of origin": Globe, "Product type": Shirt, Fabric: Layers, Sizes: Ruler, Packing: Package };
@@ -123,6 +125,7 @@ export function ProductPagePreview({ data, wide = false }: { data: PagePreview; 
               <span className="text-xs text-muted">per piece</span>
             </p>
           )}
+          {data.stockText && <p className="inline-block rounded-full bg-[#fff1cc] px-3 py-1 text-xs font-bold text-[#8a5a12] ring-1 ring-[#f0c35a]">{data.stockText}</p>}
           {data.quote && (
             <p className="flex items-center gap-2 rounded-lg bg-gradient-to-r from-indigo-100 to-indigo-50 px-3 py-2 text-xs text-indigo-deep">
               <Store className="size-4 shrink-0 text-indigo" aria-hidden />
