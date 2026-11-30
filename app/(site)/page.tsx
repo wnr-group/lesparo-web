@@ -33,12 +33,12 @@ export default async function HomePage() {
   );
   const newest = launches.flat();
 
-  const garments = tree.find((t) => t.slug === "garments");
-
-  // "Explore the range": one round shortcut per garment category. Names and links come from the catalogue; photos from CATEGORY_CIRCLES.
-  const circleTiles: PhotoTile[] = (garments?.children ?? []).flatMap((c) => {
-    const photo = CATEGORY_CIRCLES[c.slug];
-    return photo ? [{ name: c.name, href: `/collections/${c.slug}`, src: photo.src, pos: photo.pos }] : [];
+  // "Explore the range": the categories listed in CATEGORY_CIRCLES, in that order. Names and links come from the catalogue.
+  const flatten = (nodes: typeof tree): typeof tree => nodes.flatMap((n) => [n, ...flatten(n.children)]);
+  const categories = flatten(tree);
+  const circleTiles: PhotoTile[] = Object.entries(CATEGORY_CIRCLES).flatMap(([slug, photo]) => {
+    const c = categories.find((x) => x.slug === slug);
+    return c ? [{ name: c.name, href: `/collections/${c.slug}`, src: photo.src, pos: photo.pos }] : [];
   });
 
   return (
