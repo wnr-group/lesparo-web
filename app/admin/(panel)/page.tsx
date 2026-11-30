@@ -53,6 +53,19 @@ export default async function DashboardPage() {
         }
       />
 
+      <section aria-labelledby="store-heading" className="mb-10 space-y-4">
+        <h2 id="store-heading" className="text-lg font-semibold">
+          Store
+        </h2>
+        <Stats
+          stats={[
+            { label: "Published products", value: published, href: "/admin/products?status=published" },
+            { label: "Draft products", value: drafts, href: "/admin/products?status=draft" },
+            { label: "Published categories", value: categories, href: "/admin/categories" },
+          ]}
+        />
+      </section>
+
       <div className="grid gap-8 xl:grid-cols-2">
         <section aria-labelledby="retail-heading" className="space-y-4">
           <h2 id="retail-heading" className="flex items-center gap-3 text-lg font-semibold">
@@ -122,19 +135,6 @@ export default async function DashboardPage() {
           </Panel>
         </section>
       </div>
-
-      <section aria-labelledby="store-heading" className="mt-10 space-y-4">
-        <h2 id="store-heading" className="text-lg font-semibold">
-          Store
-        </h2>
-        <Stats
-          stats={[
-            { label: "Published products", value: published, href: "/admin/products?status=published" },
-            { label: "Draft products", value: drafts, href: "/admin/products?status=draft" },
-            { label: "Published categories", value: categories, href: "/admin/categories" },
-          ]}
-        />
-      </section>
     </>
   );
 }
