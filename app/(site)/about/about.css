@@ -143,11 +143,11 @@
   }
 }
 .hist-progress {
-  animation: hist-progress var(--step, 6500ms) linear both;
+  animation: hist-progress var(--step, 3500ms) linear both;
 }
 @media (prefers-reduced-motion: no-preference) {
   .hist-photo img {
-    animation: hist-kenburns 8s ease-out both;
+    animation: hist-kenburns 4.5s ease-out both;
   }
   .hist-line {
     animation: hist-line-in 0.5s var(--ease-out-soft) var(--d, 0s) both;
