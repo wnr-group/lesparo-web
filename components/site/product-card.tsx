@@ -1,5 +1,4 @@
 import { Flame } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import { ViewTransition } from "react";
 import type { ProductCard as Product } from "@/lib/catalogue/queries";
@@ -9,6 +8,7 @@ import { stockLabel } from "@/lib/inventory/status";
 import { QuickAddButton } from "./cart";
 import { AddToEnquiryButton } from "./enquiry-list";
 import { ImagePlaceholder } from "./image-placeholder";
+import { ProductCardPhotos } from "./product-card-photos";
 
 /**
  * Catalogue tile in the style of a modern sportswear store: a tall, softly rounded photograph on a grey plate, the second photo on
@@ -27,23 +27,7 @@ export function ProductCard({ product, priority = false }: { product: Product; p
     <article className="group relative flex h-full flex-col">
       <ViewTransition name={`product-${product.id}`} share="morph" default="none">
         <div className="relative aspect-[3/4] overflow-hidden rounded-[1.25rem] bg-[#eceef5] ring-1 ring-[#e1e4f0] transition-shadow duration-500 group-hover:shadow-[0_22px_40px_-24px_rgb(18_22_76/0.55)]">
-          {primary ? (
-            <>
-              <Image
-                src={primary.url}
-                alt={primary.alt}
-                fill
-                priority={priority}
-                sizes={sizes}
-                className={`object-cover object-center transition-[opacity,transform] duration-700 ease-[var(--ease-out-soft)] group-hover:scale-[1.04] ${secondary ? "group-hover:opacity-0" : ""}`}
-              />
-              {secondary && (
-                <Image src={secondary.url} alt="" aria-hidden fill sizes={sizes} className="object-cover object-center opacity-0 transition-[opacity,transform] duration-700 ease-[var(--ease-out-soft)] group-hover:scale-[1.04] group-hover:opacity-100" />
-              )}
-            </>
-          ) : (
-            <ImagePlaceholder />
-          )}
+          {primary ? <ProductCardPhotos primary={primary} secondary={secondary} sizes={sizes} priority={priority} /> : <ImagePlaceholder />}
 
           {product.category && (
             <span className={`${deptClass(product.category.slug) ?? ""} absolute left-2.5 top-2.5 z-[5] rounded-full bg-white/90 px-2.5 py-1 text-[0.6rem] font-bold uppercase tracking-[0.14em] text-[var(--dept,var(--color-indigo))] backdrop-blur-sm`}>

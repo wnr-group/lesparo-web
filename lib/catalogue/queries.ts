@@ -7,7 +7,7 @@ import { HOME_PAGE_KEY, readHome, type HomeContent } from "@/lib/validation/home
 import { liveQuantities, stockInfo, type StockInfo } from "@/lib/inventory/status";
 import type { Spec } from "./legacy-description";
 
-/** Every catalogue read is tagged; admin mutations call updateTag(CATALOGUE_TAG). */
+/** Every catalogue read is tagged; admin mutations call updateTag(CATALOGUE_TAG), and scripts that write directly show after the cache expires. */
 export const CATALOGUE_TAG = "catalogue";
 export const CONTENT_TAG = "site-content";
 
@@ -73,6 +73,9 @@ type CardRow = Prisma.ProductGetPayload<{ include: typeof CARD_INCLUDE }>;
 
 /** Published and not archived. */
 const VISIBLE = { is_published: true, archived_at: null } satisfies Prisma.ProductWhereInput;
+
+/** Puts products that have a photo ahead of those without. */
+const byPhoto = (a: CardRow, b: CardRow) => Number(b.images.length > 0) - Number(a.images.length > 0);
 
 /** Reads a Json column holding string[] (sizes). */
 export function jsonStrings(v: Prisma.JsonValue): string[] {
@@ -183,6 +186,7 @@ export async function listProducts(query: ProductQuery) {
   if (query.size) rows = rows.filter((r) => jsonStrings(r.sizes).includes(query.size!));
 
   const byId = (a: CardRow, b: CardRow) => a.id.localeCompare(b.id);
+  const sort = query.sort ?? "featured";
   const sorters: Record<SortKey, (a: CardRow, b: CardRow) => number> = {
     newest: (a, b) => b.created_at.getTime() - a.created_at.getTime() || byId(a, b),
     "name-asc": (a, b) => a.name.localeCompare(b.name) || byId(a, b),
@@ -191,7 +195,9 @@ export async function listProducts(query: ProductQuery) {
     "price-desc": (a, b) => (b.price ?? -1) - (a.price ?? -1) || byId(a, b),
     featured: (a, b) => Number(b.is_featured) - Number(a.is_featured) || (a.legacy_id ?? Infinity) - (b.legacy_id ?? Infinity) || byId(a, b),
   };
-  rows.sort(sorters[query.sort ?? "featured"]);
+  // While browsing, products with a photo lead. A name or price sort is followed exactly.
+  const photosFirst = sort === "featured" || sort === "newest";
+  rows.sort((a, b) => (photosFirst ? byPhoto(a, b) : 0) || sorters[sort](a, b));
 
   const total = rows.length;
   const from = (page - 1) * pageSize;
@@ -240,9 +246,8 @@ export async function getRelatedProducts(categoryId: string | null, excludeId: s
     where: { ...VISIBLE, category_id: categoryId, id: { not: excludeId } },
     include: CARD_INCLUDE,
     orderBy: { legacy_id: "asc" },
-    take: limit,
   });
-  return rows.map(toCard);
+  return rows.sort(byPhoto).slice(0, limit).map(toCard);
 }
 
 export async function getProductsBySlugs(slugs: string[]) {
