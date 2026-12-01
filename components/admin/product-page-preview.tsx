@@ -170,9 +170,9 @@ export function ProductPagePreview({ data, wide = false }: { data: PagePreview; 
             <div className="border-t border-line pt-4">
               <Title>Suitable for</Title>
               <ul className="mt-3 grid grid-cols-2 gap-2">
-                {suitableIcons(data.uses, "size-4").map(({ use, icon }) => (
-                  <li key={use} className="flex items-center gap-2 rounded-2xl bg-indigo-50 p-2 text-xs font-semibold leading-snug ring-1 ring-indigo-100">
-                    <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-indigo-deep text-white">{icon}</span>
+                {suitableIcons(data.uses, "size-3.5").map(({ use, icon }) => (
+                  <li key={use} className="flex items-center gap-1.5 rounded-xl bg-indigo-50 p-1 text-[0.7rem] font-semibold leading-snug ring-1 ring-indigo-100">
+                    <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-indigo-deep text-white">{icon}</span>
                     <span className="min-w-0 break-words">{use}</span>
                   </li>
                 ))}

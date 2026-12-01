@@ -1,0 +1,83 @@
+/*
+ * The product page features (components/site/product-features.tsx). Rows rise in one after another through the site's scroll
+ * reveal; on top of that each icon pops, the close-up drifts slowly closer and a row answers the pointer. Nothing moves for
+ * visitors who ask for reduced motion.
+ */
+@keyframes pf-pop {
+  0% {
+    scale: 0.3;
+    rotate: -35deg;
+  }
+  65% {
+    scale: 1.15;
+    rotate: 8deg;
+  }
+  100% {
+    scale: 1;
+    rotate: 0deg;
+  }
+}
+@keyframes pf-drift {
+  from {
+    scale: 1;
+  }
+  to {
+    scale: 1.09;
+  }
+}
+@keyframes pf-label {
+  from {
+    opacity: 0;
+    translate: 0 1.2rem;
+  }
+}
+
+/* A line draws itself under the row the pointer is on. */
+.pf-item {
+  position: relative;
+}
+.pf-item::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px 0;
+  height: 2px;
+  background: var(--color-indigo);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pf-item::after {
+    transition: transform 0.45s var(--ease-out-soft);
+  }
+  .pf-item:hover::after {
+    transform: scaleX(1);
+  }
+
+  .pf-icon {
+    transition:
+      transform 0.35s var(--ease-out-soft),
+      background-color 0.35s;
+  }
+  .pf-item:hover .pf-icon {
+    transform: rotate(-8deg) scale(1.12);
+    background-color: var(--color-indigo-deep);
+  }
+  .pf-text {
+    transition: translate 0.35s var(--ease-out-soft);
+  }
+  .pf-item:hover .pf-text {
+    translate: 0.35rem 0;
+  }
+
+  :root[data-reveal-on] .pf-item[data-revealed] .pf-icon {
+    animation: pf-pop 0.7s var(--ease-out-soft) calc(var(--delay, 0s) + 0.15s) backwards;
+  }
+
+  .pf-photo img {
+    animation: pf-drift 9s ease-in-out infinite alternate;
+  }
+  :root[data-reveal-on] .pf-photo[data-revealed] .pf-label {
+    animation: pf-label 0.8s var(--ease-out-soft) 0.5s backwards;
+  }
+}
