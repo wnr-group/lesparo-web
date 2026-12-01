@@ -14,7 +14,7 @@ export type HistoryItem = { year: string; title: string; body: string; photo?: {
  * rail fills, a thin bar counts down on the active year, and the photograph, text and inset arrive in sequence.
  * Proper tabs for assistive tech: one tablist, one tabpanel, arrow keys and Home/End move between years.
  */
-const STEP_MS = 6500;
+const STEP_MS = 3500;
 
 /** The big year: it rolls from the previous year to the new one, so a change is felt, not just swapped. The real text is always the final year. */
 function RollingYear({ year, className }: { year: string; className?: string }) {

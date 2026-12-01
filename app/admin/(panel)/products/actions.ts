@@ -7,8 +7,10 @@ import { z } from "zod";
 import { AuthorizationError, requireAdmin } from "@/lib/auth/staff";
 import { CATALOGUE_TAG } from "@/lib/catalogue/queries";
 import { prisma } from "@/lib/db";
+import { applyStock, readStockForm, StockConflict, TRANSACTION } from "@/lib/inventory/stock";
 import { fieldErrors } from "@/lib/services/enquiry-form";
 import { sniffFileType } from "@/lib/services/file-sniff";
+import { shrinkPhoto } from "@/lib/services/shrink-image";
 import { removeFile, saveFile } from "@/lib/storage";
 import { productSchema } from "@/lib/validation/catalogue";
 
@@ -16,6 +18,10 @@ export type ActionState = { ok?: boolean; error?: string; fields?: Record<string
 
 function failure(err: unknown): ActionState {
   if (err instanceof AuthorizationError) return { error: err.message };
+  if (err instanceof StockConflict) {
+    refresh(); // show the latest numbers
+    return { error: err.message };
+  }
   if ((err as { code?: string }).code === "P2002") return { error: "That slug or SKU is already used by another product.", fields: { slug: "Already in use." } };
   console.error("[admin/products]", err);
   return { error: "Something went wrong. Please try again." };
@@ -49,9 +55,11 @@ async function prepareImages(files: File[]): Promise<{ error: string } | { image
 async function attachImages(productId: string, slug: string, name: string, images: PreparedImage[], firstOrder: number, hasPrimary: boolean) {
   let order = firstOrder;
   for (const img of images) {
-    const path = `products/${slug}/${randomUUID()}.${img.ext}`;
-    await saveFile("media", path, img.bytes);
-    await prisma.productImage.create({ data: { product_id: productId, storage_path: path, alt_text: name, display_order: order++, is_primary: !hasPrimary } });
+    // Camera originals run to several MB; the shop stores a lighter copy so photos open quickly.
+    const photo = await shrinkPhoto(img.bytes, img.ext);
+    const path = `products/${slug}/${randomUUID()}.${photo.ext}`;
+    await saveFile("media", path, photo.bytes);
+    await prisma.productImage.create({ data: { product_id: productId, storage_path: path, width: photo.width, height: photo.height, alt_text: name, display_order: order++, is_primary: !hasPrimary } });
     hasPrimary = true;
   }
 }
@@ -59,7 +67,7 @@ async function attachImages(productId: string, slug: string, name: string, image
 export async function saveProduct(id: string | null, _prev: ActionState, fd: FormData): Promise<ActionState> {
   let newId: string | null = null;
   try {
-    await requireAdmin();
+    const session = await requireAdmin();
     let specs: unknown = [];
     try {
       specs = JSON.parse(String(fd.get("specs") ?? "[]"));
@@ -69,6 +77,10 @@ export async function saveProduct(id: string | null, _prev: ActionState, fd: For
     const parsed = productSchema.safeParse({ ...Object.fromEntries(fd.entries()), specs });
     if (!parsed.success) return { error: "Please check the highlighted fields.", fields: fieldErrors(parsed.error) };
     const p = parsed.data;
+    // Counts are only saved while stock is tracked; switching tracking off leaves them as they are.
+    const stock = readStockForm(fd, [...new Set(p.sizes)], fd.get("track") === "on");
+    if ("error" in stock) return stock;
+    const saved = { note: "Updated from the product form", actor: session.email ?? session.userId };
     // New products can come with their photos; they are checked first so a bad file cannot leave a half-saved product behind.
     let prepared: PreparedImage[] = [];
     if (!id) {
@@ -94,10 +106,14 @@ export async function saveProduct(id: string | null, _prev: ActionState, fd: For
       seo_title: p.seoTitle,
       seo_description: p.seoDescription,
     };
-    if (id) {
-      await prisma.product.update({ where: { id: z.uuid().parse(id) }, data: row });
-    } else {
-      newId = (await prisma.product.create({ data: row, select: { id: true } })).id;
+    // The product and its stock are saved together: if the stock cannot be applied, nothing changes.
+    const pid = await prisma.$transaction(async (tx) => {
+      const target = id ? (await tx.product.update({ where: { id: z.uuid().parse(id) }, data: row, select: { id: true } })).id : (await tx.product.create({ data: row, select: { id: true } })).id;
+      await applyStock(tx, target, stock.input, saved);
+      return target;
+    }, TRANSACTION);
+    if (!id) {
+      newId = pid;
       await attachImages(newId, p.slug, p.name, prepared, 0, false);
     }
     done();

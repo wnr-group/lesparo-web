@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { ActionForm, FieldError } from "@/components/admin/forms";
@@ -34,7 +35,14 @@ export default async function ProductInventoryPage(props: PageProps<"/admin/inve
       <PageHeader
         back={{ href: "/admin/inventory", label: "Inventory" }}
         title={p.name}
-        description={p.sku ?? undefined}
+        description={
+          <>
+            {p.sku && <>{p.sku} · </>}
+            <Link href={`/admin/products/${p.id}`} className="text-indigo hover:underline">
+              Edit product
+            </Link>
+          </>
+        }
         actions={info.level === "untracked" ? <Badge>Not tracked</Badge> : info.level === "out" ? <Badge tone="danger">Out of stock</Badge> : info.level === "low" ? <Badge tone="warning">Low stock</Badge> : <Badge tone="success">In stock</Badge>}
       />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,26rem)_1fr]">

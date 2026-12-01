@@ -6,7 +6,9 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { BUSINESS } from "@/lib/business";
 import { DELIVERY_POINTS, PLACEHOLDER_CARE, PLACEHOLDER_SIZE_NOTE } from "@/lib/catalogue/placeholder-content";
 import { composeSpecs, splitSpecs, type SpecParts } from "@/lib/catalogue/product-specs";
+import { DEFAULT_LOW_STOCK, liveQuantities, stockInfo, stockLabel } from "@/lib/inventory/status";
 import { slugify } from "@/lib/validation/catalogue";
+import Link from "next/link";
 import { buttonClass } from "@/components/ui/button";
 import { CardPreview } from "./card-preview";
 import { FilePicker } from "./file-picker";
@@ -33,6 +35,9 @@ export type EditableProduct = {
   isFeatured: boolean;
   seoTitle: string | null;
   seoDescription: string | null;
+  trackInventory: boolean;
+  lowStockThreshold: number;
+  stock: { size: string; quantity: number }[];
 };
 
 const EMPTY: EditableProduct = {
@@ -52,6 +57,9 @@ const EMPTY: EditableProduct = {
   isFeatured: false,
   seoTitle: null,
   seoDescription: null,
+  trackInventory: false,
+  lowStockThreshold: DEFAULT_LOW_STOCK,
+  stock: [],
 };
 
 function L({ htmlFor, children, hint }: { htmlFor: string; children: React.ReactNode; hint?: string }) {
@@ -89,6 +97,67 @@ function Fold({ title, open, children }: { title: string; open?: boolean; childr
   );
 }
 
+type StockDraft = { track: boolean; threshold: string; counts: Record<string, string> };
+
+/**
+ * The same stock numbers as the Inventory page. Each count carries what was saved when the page was drawn, so a sale made while
+ * the form is open is never overwritten. The parent gives this a key made from the saved numbers: when they change, it starts again.
+ */
+function StockFields({ sizes, saved, productId, onChange }: { sizes: string[]; saved: EditableProduct; productId?: string; onChange: (draft: StockDraft) => void }) {
+  const [draft, setDraft] = useState<StockDraft>({ track: saved.trackInventory, threshold: String(saved.lowStockThreshold), counts: {} });
+  useEffect(() => onChange(draft), [draft, onChange]);
+  const stored = (size: string) => saved.stock.find((s) => s.size === size)?.quantity ?? 0;
+  const keys = sizes.length ? [...new Set(sizes)] : [""];
+  const total = keys.reduce((n, k) => n + (Number(draft.counts[k] ?? stored(k)) || 0), 0);
+
+  return (
+    <section className="border-t border-line pt-5">
+      <Heading note="The same numbers as under Inventory. A change in either place shows in both.">Stock</Heading>
+      <label className="flex items-start gap-2 text-sm">
+        <input type="checkbox" name="track" checked={draft.track} onChange={(e) => setDraft((d) => ({ ...d, track: e.target.checked }))} className="mt-1 accent-indigo" />
+        <span>
+          <span className="font-medium">Track stock for this product</span>
+          <span className="block text-xs text-muted">Orders are limited to the quantity here, and the shop shows “Only N left” and “Out of stock”.</span>
+        </span>
+      </label>
+      {draft.track ? (
+        <div className="mt-4 space-y-4">
+          <div>
+            <p className="mb-2 text-sm font-medium">{sizes.length ? "Quantity for each size" : "Quantity"}</p>
+            <div className="grid grid-cols-3 gap-3 sm:grid-cols-5">
+              {keys.map((k) => (
+                <div key={k || "one"}>
+                  <input type="hidden" name={`was:${k}`} value={stored(k)} readOnly />
+                  <label htmlFor={`qty:${k}`} className="mb-1 block text-xs text-muted">
+                    {k || "Pieces"}
+                  </label>
+                  <input id={`qty:${k}`} name={`qty:${k}`} type="number" min={0} step={1} value={draft.counts[k] ?? String(stored(k))} onChange={(e) => setDraft((d) => ({ ...d, counts: { ...d.counts, [k]: e.target.value } }))} className="field h-10 py-0 tabular-nums" />
+                  <FieldError name={`qty:${k}`} />
+                </div>
+              ))}
+            </div>
+            <p className="mt-2 text-sm">
+              Total: <strong className="tabular-nums">{total}</strong>
+            </p>
+          </div>
+          <div>
+            <L htmlFor="threshold">Show “Only N left” when the total is this or fewer</L>
+            <input id="threshold" name="threshold" type="number" min={0} step={1} value={draft.threshold} onChange={(e) => setDraft((d) => ({ ...d, threshold: e.target.value }))} className="field h-10 w-32 py-0" />
+            <FieldError name="threshold" />
+          </div>
+        </div>
+      ) : (
+        <input type="hidden" name="threshold" value={draft.threshold} readOnly />
+      )}
+      {productId && (
+        <Link href={`/admin/inventory/${productId}`} className="mt-3 inline-block text-xs font-semibold text-indigo hover:underline">
+          See stock history →
+        </Link>
+      )}
+    </section>
+  );
+}
+
 /** New products: choose photos and see them laid out like the product page gallery, with the first as the main photo. */
 function PhotoPicker({ urls, onPick }: { urls: string[]; onPick: (files: File[]) => void }) {
   return (
@@ -121,11 +190,14 @@ export function ProductEditor({
   categories,
   isNew,
   images = [],
+  productId,
 }: {
   action: (state: ActionState, fd: FormData) => Promise<ActionState>;
   product: EditableProduct | null;
   categories: { id: string; label: string; visible: boolean }[];
   isNew: boolean;
+  /** The saved product, for the link to its stock history. */
+  productId?: string;
   /** Photos already saved on the product, for the preview. */
   images?: { url: string; alt: string }[];
 }) {
@@ -143,6 +215,7 @@ export function ProductEditor({
   const [packing, setPacking] = useState(p.packing ?? "");
   const [description, setDescription] = useState(p.description ?? "");
   const [sku, setSku] = useState(p.sku ?? "");
+  const [stockDraft, setStockDraft] = useState<StockDraft>({ track: p.trackInventory, threshold: String(p.lowStockThreshold), counts: {} });
   const [photos, setPhotos] = useState<string[]>([]);
   const [view, setView] = useState<"page" | "card">("page");
   const large = useRef<HTMLDialogElement>(null);
@@ -162,7 +235,16 @@ export function ProductEditor({
   const categoryName = categories.find((c) => c.id === categoryId)?.label.split(" › ").pop();
 
   const shownImages = isNew ? photos.map((url, i) => ({ url, alt: `Photo ${i + 1}` })) : images;
+  // The tag the shop would show for these numbers.
+  const stockText = stockLabel(
+    stockInfo(
+      stockDraft.track,
+      Number(stockDraft.threshold) || 0,
+      liveQuantities(sizeList, (sizeList.length ? sizeList : [""]).map((size) => ({ size, quantity: Number(stockDraft.counts[size] ?? p.stock.find((s) => s.size === size)?.quantity ?? 0) || 0 }))),
+    ),
+  );
   const preview: PagePreview = {
+    stockText,
     images: shownImages,
     name,
     categoryName: categoryName ?? null,
@@ -286,6 +368,8 @@ export function ProductEditor({
               <input id="sizes" name="sizes" value={sizes} onChange={(e) => setSizes(e.target.value)} placeholder="M, L, XL, 2XL" className="field h-10 py-0" />
               <p className="mt-1 text-xs text-muted">Separate sizes with commas.</p>
             </section>
+
+            <StockFields key={JSON.stringify([p.trackInventory, p.lowStockThreshold, p.stock])} sizes={sizeList} saved={p} productId={productId} onChange={setStockDraft} />
 
             <section className="border-t border-line pt-5">
               <label className="flex items-center gap-2 text-sm font-medium">

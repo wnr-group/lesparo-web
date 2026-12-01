@@ -207,10 +207,10 @@ async function ProductView({ params }: { params: Promise<{ slug: string }> }) {
           {suitableFor.length > 0 && (
             <section aria-labelledby="suitable-for" className="mt-6 border-t border-line pt-5">
               <PanelTitle id="suitable-for">Suitable for</PanelTitle>
-              <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
-                {suitableIcons(suitableFor, "size-5").map(({ use, icon }) => (
-                  <li key={use} className={`group/u flex items-center gap-3 rounded-2xl p-2.5 text-[0.85rem] font-semibold leading-snug text-[#14151f] ring-1 transition-[transform,box-shadow] duration-300 hover:-translate-y-0.5 hover:shadow-[0_14px_28px_-16px_rgb(20_21_31/0.45)] ${TILE}`}>
-                    <span className={`grid size-11 shrink-0 place-items-center rounded-xl transition-transform duration-300 group-hover/u:-rotate-6 group-hover/u:scale-110 ${TILE_ICON}`}>
+              <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {suitableIcons(suitableFor, "size-4").map(({ use, icon }) => (
+                  <li key={use} className={`group/u flex items-center gap-2 rounded-xl p-1.5 text-[0.78rem] font-semibold leading-snug text-[#14151f] ring-1 transition-[transform,box-shadow] duration-300 hover:-translate-y-0.5 hover:shadow-[0_14px_28px_-16px_rgb(20_21_31/0.45)] ${TILE}`}>
+                    <span className={`grid size-8 shrink-0 place-items-center rounded-lg transition-transform duration-300 group-hover/u:-rotate-6 group-hover/u:scale-110 ${TILE_ICON}`}>
                       {icon}
                     </span>
                     {use}
@@ -314,7 +314,7 @@ async function ProductView({ params }: { params: Promise<{ slug: string }> }) {
       {features.length > 0 && <ProductFeatures features={features} image={p.images[0]} category={p.category?.slug ?? ""} label={p.fabric ?? p.name} />}
 
       {related.length > 0 && (
-        <section className="mt-24 border-t border-line pt-14" aria-labelledby="related">
+        <section className="mt-10 border-t border-line pt-8" aria-labelledby="related">
           <div className="flex items-end justify-between gap-6">
             <h2 id="related" className="font-display text-[clamp(1.5rem,1.1rem+1.5vw,2.3rem)] font-bold tracking-tight">
               More from {p.category?.name}

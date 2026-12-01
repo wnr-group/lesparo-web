@@ -19,6 +19,7 @@ const ARROW = "absolute top-1/2 grid size-10 -translate-y-1/2 place-items-center
 
 export function ProductGallery({ images, name, productId }: { images: ProductImage[]; name: string; productId: string }) {
   const [active, setActive] = useState(0);
+  const [seen, setSeen] = useState([0]);
   const [zoomed, setZoomed] = useState(false);
   const viewer = useRef<HTMLDialogElement>(null);
   const touchX = useRef<number | null>(null);
@@ -28,10 +29,14 @@ export function ProductGallery({ images, name, productId }: { images: ProductIma
     return <div className={clsx("relative", FRAME, STAGE)}><ImagePlaceholder label="Photo coming soon" /></div>;
   }
 
-  const go = (d: number) => {
-    setActive((a) => (a + d + count) % count);
+  const show = (n: number) => {
+    setSeen((s) => (s.includes(n) ? s : [...s, n]));
+    setActive(n);
     setZoomed(false);
   };
+  const go = (d: number) => show((active + d + count) % count);
+  /** The photo on show and the one either side of it, ready for the arrows. */
+  const near = (i: number) => [0, 1, count - 1].includes(Math.abs(i - active));
   const current = images[Math.min(active, count - 1)];
   const onKeys = (e: React.KeyboardEvent) => {
     if (count < 2) return;
@@ -59,10 +64,7 @@ export function ProductGallery({ images, name, productId }: { images: ProductIma
             <li key={img.url} className="shrink-0">
               <button
                 type="button"
-                onClick={() => {
-                  setActive(i);
-                  setZoomed(false);
-                }}
+                onClick={() => show(i)}
                 onKeyDown={onKeys}
                 aria-label={`Show image ${i + 1} of ${count}`}
                 aria-current={i === active}
@@ -82,8 +84,8 @@ export function ProductGallery({ images, name, productId }: { images: ProductIma
           onTouchEnd={swipe}
           onKeyDown={onKeys}
         >
-          {/* Every photo stays mounted and only the active one is visible, so switching is a clean crossfade with no reload flash. */}
-          {images.map((img, i) => (
+          {/* Photos are fetched as they come within one step of view, then stay mounted, so switching is a crossfade. */}
+          {images.map((img, i) => (seen.includes(i) || near(i)) && (
             <Image
               key={img.url}
               src={img.url}

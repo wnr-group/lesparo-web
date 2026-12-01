@@ -3,11 +3,11 @@ import type { Prisma } from "@prisma/client";
 import { cacheLife, cacheTag } from "next/cache";
 import { prisma } from "@/lib/db";
 import { publicMediaUrl } from "@/lib/storage";
-import { DEFAULT_HOMEPAGE, homepageSchema, type HomepageContent } from "@/lib/validation/content";
+import { HOME_PAGE_KEY, readHome, type HomeContent } from "@/lib/validation/home-page";
 import { liveQuantities, stockInfo, type StockInfo } from "@/lib/inventory/status";
 import type { Spec } from "./legacy-description";
 
-/** Every catalogue read is tagged; admin mutations call updateTag(CATALOGUE_TAG). */
+/** Every catalogue read is tagged; admin mutations call updateTag(CATALOGUE_TAG), and scripts that write directly show after the cache expires. */
 export const CATALOGUE_TAG = "catalogue";
 export const CONTENT_TAG = "site-content";
 
@@ -73,6 +73,9 @@ type CardRow = Prisma.ProductGetPayload<{ include: typeof CARD_INCLUDE }>;
 
 /** Published and not archived. */
 const VISIBLE = { is_published: true, archived_at: null } satisfies Prisma.ProductWhereInput;
+
+/** Puts products that have a photo ahead of those without. */
+const byPhoto = (a: CardRow, b: CardRow) => Number(b.images.length > 0) - Number(a.images.length > 0);
 
 /** Reads a Json column holding string[] (sizes). */
 export function jsonStrings(v: Prisma.JsonValue): string[] {
@@ -183,6 +186,7 @@ export async function listProducts(query: ProductQuery) {
   if (query.size) rows = rows.filter((r) => jsonStrings(r.sizes).includes(query.size!));
 
   const byId = (a: CardRow, b: CardRow) => a.id.localeCompare(b.id);
+  const sort = query.sort ?? "featured";
   const sorters: Record<SortKey, (a: CardRow, b: CardRow) => number> = {
     newest: (a, b) => b.created_at.getTime() - a.created_at.getTime() || byId(a, b),
     "name-asc": (a, b) => a.name.localeCompare(b.name) || byId(a, b),
@@ -191,7 +195,9 @@ export async function listProducts(query: ProductQuery) {
     "price-desc": (a, b) => (b.price ?? -1) - (a.price ?? -1) || byId(a, b),
     featured: (a, b) => Number(b.is_featured) - Number(a.is_featured) || (a.legacy_id ?? Infinity) - (b.legacy_id ?? Infinity) || byId(a, b),
   };
-  rows.sort(sorters[query.sort ?? "featured"]);
+  // While browsing, products with a photo lead. A name or price sort is followed exactly.
+  const photosFirst = sort === "featured" || sort === "newest";
+  rows.sort((a, b) => (photosFirst ? byPhoto(a, b) : 0) || sorters[sort](a, b));
 
   const total = rows.length;
   const from = (page - 1) * pageSize;
@@ -240,9 +246,8 @@ export async function getRelatedProducts(categoryId: string | null, excludeId: s
     where: { ...VISIBLE, category_id: categoryId, id: { not: excludeId } },
     include: CARD_INCLUDE,
     orderBy: { legacy_id: "asc" },
-    take: limit,
   });
-  return rows.map(toCard);
+  return rows.sort(byPhoto).slice(0, limit).map(toCard);
 }
 
 export async function getProductsBySlugs(slugs: string[]) {
@@ -266,13 +271,18 @@ export async function getQuotableProducts() {
   return rows.map((p) => ({ id: p.id, name: p.name, slug: p.slug, category: p.category?.name ?? null }));
 }
 
-export async function getHomepageContent(): Promise<HomepageContent> {
+export async function getHomePage(): Promise<HomeContent> {
   "use cache";
   cacheLife("hours");
   cacheTag(CONTENT_TAG);
-  const row = await prisma.siteContent.findUnique({ where: { key: "homepage" } });
-  const parsed = homepageSchema.safeParse(row?.data);
-  return parsed.success ? parsed.data : DEFAULT_HOMEPAGE;
+  const row = await prisma.siteContent.findUnique({ where: { key: HOME_PAGE_KEY } });
+  return readHome(row?.data);
+}
+
+/** Every product on sale that has a photo, newest first: a card reading "Image coming soon" does not belong on the home page. */
+export async function getLaunchProducts() {
+  const { products } = await listProducts({ sort: "newest", pageSize: 1000 });
+  return products.filter((p) => p.images.length > 0);
 }
 
 export async function getAllPublishedSlugs() {

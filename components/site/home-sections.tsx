@@ -30,11 +30,12 @@ function SectionTitle({ id, children, href, linkLabel }: { id: string; children:
 }
 
 /** "Explore the range": a grid of portrait photo cards, one per garment category, with the name underneath. */
-export function TopCollections({ items }: { items: PhotoTile[] }) {
+export function TopCollections({ items, heading = "Explore the range" }: { items: PhotoTile[]; heading?: string }) {
+  if (!items.length) return null;
   return (
     <section aria-labelledby="top-collections" className="pt-14 lg:pt-20">
       <div className="mx-auto max-w-page px-4 sm:px-6 lg:px-10">
-        <SectionTitle id="top-collections" href="/collections">Explore the range</SectionTitle>
+        <SectionTitle key={heading} id="top-collections" href="/collections">{heading}</SectionTitle>
         <ul className="mt-8 grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 lg:grid-cols-6 lg:gap-x-5">
           {items.map((c, i) => (
             <li key={c.name} data-reveal="up" style={{ ["--delay" as string]: `${i * 60}ms` }}>
@@ -56,11 +57,12 @@ export function TopCollections({ items }: { items: PhotoTile[] }) {
 }
 
 /** "Shop by category": four equal photo cards with the name over the image and a Shop now line beneath. */
-export function ShopByRange({ items }: { items: PhotoTile[] }) {
+export function ShopByRange({ items, heading = "Shop by category" }: { items: PhotoTile[]; heading?: string }) {
+  if (!items.length) return null;
   return (
     <section aria-labelledby="shop-by-category" className="py-14 lg:py-20">
       <div className="mx-auto max-w-page px-4 sm:px-6 lg:px-10">
-        <SectionTitle id="shop-by-category">Shop by category</SectionTitle>
+        <SectionTitle key={heading} id="shop-by-category">{heading}</SectionTitle>
         <ul className="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-5">
           {items.slice(0, 4).map((c, i) => (
             <li key={c.name} data-reveal="up" style={{ ["--delay" as string]: `${i * 80}ms` }}>
@@ -83,12 +85,12 @@ export function ShopByRange({ items }: { items: PhotoTile[] }) {
 }
 
 /** The newest products in a row that scrolls sideways on small screens. */
-export function NewLaunches({ products }: { products: Product[] }) {
+export function NewLaunches({ products, heading = "Our new launches" }: { products: Product[]; heading?: string }) {
   if (!products.length) return null;
   return (
     <section aria-labelledby="new-launches" className="bg-mist py-14 lg:py-20">
       <div className="mx-auto max-w-page px-4 sm:px-6 lg:px-10">
-        <SectionTitle id="new-launches" href="/shop?sort=newest">Our new launches</SectionTitle>
+        <SectionTitle key={heading} id="new-launches" href="/shop?sort=newest">{heading}</SectionTitle>
         <ul className="-mx-4 mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-4 [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:mx-0 lg:gap-5 lg:px-0 [&::-webkit-scrollbar]:hidden">
           {products.map((p) => (
             <li key={p.id} className="w-[62%] shrink-0 snap-start sm:w-[34%] lg:w-[calc((100%-3.75rem)/4)]">
