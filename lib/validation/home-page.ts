@@ -40,6 +40,8 @@ export const homeSchema = z.object({
           imagePhone: z.union([imageSchema, z.literal("")]),
           focus,
           alt: text(200),
+          /** false: show the picture as it is, without the dark shade that keeps the headline readable on a photograph. */
+          shade: z.boolean().optional(),
         }),
       )
       .min(1, "Keep at least one banner, or switch the banner off.")
@@ -74,7 +76,23 @@ const slide = (id: string, label: string, title: string, highlight: string, body
   focus: focusAt,
   alt,
 });
+/** Designed banners keep their own colours: the headline side is already plain enough to read on. */
+const unshaded = (s: ReturnType<typeof slide>) => ({ ...s, shade: false });
 const range = (name: string, slug: string, file: string) => ({ name, link: `/collections/${slug}`, image: `/range/${file}.webp`, focus: "50% 50%" });
+
+/**
+ * The new campaign banners, waiting for client approval. To put them on the home page, set DEFAULT_HOME.banner.slides to this
+ * list (their pictures are already in public/hero-bg).
+ */
+export const NEW_BANNERS: HomeContent["banner"]["slides"] = [
+  unshaded(slide("court", "", "Game Day.", "Every Day.", "Tees, shorts and cargos that keep moving.", "Shop now", "/collections/gents", "50% 50%", "A man in two LESPARO looks, a black tee with brown shorts and a beige tee with brown cargo pants, holding a basketball")),
+  unshaded(slide("arches", "", "Smart Casuals.", "Easy Style.", "Polos, tees and relaxed trousers for every day.", "Shop now", "/shop", "50% 50%", "A man in two LESPARO looks, a sage green polo with white trousers and a rust brown tee with beige trousers")),
+  unshaded(slide("weekend", "", "Weekend Casuals.", "Easy Does It.", "Easy tees and polos for days off.", "Shop now", "/shop", "50% 50%", "A man in two LESPARO looks, a cream zip tee with black pants and a grey polo with white trousers")),
+  unshaded(slide("disc", "", "Relaxed Fits.", "All Day Style.", "Full sleeves, tees and track pants.", "Shop now", "/collections/gents", "50% 50%", "A man in two LESPARO looks, a dusty pink full sleeve tee with black pants and a white tee with maroon track pants")),
+  unshaded(slide("gym", "", "Gym Ready.", "Push Your Limit.", "Training tees, shorts and track pants.", "Shop now", "/collections/gents", "50% 50%", "A man holding a weight plate in two LESPARO looks, a black tee with slate shorts and a white tee with olive track pants")),
+  unshaded(slide("feature", "", "Track Pants.", "Built to Move.", "Ribbed fabric with an elastic waistband.", "Shop track pants", "/collections/gents-tracks", "50% 50%", "A man in a white tee and maroon LESPARO track pants, with close-ups of the elastic waistband and ribbed fabric")),
+  unshaded(slide("street", "", "Street Style.", "Own the Look.", "Tees, polos and wide trousers.", "Shop now", "/shop", "50% 50%", "A man in two LESPARO looks, a cream zip tee with black pants and a grey polo with white trousers, against a purple brick wall")),
+];
 
 export const DEFAULT_HOME: HomeContent = {
   banner: {

@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 
 type Cta = { label: string; href: string };
 /** A full-bleed campaign banner: the photograph under a dark fade, white headline, yellow button. */
-type PhotoSlide = { kind: "photo"; id: string; eyebrow?: string; a: string; b: string; text: string; cta: Cta; img: string; imgM: string; pos: [number, number]; alt: string; bg: string };
+type PhotoSlide = { kind: "photo"; id: string; eyebrow?: string; a: string; b: string; text: string; cta: Cta; img: string; imgM: string; pos: [number, number]; alt: string; bg: string; shade: boolean };
 /** A cut-out model on a pastel field with a bold shape behind (off by default, see SHOW_CUTOUT_CAMPAIGNS). */
 type Campaign = { kind: "campaign"; id: string; a: string; b: string; text: string; cta: Cta; img: string; alt: string; bg: string; shape: "lifestyle" | "energy" | "minimal" };
 type Slide = PhotoSlide | Campaign;
@@ -16,7 +16,7 @@ const NAVY = "#0c0f2e";
 const BRAND = "Abija Exports · Erode, Tamil Nadu";
 
 /** One banner as the admin saved it: a wide picture (the 2200:1228 shape) and optionally a 9:16 phone picture. */
-export type BannerSlide = { label: string; title: string; highlight: string; text: string; buttonLabel: string; buttonLink: string; image: string; imagePhone: string; focus: string; alt: string };
+export type BannerSlide = { label: string; title: string; highlight: string; text: string; buttonLabel: string; buttonLink: string; image: string; imagePhone: string; focus: string; alt: string; shade?: boolean };
 
 const toPhoto = (s: BannerSlide, n: number): PhotoSlide => ({
   kind: "photo",
@@ -31,6 +31,7 @@ const toPhoto = (s: BannerSlide, n: number): PhotoSlide => ({
   pos: s.focus.split(" ").map((v) => Number.parseInt(v, 10)) as [number, number],
   alt: s.alt,
   bg: NAVY,
+  shade: s.shade !== false,
 });
 
 // The pastel cut-out campaign slides. They carry the same messages as the first photo banners, so they are off by default.
@@ -110,11 +111,11 @@ export function HeroBanner({ slides: banners, hold }: { slides: BannerSlide[]; /
             <div key={s.id} role="group" aria-roledescription="slide" aria-label={`${n + 1} of ${total}`} aria-hidden={!on} data-on={on} className="hb-slide absolute inset-0" style={{ background: s.bg }}>
               {s.kind === "photo" && (
                 <>
-                  {/* A soft, darkened copy fills the space the full-height photograph does not reach. */}
+                  {/* A soft copy (darkened on shaded banners) fills the space the full-height photograph does not reach. */}
                   {near && (
                     <>
-                      <Image src={s.img} alt="" aria-hidden fill sizes="100vw" className="hb-blur hidden object-cover sm:block" />
-                      <Image src={s.imgM} alt="" aria-hidden fill priority={n === 0} sizes="100vw" className="hb-blur object-cover sm:hidden" />
+                      <Image src={s.img} alt="" aria-hidden fill sizes="100vw" className={`hb-blur ${s.shade ? "" : "hb-blur-open"} hidden object-cover sm:block`} />
+                      <Image src={s.imgM} alt="" aria-hidden fill priority={n === 0} sizes="100vw" className={`hb-blur ${s.shade ? "" : "hb-blur-open"} object-cover sm:hidden`} />
                       {/* The photograph itself, scaled to the full height of the hero and never cropped. Its left edge fades into the backdrop. */}
                       <div className="hb-fit hidden sm:block">
                         <Image src={s.img} alt={on ? s.alt : ""} fill sizes="(min-width:640px) 100vw, 0px" className="hb-photo object-cover" style={{ objectPosition: `${s.pos[0]}% ${s.pos[1]}%` }} />
@@ -125,7 +126,7 @@ export function HeroBanner({ slides: banners, hold }: { slides: BannerSlide[]; /
                     </>
                   )}
                   {/* A dark fade (from the foot on phones, from the left on wide screens) so the headline reads on every photograph. */}
-                  <span aria-hidden className="hb-scrim absolute inset-0 z-[4]" />
+                  {s.shade && <span aria-hidden className="hb-scrim absolute inset-0 z-[4]" />}
                 </>
               )}
               {s.kind === "campaign" && s.shape === "lifestyle" && (
@@ -144,7 +145,7 @@ export function HeroBanner({ slides: banners, hold }: { slides: BannerSlide[]; /
               )}
 
               {/* On phones a photograph's text sits at the foot (above the controls) so it never covers the faces; from tablet up it is top-left or centred. */}
-              <div className={`relative z-10 mx-auto flex h-full max-w-[88rem] flex-col px-5 sm:px-8 lg:justify-center lg:pt-0 ${photo ? "justify-end pb-24 sm:justify-start sm:pb-0 sm:pt-9" : "justify-start pt-9"}`}>
+              <div className={`relative z-10 mx-auto flex h-full max-w-[88rem] flex-col px-5 sm:px-8 lg:justify-center lg:pt-0 ${s.kind === "photo" && !s.shade ? "hb-open" : ""} ${photo ?"justify-end pb-24 sm:justify-start sm:pb-0 sm:pt-9" : "justify-start pt-9"}`}>
                 {s.kind === "photo" ? (
                   <p className="hb-up hidden w-fit items-center gap-2 rounded-full bg-white/10 px-3.5 py-1.5 text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-white ring-1 ring-white/25 backdrop-blur sm:inline-flex">
                     <span aria-hidden className="size-1.5 rounded-full" style={{ background: SUN }} />
@@ -229,6 +230,8 @@ export function HeroBanner({ slides: banners, hold }: { slides: BannerSlide[]; /
 
         /* Photo banners. */
         .hb-blur { filter: blur(34px) brightness(0.7) saturate(1.15); transform: scale(1.25); }
+        .hb-blur-open { filter: blur(34px) saturate(1.1); }
+        .hb-open p { text-shadow: 0 1px 2px rgb(0 0 0 / .3), 0 2px 22px rgb(0 0 0 / .35); }
         .hb-fit { position: absolute; top: 0; bottom: 0; right: 0; aspect-ratio: 2200 / 1228; -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 26%); mask-image: linear-gradient(90deg, transparent 0%, #000 26%); }
         .hb-fit-m { position: absolute; top: 0; bottom: 0; left: 50%; translate: -50% 0; aspect-ratio: 9 / 16; -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 16%, #000 84%, transparent 100%); mask-image: linear-gradient(90deg, transparent 0%, #000 16%, #000 84%, transparent 100%); }
         .hb-photo { transform: scale(1.03); transition: transform 7s ease-out; }
