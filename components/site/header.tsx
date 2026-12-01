@@ -8,7 +8,7 @@ import type { NavColumn, NavItem, NavLink, NavTile } from "./nav/types";
 import { SiteNav } from "./site-nav";
 
 /**
- * The navigation, built from the live category tree: Shop, Men, Trending, About, Wholesale, Contact.
+ * The navigation, built from the live category tree: Home, Shop, Men, Trending, About, Contact, Wholesale.
  * A link is only added when its category exists, so a menu never points at something the catalogue does not sell.
  * Photographs: Men uses studio photography in public/menu (see SOURCES.txt there); Hoodies uses
  * existing project photography and real catalogue product photos. Catalogue product images themselves are never altered.
@@ -35,7 +35,7 @@ async function buildNav(): Promise<NavItem[]> {
   const newest = (slug: string): NavLink[] => (has(slug) ? [{ label: "New arrivals", href: `/collections/${slug}?sort=newest` }] : []);
   const col = (title: string, links: NavLink[]): NavColumn[] => (links.length ? [{ title, links }] : []);
 
-  const items: NavItem[] = [];
+  const items: NavItem[] = [{ key: "home", label: "Home", href: "/" }];
 
   // Shop: the whole catalogue, by range.
   items.push({
