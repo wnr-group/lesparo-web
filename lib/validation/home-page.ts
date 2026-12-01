@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { BUSINESS } from "@/lib/business";
+import { BUSINESS, formattedAddress } from "@/lib/business";
 import { linkSchema } from "@/lib/validation/content";
 
 /**
@@ -24,6 +24,9 @@ const focus = z.string().regex(/^\d{1,3}% \d{1,3}%$/);
 const tile = z.object({ name: needed(40), link: linkSchema, image: imageSchema, focus });
 const picture = z.object({ title: needed(60), text: text(240), image: imageSchema, focus });
 const button = { buttonLabel: text(40), buttonLink: linkSchema };
+/** Empty hides it. Spaces, brackets, dashes and a leading + are allowed. */
+const phone = text(30).regex(/^(\+?[\d\s()-]{6,})?$/, "Enter a phone number using digits.");
+const namedLink = z.object({ label: needed(40), link: linkSchema });
 
 export const homeSchema = z.object({
   banner: z.object({
@@ -60,6 +63,23 @@ export const homeSchema = z.object({
   looks: z.object({ show: z.boolean(), heading: needed(60), ...button, items: z.array(z.object({ title: needed(40), link: linkSchema, image: imageSchema, focus })).max(8) }),
   faq: z.object({ show: z.boolean(), label: text(60), heading: needed(80), ...button, items: z.array(z.object({ question: needed(150), answer: needed(800) })).max(12) }),
   wholesale: z.object({ show: z.boolean(), label: text(40), heading: needed(120), text: text(500), ...button, steps: z.array(z.object({ title: needed(40), text: text(200) })).max(4) }),
+  /** The strip above the footer. It and the footer appear at the bottom of every page, not only the home page. */
+  quote: z.object({ show: z.boolean(), heading: needed(80), ...button, callLabel: text(20) }),
+  footer: z.object({
+    tagline: text(80),
+    address: z.array(text(100)).max(8),
+    collectionsHeading: needed(40),
+    companyHeading: needed(40),
+    links: z.array(namedLink).max(10),
+    contactHeading: needed(40),
+    officePhone: phone,
+    careLabel: text(40),
+    carePhone: phone,
+    careHours: text(40),
+    email: z.union([z.email("Enter a full email address."), z.literal("")]),
+    social: z.array(namedLink).max(5),
+    trademark: text(240),
+  }),
 });
 
 export type HomeContent = z.infer<typeof homeSchema>;
@@ -219,6 +239,30 @@ export const DEFAULT_HOME: HomeContent = {
       { title: "Review", text: "Our sales team reviews your requirement and follows up." },
       { title: "Quotation", text: "Receive pricing and supply details for your order." },
     ],
+  },
+  quote: { show: true, heading: "Stocking a showroom? Get a quote.", buttonLabel: "Request a quote", buttonLink: "/wholesale#enquire", callLabel: "Call" },
+  footer: {
+    tagline: BUSINESS.tagline,
+    address: [BUSINESS.displayName, ...formattedAddress()],
+    collectionsHeading: "Collections",
+    companyHeading: "Company",
+    links: [
+      { label: "About LESPARO", link: "/about" },
+      { label: "Wholesale enquiries", link: "/wholesale" },
+      { label: "Contact", link: "/contact" },
+      { label: "Quality policy", link: "/policies/quality" },
+      { label: "Terms of use", link: "/policies/terms" },
+      { label: "Privacy", link: "/policies/privacy" },
+      { label: "Shipping & returns", link: "/policies/shipping-returns" },
+    ],
+    contactHeading: "Talk to us",
+    officePhone: BUSINESS.phone.display,
+    careLabel: "Customer care",
+    carePhone: BUSINESS.customerCare.display,
+    careHours: BUSINESS.customerCare.hours,
+    email: BUSINESS.email,
+    social: BUSINESS.social.map((s) => ({ label: s.label, link: s.href })),
+    trademark: "LESPARO is a device trademark of Y. Sathish, trading as Abija Exports (Application 3620885, Class 25).",
   },
 };
 

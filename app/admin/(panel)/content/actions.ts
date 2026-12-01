@@ -22,6 +22,8 @@ const SECTION_NAMES: Record<string, string> = {
   looks: "Studio edit",
   faq: "Questions",
   wholesale: "Wholesale",
+  quote: "Quote strip",
+  footer: "Footer",
 };
 
 /** "Banner › slides 2 › title: This cannot be empty." */
