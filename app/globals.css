@@ -48,6 +48,8 @@
   --color-sun-700: #8a6200;
   /* Role colours, all AA on white. Offer is only for prices and sale labels; departments only for wayfinding. */
   --color-offer: #c2410c;
+  /* The site footer: a soft orange, with dark (ink) text. */
+  --color-footer: #fca26a;
   --color-dept-gents: #1d6fa5;
   --color-dept-kids: #3a7d5a;
   --color-dept-fabrics: #8a6200;
