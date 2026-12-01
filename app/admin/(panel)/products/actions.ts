@@ -10,6 +10,7 @@ import { prisma } from "@/lib/db";
 import { applyStock, readStockForm, StockConflict, TRANSACTION } from "@/lib/inventory/stock";
 import { fieldErrors } from "@/lib/services/enquiry-form";
 import { sniffFileType } from "@/lib/services/file-sniff";
+import { shrinkPhoto } from "@/lib/services/shrink-image";
 import { removeFile, saveFile } from "@/lib/storage";
 import { productSchema } from "@/lib/validation/catalogue";
 
@@ -54,9 +55,11 @@ async function prepareImages(files: File[]): Promise<{ error: string } | { image
 async function attachImages(productId: string, slug: string, name: string, images: PreparedImage[], firstOrder: number, hasPrimary: boolean) {
   let order = firstOrder;
   for (const img of images) {
-    const path = `products/${slug}/${randomUUID()}.${img.ext}`;
-    await saveFile("media", path, img.bytes);
-    await prisma.productImage.create({ data: { product_id: productId, storage_path: path, alt_text: name, display_order: order++, is_primary: !hasPrimary } });
+    // Camera originals run to several MB; the shop stores a lighter copy so photos open quickly.
+    const photo = await shrinkPhoto(img.bytes, img.ext);
+    const path = `products/${slug}/${randomUUID()}.${photo.ext}`;
+    await saveFile("media", path, photo.bytes);
+    await prisma.productImage.create({ data: { product_id: productId, storage_path: path, width: photo.width, height: photo.height, alt_text: name, display_order: order++, is_primary: !hasPrimary } });
     hasPrimary = true;
   }
 }
