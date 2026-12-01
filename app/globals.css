@@ -143,6 +143,13 @@
   50% { transform: scale(1.18) rotate(3deg); }
 }
 
+/* The logo bird, blinking while a product is on its way. */
+@keyframes bird-blink {
+  50% {
+    opacity: 0.1;
+  }
+}
+
 @keyframes rise {
   from {
     opacity: 0;

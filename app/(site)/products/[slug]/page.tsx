@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { BirdBlink } from "@/components/site/bird-blink";
 import { RetailPurchase } from "@/components/site/cart";
 import { AddToEnquiryButton } from "@/components/site/enquiry-list";
 import { ProductFeatures } from "@/components/site/product-features";
@@ -349,7 +350,7 @@ async function ProductView({ params }: { params: Promise<{ slug: string }> }) {
 export default function ProductPage(props: PageProps<"/products/[slug]">) {
   return (
     <Container className="py-8 pb-24 lg:py-12 lg:pb-14">
-      <Suspense fallback={<div className="aspect-[4/5] max-w-xl animate-pulse bg-linen" />}>
+      <Suspense fallback={<BirdBlink className="min-h-[60vh]" />}>
         <ProductView params={props.params} />
       </Suspense>
     </Container>

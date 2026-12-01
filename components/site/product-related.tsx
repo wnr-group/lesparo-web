@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { ProductCard } from "@/lib/catalogue/queries";
 import { formatPrice } from "@/lib/format";
 import { ImagePlaceholder } from "./image-placeholder";
+import { PhotoPending } from "./photo-pending";
 
 /** Quiet editorial tile for "more from this category": photograph on warm stone, name and price beneath, second view on hover. */
 export function RelatedProduct({ product }: { product: ProductCard }) {
@@ -25,6 +26,7 @@ export function RelatedProduct({ product }: { product: ProductCard }) {
         ) : (
           <ImagePlaceholder compact />
         )}
+        <PhotoPending className="inset-0 z-10" />
       </div>
       <div className="mt-4 flex items-start justify-between gap-4">
         <div className="min-w-0">

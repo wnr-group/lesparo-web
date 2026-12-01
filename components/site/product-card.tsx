@@ -8,6 +8,7 @@ import { stockLabel } from "@/lib/inventory/status";
 import { QuickAddButton } from "./cart";
 import { AddToEnquiryButton } from "./enquiry-list";
 import { ImagePlaceholder } from "./image-placeholder";
+import { PhotoPending } from "./photo-pending";
 import { ProductCardPhotos } from "./product-card-photos";
 
 /**
@@ -69,6 +70,8 @@ export function ProductCard({ product, priority = false }: { product: Product; p
         <h3 className="line-clamp-2 min-h-[2.6em] text-[0.95rem] font-semibold leading-[1.3] text-indigo-deep">
           <Link href={`/products/${product.slug}`} className="after:absolute after:inset-0 after:content-['']">
             <span className="hline">{product.name}</span>
+            {/* Placed against the card, so it lies exactly over the photograph above. */}
+            <PhotoPending className="inset-x-0 top-0 z-[6] aspect-[3/4] rounded-[1.25rem]" />
           </Link>
         </h3>
         <p className="mt-0.5 truncate text-[0.78rem] text-muted">
