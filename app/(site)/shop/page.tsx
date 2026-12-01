@@ -5,7 +5,8 @@ import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { CatalogueBrowser, CatalogueSkeleton } from "@/components/site/catalogue-browser";
-import { getCategoryTree } from "@/lib/catalogue/queries";
+import type { CategoryOption } from "@/components/site/catalogue-filters";
+import { getCategoryTree, type CategoryNode } from "@/lib/catalogue/queries";
 import { SplitWords } from "@/components/site/split-words";
 import { CollectionBanner } from "@/components/site/collection-banner";
 
@@ -18,11 +19,13 @@ export const metadata: Metadata = {
 /** The shop promo film, if one has been added at public/videos/shop-banner.mp4. Without it the banner keeps its photograph. */
 const shopVideo = () => (existsSync(join(process.cwd(), "public", "videos", "shop-banner.mp4")) ? "/videos/shop-banner.mp4" : undefined);
 
-/** Garments, Fabric Unstitched ... with their sub-categories indented beneath. */
+/** A category followed by everything beneath it, each indented one step further (Gents, then Shorts, Tracks ...). */
+const asOptions = (node: CategoryNode, depth: number): CategoryOption[] => [{ slug: node.slug, name: node.name, depth }, ...node.children.flatMap((c) => asOptions(c, depth + 1))];
+
 async function ShopCatalogue({ searchParams }: { searchParams: PageProps<"/shop">["searchParams"] }) {
   const tree = await getCategoryTree();
   // Fabric Unstitched is not offered as a shop filter.
-  const categoryOptions = tree.filter((t) => t.slug !== "fabric-unstitched").flatMap((t) => [{ slug: t.slug, name: t.name, depth: 0 }, ...t.children.map((c) => ({ slug: c.slug, name: c.name, depth: 1 }))]);
+  const categoryOptions = tree.filter((t) => t.slug !== "fabric-unstitched").flatMap((t) => asOptions(t, 0));
   return <CatalogueBrowser searchParams={searchParams} basePath="/shop" categoryOptions={categoryOptions} />;
 }
 
