@@ -1,7 +1,8 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { DEFAULT_HOME, homeSchema, imageSchema, readHome } from "@/lib/validation/home-page";
+import { telHref } from "@/components/site/footer-view";
+import { DEFAULT_HOME,homeSchema, imageSchema, readHome } from "@/lib/validation/home-page";
 
 describe("home page content", () => {
   it("has valid defaults whose pictures are all in the project", () => {
@@ -17,6 +18,20 @@ describe("home page content", () => {
     expect(read.faq.heading).toBe("Ask away");
     expect(read.film1.show).toBe(false);
     expect(read.banner).toEqual(DEFAULT_HOME.banner);
+  });
+
+  it("keeps a saved footer, allows empty contact details and refuses unusable ones", () => {
+    const footer = { ...DEFAULT_HOME.footer, tagline: "New slogan", carePhone: "", email: "" };
+    expect(readHome({ footer }).footer).toEqual(footer);
+    for (const bad of [{ email: "not-an-address" }, { officePhone: "call us" }, { social: [{ label: "X", link: "javascript:alert(1)" }] }]) {
+      expect(readHome({ footer: { ...footer, ...bad } }).footer).toEqual(DEFAULT_HOME.footer);
+    }
+  });
+
+  it("turns a written phone number into a dialling link", () => {
+    expect(telHref("094430 22044")).toBe("tel:+919443022044");
+    expect(telHref("93425 46046")).toBe("tel:+919342546046");
+    expect(telHref("+44 20 7946 0958")).toBe("tel:+442079460958");
   });
 
   it("accepts only site pictures and uploads to the media bucket", () => {

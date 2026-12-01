@@ -11,6 +11,8 @@ import { Items, LinkField, Picture, Section, Text } from "./home-editor-fields";
 import { HomePreviewFrame } from "./home-preview-frame";
 
 type Key = keyof HomeContent;
+/** Sections with a Show box. The footer has none: it is always there. */
+type Switchable = Exclude<Key, "footer">;
 
 /** The home page, section by section in the order customers meet them, with the page itself previewed alongside. */
 export function HomeEditor({ initial, categories, products }: { initial: HomeContent; categories: { slug: string; label: string }[]; /** Products that can appear under New launches, newest first. */ products: { slug: string; name: string; category: string; image: string }[] }) {
@@ -32,15 +34,15 @@ export function HomeEditor({ initial, categories, products }: { initial: HomeCon
 
   const set = <K extends Key>(key: K, change: Partial<HomeContent[K]>) => setContent((c) => ({ ...c, [key]: { ...c[key], ...change } }));
   const preview = useMemo(() => ({ content, section: open, slide }), [content, open, slide]);
-  const section = (key: Key, title: string, help: string) => ({
+  const section = (key: Switchable, title: string, help: string) => ({
     title,
     help,
     show: content[key].show,
-    onShow: (show: boolean) => set(key, { show } as Partial<HomeContent[Key]>),
+    onShow: (show: boolean) => set(key, { show } as Partial<HomeContent[Switchable]>),
     open: open === key,
     onOpen: () => setOpen((o) => (o === key ? "" : key)),
   });
-  const { banner, launches, statement, story, details, quality, looks, faq, wholesale } = content;
+  const { banner, launches, statement, story, details, quality, looks, faq, wholesale, quote, footer } = content;
 
   // What each New launches card shows right now, whether picked or automatic.
   const cards = pickLaunches(products, launches.products);
@@ -65,11 +67,23 @@ export function HomeEditor({ initial, categories, products }: { initial: HomeCon
     </>
   );
 
-  const button = (key: "statement" | "story" | "quality" | "looks" | "faq" | "wholesale") => (
+  const button = (key: "statement" | "story" | "quality" | "looks" | "faq" | "wholesale" | "quote") => (
     <div className="grid gap-3 sm:grid-cols-2">
       <Text label="Button text (empty hides it)" value={content[key].buttonLabel} max={40} onChange={(buttonLabel) => set(key, { buttonLabel })} />
       <LinkField label="Button link" value={content[key].buttonLink} onChange={(buttonLink) => set(key, { buttonLink })} />
     </div>
+  );
+
+  /** The footer's company links and social links are both short lists of words with an address. */
+  const links = (key: "links" | "social", name: string, max: number, placeholder: string) => (
+    <Items name={name} max={max} items={footer[key]} onChange={(next) => set("footer", { [key]: next })} blank={() => ({ label: "", link: placeholder })}>
+      {(l, change) => (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Text label="Words shown" value={l.label} max={40} onChange={(label) => change({ label })} />
+          <LinkField value={l.link} onChange={(link) => change({ link })} />
+        </div>
+      )}
+    </Items>
   );
 
   const devices = (
@@ -278,6 +292,33 @@ export function HomeEditor({ initial, categories, products }: { initial: HomeCon
                 </>
               )}
             </Items>
+          </Section>
+
+          <Section {...section("quote", "14. Quote strip", "The band above the footer, on every page")}>
+            <Text label="Heading" value={quote.heading} max={80} onChange={(heading) => set("quote", { heading })} />
+            {button("quote")}
+            <Text label="Call button word (empty hides it). The office phone number follows it." value={quote.callLabel} max={20} onChange={(callLabel) => set("quote", { callLabel })} />
+          </Section>
+
+          <Section title="15. Footer" help="Shown at the bottom of every page" show open={open === "footer"} onOpen={() => setOpen((o) => (o === "footer" ? "" : "footer"))}>
+            <p className="rounded-lg bg-linen px-3 py-2 text-xs leading-relaxed text-ink-soft">
+              Changes here show on <strong>every page</strong>. Other places, such as the Contact page and the top bar, keep their own details. Leave a box empty to hide it.
+            </p>
+            <Text label="Slogan under the logo" value={footer.tagline} max={80} onChange={(tagline) => set("footer", { tagline })} />
+            <Text label="Address, one line each (up to 8)" rows={6} value={footer.address.join("\n")} max={600} onChange={(v) => set("footer", { address: v.split("\n").slice(0, 8) })} />
+            <Text label="Heading above the categories (the list fills itself)" value={footer.collectionsHeading} max={40} onChange={(collectionsHeading) => set("footer", { collectionsHeading })} />
+            <Text label="Heading above the links" value={footer.companyHeading} max={40} onChange={(companyHeading) => set("footer", { companyHeading })} />
+            {links("links", "Link", 10, "/about")}
+            <Text label="Heading above the contact details" value={footer.contactHeading} max={40} onChange={(contactHeading) => set("footer", { contactHeading })} />
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Text label="Office phone" value={footer.officePhone} max={30} onChange={(officePhone) => set("footer", { officePhone })} />
+              <Text label="Email" value={footer.email} max={120} onChange={(email) => set("footer", { email })} />
+              <Text label="Second phone: name" value={footer.careLabel} max={40} onChange={(careLabel) => set("footer", { careLabel })} />
+              <Text label="Second phone: number" value={footer.carePhone} max={30} onChange={(carePhone) => set("footer", { carePhone })} />
+              <Text label="Second phone: hours" value={footer.careHours} max={40} onChange={(careHours) => set("footer", { careHours })} />
+            </div>
+            {links("social", "Social link", 5, "https://")}
+            <Text label="Trademark line at the very bottom" rows={2} value={footer.trademark} max={240} onChange={(trademark) => set("footer", { trademark })} />
           </Section>
         </div>
       </ActionForm>

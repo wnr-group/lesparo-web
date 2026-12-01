@@ -146,7 +146,7 @@ export function Items<T>({ name, items, onChange, blank, max, onPick, children }
 }
 
 /** One home page section: what it is, its show switch and, when opened, its fields. */
-export function Section({ title, help, show, onShow, open, onOpen, children }: { title: string; help: string; show: boolean; onShow: (show: boolean) => void; open: boolean; onOpen: () => void; children?: ReactNode }) {
+export function Section({ title, help, show, onShow, open, onOpen, children }: { title: string; help: string; show: boolean; /** Left out for a part that is always shown. */ onShow?: (show: boolean) => void; open: boolean; onOpen: () => void; children?: ReactNode }) {
   return (
     <section className="overflow-hidden rounded-xl border border-line bg-plate">
       <div className="flex items-center gap-3 px-4">
@@ -157,9 +157,11 @@ export function Section({ title, help, show, onShow, open, onOpen, children }: {
             <span className="block text-xs font-normal text-muted">{show ? help : "Hidden from customers"}</span>
           </span>
         </button>
-        <label className="flex shrink-0 items-center gap-1.5 text-xs text-muted">
-          <input type="checkbox" checked={show} onChange={(e) => onShow(e.target.checked)} className="accent-indigo" /> Show
-        </label>
+        {onShow && (
+          <label className="flex shrink-0 items-center gap-1.5 text-xs text-muted">
+            <input type="checkbox" checked={show} onChange={(e) => onShow(e.target.checked)} className="accent-indigo" /> Show
+          </label>
+        )}
       </div>
       {open && children && <div className="space-y-4 border-t border-line p-4">{children}</div>}
     </section>
