@@ -60,9 +60,7 @@ export function FooterView({ quote, footer, collections, preview = false }: { qu
       <div data-home="footer" className="overflow-hidden bg-footer text-ink">
         <div className="mx-auto grid max-w-page gap-12 px-4 py-16 sm:px-6 md:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr] lg:px-10">
           <div>
-            <div className="inline-flex rounded-2xl bg-white p-4">
-              <Image src="/lesparo-logo-v3.png" alt="LESPARO" width={875} height={460} className="aspect-[875/460] h-24 w-auto" />
-            </div>
+            <Image src="/lesparo-logo-v3.png" alt="LESPARO" width={875} height={460} className="aspect-[875/460] h-24 w-auto" />
             {footer.tagline && <p className="mt-6 max-w-xs font-display text-3xl font-bold tracking-tight text-ink">{footer.tagline}</p>}
             <address className="mt-6 text-sm not-italic leading-relaxed">
               {address.map((line, i) => (
