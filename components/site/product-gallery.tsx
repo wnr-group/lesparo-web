@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight, Maximize2, X } from "lucide-react";
 import Image from "next/image";
 import { useRef, useState, ViewTransition } from "react";
 import type { ProductImage } from "@/lib/catalogue/queries";
+import { BirdBlink } from "./bird-blink";
 import { ImagePlaceholder } from "./image-placeholder";
 
 /** Warm studio neutral behind the catalogue photos. */
@@ -20,6 +21,7 @@ const ARROW = "absolute top-1/2 grid size-10 -translate-y-1/2 place-items-center
 export function ProductGallery({ images, name, productId }: { images: ProductImage[]; name: string; productId: string }) {
   const [active, setActive] = useState(0);
   const [seen, setSeen] = useState([0]);
+  const [loaded, setLoaded] = useState<number[]>([]);
   const [zoomed, setZoomed] = useState(false);
   const viewer = useRef<HTMLDialogElement>(null);
   const touchX = useRef<number | null>(null);
@@ -38,6 +40,8 @@ export function ProductGallery({ images, name, productId }: { images: ProductIma
   /** The photo on show and the one either side of it, ready for the arrows. */
   const near = (i: number) => [0, 1, count - 1].includes(Math.abs(i - active));
   const current = images[Math.min(active, count - 1)];
+  /** A photo that failed counts as done too, so the bird never blinks for ever. */
+  const done = (i: number) => setLoaded((l) => (l.includes(i) ? l : [...l, i]));
   const onKeys = (e: React.KeyboardEvent) => {
     if (count < 2) return;
     if (e.key === "ArrowRight" || e.key === "ArrowDown") {
@@ -84,6 +88,7 @@ export function ProductGallery({ images, name, productId }: { images: ProductIma
           onTouchEnd={swipe}
           onKeyDown={onKeys}
         >
+          {!loaded.includes(active) && <BirdBlink className="absolute inset-0" />}
           {/* Photos are fetched as they come within one step of view, then stay mounted, so switching is a crossfade. */}
           {images.map((img, i) => (seen.includes(i) || near(i)) && (
             <Image
@@ -93,6 +98,8 @@ export function ProductGallery({ images, name, productId }: { images: ProductIma
               aria-hidden={i !== active}
               fill
               priority={i === 0}
+              onLoad={() => done(i)}
+              onError={() => done(i)}
               sizes="(min-width: 1024px) 40vw, 100vw"
               className={clsx("object-contain transition-opacity duration-500 ease-[var(--ease-atelier)]", i === active ? "opacity-100" : "opacity-0")}
             />

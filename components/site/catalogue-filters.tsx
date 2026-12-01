@@ -141,7 +141,7 @@ export function CatalogueFilters({ basePath, q, category, fabric, size, min, max
                   <input type="radio" name="category" value="" defaultChecked={!category} className="accent-indigo" /> All
                 </label>
                 {categories.map((c) => (
-                  <label key={c.slug} className={clsx(option, c.depth > 0 && "pl-5")}>
+                  <label key={c.slug} className={clsx(option, c.depth === 1 && "pl-5", c.depth > 1 && "pl-10")}>
                     <input type="radio" name="category" value={c.slug} defaultChecked={category === c.slug} className="accent-indigo" /> {c.name}
                   </label>
                 ))}
