@@ -54,7 +54,7 @@ export function WhyPreview() {
           </div>
         </div>
         <div data-reveal="clip" className="relative mx-auto aspect-[4/5] w-full max-w-lg overflow-hidden rounded-[2.5rem] lg:max-w-none">
-          <Image src="/local-products/adventure-sleeveless-t-shirt-mens/01.jpg" alt="A man in a LESPARO sleeveless T-shirt and shorts" fill sizes="(min-width:1024px) 40vw, 90vw" className="object-cover" style={{ objectPosition: "50% 25%" }} />
+          <Image src="/why/adventure-sleeveless-t-shirt-mens.webp" alt="A man in a LESPARO sleeveless T-shirt and shorts" fill sizes="(min-width:1024px) 40vw, 90vw" className="object-cover" style={{ objectPosition: "50% 25%" }} />
         </div>
       </div>
     </section>

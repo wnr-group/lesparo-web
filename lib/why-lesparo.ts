@@ -23,9 +23,9 @@ export const WHY_FIGURES: Record<"familyYears" | "established" | "showrooms" | "
 
 /** Categories shown in the product gallery. Only those published in the catalogue are linked and shown. */
 export const WHY_CATEGORIES = [
-  { slug: "gents", name: "Gents wear", src: "/local-products/adventure-t-shirt-mens/01.jpg", pos: "50% 22%", note: "Polos, tees and trousers" },
-  { slug: "hoodies", name: "Hoodies", src: "/local-products/armour-mens-with-zip/01.jpg", pos: "50% 22%", note: "Zip and pullover" },
-  { slug: "gents-tracks", name: "Track pants", src: "/local-products/celebrity-gents-jogger/01.jpg", pos: "50% 45%", note: "Plain, rib and jogger" },
-  { slug: "gents-shorts", name: "Shorts", src: "/local-products/millionaire-gents-shorts/01.jpg", pos: "50% 35%", note: "Everyday and sport" },
-  { slug: "gents-3-4th", name: "3/4th pants", src: "/local-products/air-force-gents-3-4th/01.jpg", pos: "50% 45%", note: "Easy, relaxed fits" },
+  { slug: "gents", name: "Gents wear", src: "/why/adventure-t-shirt-mens.webp", pos: "50% 22%", note: "Polos, tees and trousers" },
+  { slug: "hoodies", name: "Hoodies", src: "/why/armour-mens-with-zip.webp", pos: "50% 22%", note: "Zip and pullover" },
+  { slug: "gents-tracks", name: "Track pants", src: "/why/celebrity-gents-jogger.webp", pos: "50% 45%", note: "Plain, rib and jogger" },
+  { slug: "gents-shorts", name: "Shorts", src: "/why/millionaire-gents-shorts.webp", pos: "50% 35%", note: "Everyday and sport" },
+  { slug: "gents-3-4th", name: "3/4th pants", src: "/why/air-force-gents-3-4th.webp", pos: "50% 45%", note: "Easy, relaxed fits" },
 ] as const;

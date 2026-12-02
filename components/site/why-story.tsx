@@ -126,10 +126,10 @@ export function WhyStory({ published }: { published: string[] }) {
             </div>
           </div>
           <div data-reveal="clip" className="grid grid-cols-5 gap-4">
-            <Photo src="/local-products/cascade-t-shirt-with-without-print/01.jpg" alt="A man in a LESPARO teal polo" pos="50% 25%" priority sizes="(min-width:1024px) 30vw, 60vw" className="col-span-3 h-[26rem] sm:h-[34rem]" />
+            <Photo src="/why/cascade-t-shirt-with-without-print.webp" alt="A man in a LESPARO teal polo" pos="50% 25%" priority sizes="(min-width:1024px) 30vw, 60vw" className="col-span-3 h-[26rem] sm:h-[34rem]" />
             <div className="col-span-2 grid gap-4">
-              <Photo src="/local-products/alpha-with-out-zip-without-print/01.jpg" alt="A man in a blue LESPARO zip hoodie" pos="50% 25%" sizes="(min-width:1024px) 20vw, 40vw" className="h-[12.5rem] sm:h-[16.5rem]" />
-              <Photo src="/local-products/titanium-with-print/01.jpg" alt="A man in a grey LESPARO T-shirt" pos="50% 30%" sizes="(min-width:1024px) 20vw, 40vw" className="h-[12.5rem] sm:h-[16.5rem]" />
+              <Photo src="/why/alpha-with-out-zip-without-print.webp" alt="A man in a blue LESPARO zip hoodie" pos="50% 25%" sizes="(min-width:1024px) 20vw, 40vw" className="h-[12.5rem] sm:h-[16.5rem]" />
+              <Photo src="/why/titanium-with-print.webp" alt="A man in a grey LESPARO T-shirt" pos="50% 30%" sizes="(min-width:1024px) 20vw, 40vw" className="h-[12.5rem] sm:h-[16.5rem]" />
             </div>
           </div>
         </div>
@@ -185,7 +185,7 @@ export function WhyStory({ published }: { published: string[] }) {
             <Quote>Happy showrooms, season after season.</Quote>
             </div>
             <div>
-              <Photo src="/local-products/agniq-mens-track/01.jpg" alt="A man in a white tee and LESPARO track pants" pos="50% 30%" className="aspect-[4/5] shadow-[0_40px_70px_-40px_rgba(23,48,42,0.7)]" />
+              <Photo src="/why/agniq-mens-track.webp" alt="A man in a white tee and LESPARO track pants" pos="50% 30%" className="aspect-[4/5] shadow-[0_40px_70px_-40px_rgba(23,48,42,0.7)]" />
             </div>
           </div>
         </section>
@@ -245,7 +245,7 @@ export function WhyStory({ published }: { published: string[] }) {
               </div>
             </div>
             <div className="relative h-72 lg:h-full lg:min-h-[26rem]">
-              <Image src="/local-products/hyper-sleeveless-t-shirt-mens/01.jpg" alt="A man in a light blue LESPARO sleeveless T-shirt" fill sizes="(min-width:1024px) 40vw, 100vw" className="object-cover" style={{ objectPosition: "50% 25%" }} />
+              <Image src="/why/hyper-sleeveless-t-shirt-mens.webp" alt="A man in a light blue LESPARO sleeveless T-shirt" fill sizes="(min-width:1024px) 40vw, 100vw" className="object-cover" style={{ objectPosition: "50% 25%" }} />
             </div>
           </div>
         </div>
