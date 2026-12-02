@@ -29,7 +29,7 @@ describe("home page content", () => {
   });
 
   it("turns a written phone number into a dialling link", () => {
-    expect(telHref("094430 22044")).toBe("tel:+919443022044");
+    expect(telHref("86087 46046")).toBe("tel:+918608746046");
     expect(telHref("93425 46046")).toBe("tel:+919342546046");
     expect(telHref("+44 20 7946 0958")).toBe("tel:+442079460958");
   });
