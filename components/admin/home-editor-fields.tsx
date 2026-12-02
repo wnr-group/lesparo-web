@@ -1,8 +1,8 @@
 "use client";
 
-import { ArrowDown, ArrowUp, ChevronDown, ImagePlus, Loader2, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, ImagePlus, Loader2, Plus, Trash2, Video } from "lucide-react";
 import { useId, useState, useTransition, type ReactNode } from "react";
-import { uploadHomeImage } from "@/app/admin/(panel)/content/actions";
+import { uploadHomeImage, uploadHomeVideo } from "@/app/admin/(panel)/content/actions";
 
 /** The form pieces used by the home page editor. Every one is controlled, so the preview can follow each keystroke. */
 
@@ -165,5 +165,68 @@ export function Section({ title, help, show, onShow, open, onOpen, children }: {
       </div>
       {open && children && <div className="space-y-4 border-t border-line p-4">{children}</div>}
     </section>
+  );
+}
+
+/** A film for the home page: upload an MP4 or WebM (up to 24 MB), preview it, or remove it. Empty means no video yet. */
+export function VideoUpload({ label, value, onChange }: { label: string; value: string; onChange: (url: string) => void }) {
+  const id = useId();
+  const [busy, start] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const upload = (file: File | undefined) => {
+    if (!file) return;
+    const fd = new FormData();
+    fd.set("video", file);
+    start(async () => {
+      const result = await uploadHomeVideo(fd);
+      setError(result.error ?? null);
+      if (result.url) onChange(result.url);
+    });
+  };
+  return (
+    <div className="flex items-start gap-3">
+      <div className="relative aspect-video w-28 shrink-0 overflow-hidden rounded-lg bg-mist ring-1 ring-line">
+        {value ? (
+          <video src={value} muted playsInline preload="metadata" className="size-full object-cover" />
+        ) : (
+          <span className="absolute inset-0 grid place-items-center text-center text-[0.6rem] text-muted">No video yet</span>
+        )}
+        {busy && (
+          <span className="absolute inset-0 grid place-items-center bg-white/70">
+            <Loader2 className="size-4 animate-spin" aria-hidden />
+          </span>
+        )}
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="text-xs text-muted">{label}</p>
+        <div className="mt-1 flex flex-wrap items-center gap-2">
+          <label htmlFor={id} className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-line bg-plate px-3 text-xs font-medium hover:border-ink has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-indigo">
+            <Video className="size-3.5" aria-hidden /> {value ? "Replace video" : "Upload video"}
+            <input
+              id={id}
+              type="file"
+              accept="video/mp4,video/webm"
+              disabled={busy}
+              className="sr-only"
+              onChange={(e) => {
+                upload(e.target.files?.[0]);
+                e.target.value = "";
+              }}
+            />
+          </label>
+          {value && (
+            <button type="button" onClick={() => onChange("")} className="text-xs text-muted hover:text-danger">
+              Remove
+            </button>
+          )}
+        </div>
+        <p className="mt-1 text-[0.7rem] text-muted">MP4 or WebM, up to 24 MB. It plays by itself, muted and looping.</p>
+        {error && (
+          <p role="alert" className="mt-1 text-xs text-danger">
+            {error}
+          </p>
+        )}
+      </div>
+    </div>
   );
 }

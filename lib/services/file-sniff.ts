@@ -13,6 +13,14 @@ export function sniffFileType(bytes: Uint8Array): SniffedType | null {
   return null;
 }
 
+/** MP4 (an "ftyp" box at byte 4) or WebM (EBML header); the home page films. */
+export function sniffVideoType(bytes: Uint8Array): { mime: "video/mp4" | "video/webm"; ext: "mp4" | "webm" } | null {
+  const at = (offset: number, sig: number[]) => sig.every((b, i) => bytes[offset + i] === b);
+  if (at(4, [0x66, 0x74, 0x79, 0x70])) return { mime: "video/mp4", ext: "mp4" };
+  if (at(0, [0x1a, 0x45, 0xdf, 0xa3])) return { mime: "video/webm", ext: "webm" };
+  return null;
+}
+
 /** Display-only filename: strips paths and control characters. */
 export function safeDisplayName(name: string): string {
   const base = name.split(/[\\/]/).pop() ?? "file";

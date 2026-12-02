@@ -4,7 +4,7 @@ import { refresh, updateTag } from "next/cache";
 import { AuthorizationError, requireAdmin } from "@/lib/auth/staff";
 import { CONTENT_TAG } from "@/lib/catalogue/queries";
 import { prisma } from "@/lib/db";
-import { saveUploadedImage, UploadError } from "@/lib/services/admin-upload";
+import { saveUploadedImage, saveUploadedVideo, UploadError } from "@/lib/services/admin-upload";
 import { publicMediaUrl } from "@/lib/storage";
 import { HOME_PAGE_KEY, homeSchema } from "@/lib/validation/home-page";
 
@@ -17,6 +17,8 @@ const SECTION_NAMES: Record<string, string> = {
   launches: "New launches",
   statement: "Promise",
   story: "Our story",
+  innovations: "Fabric innovations",
+  companyFilm: "Company film",
   details: "In the detail",
   quality: "Quality promise",
   looks: "Studio edit",
@@ -71,6 +73,18 @@ export async function uploadHomeImage(fd: FormData): Promise<{ url?: string; err
   try {
     await requireAdmin();
     return { url: publicMediaUrl(await saveUploadedImage(fd, "image", "site/home"))! };
+  } catch (err) {
+    if (err instanceof AuthorizationError || err instanceof UploadError) return { error: err.message };
+    console.error("[admin/content]", err);
+    return { error: "The upload failed. Please try again." };
+  }
+}
+
+/** Stores one film for the home page and returns the address to play it from. The page changes only when it is saved. */
+export async function uploadHomeVideo(fd: FormData): Promise<{ url?: string; error?: string }> {
+  try {
+    await requireAdmin();
+    return { url: publicMediaUrl(await saveUploadedVideo(fd, "video", "site/home"))! };
   } catch (err) {
     if (err instanceof AuthorizationError || err instanceof UploadError) return { error: err.message };
     console.error("[admin/content]", err);

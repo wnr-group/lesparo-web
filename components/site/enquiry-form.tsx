@@ -222,7 +222,7 @@ export function EnquiryForm({
           <Field id={`${uid}-name`} label="Your name" required error={err("customerName")}>
             <input {...aria(`${uid}-name`, "customerName")} autoComplete="name" className="field field-soft" />
           </Field>
-          <Field id={`${uid}-phone`} label="Phone" required error={err("phone")} hint="With country code, e.g. +91 94430 22044">
+          <Field id={`${uid}-phone`} label="Phone" required error={err("phone")} hint="With country code, e.g. +91 86087 46046">
             <input {...aria(`${uid}-phone`, "phone")} type="tel" autoComplete="tel" className="field field-soft" />
           </Field>
           <Field id={`${uid}-email`} label="Email" required error={err("email")}>

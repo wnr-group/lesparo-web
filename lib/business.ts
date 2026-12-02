@@ -14,7 +14,7 @@ export const BUSINESS = {
     region: "Tamil Nadu",
     country: "India",
   },
-  phone: { display: "094430 22044", href: "tel:+919443022044" },
+  phone: { display: "86087 46046", href: "tel:+918608746046" },
   customerCare: { display: "93425 46046", href: "tel:+919342546046", hours: "9 AM – 6:30 PM" },
   // The live Contact page also lists "Contact timing: 9 AM – 7:30 PM"; the two differ (pending confirmation).
   contactHours: "9 AM – 7:30 PM",

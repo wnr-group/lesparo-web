@@ -58,7 +58,7 @@ describe("homepage content", () => {
 
   it("only allows site paths or https links in CTAs", () => {
     expect(linkSchema.safeParse("/wholesale#enquire").success).toBe(true);
-    expect(linkSchema.safeParse("https://wa.me/919443022044").success).toBe(true);
+    expect(linkSchema.safeParse("https://wa.me/918608746046").success).toBe(true);
     for (const bad of ["javascript:alert(1)", "//evil.example", "http://insecure.example", "data:text/html,x"]) expect(linkSchema.safeParse(bad).success).toBe(false);
   });
 });

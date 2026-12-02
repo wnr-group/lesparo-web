@@ -7,7 +7,7 @@ import { buttonClass } from "@/components/ui/button";
 import { LAUNCH_CARDS, pickLaunches } from "@/lib/catalogue/launches";
 import type { HomeContent } from "@/lib/validation/home-page";
 import { ActionForm } from "./forms";
-import { Items, LinkField, Picture, Section, Text } from "./home-editor-fields";
+import { Items, LinkField, Picture, Section, Text, VideoUpload } from "./home-editor-fields";
 import { HomePreviewFrame } from "./home-preview-frame";
 
 type Key = keyof HomeContent;
@@ -42,7 +42,7 @@ export function HomeEditor({ initial, categories, products }: { initial: HomeCon
     open: open === key,
     onOpen: () => setOpen((o) => (o === key ? "" : key)),
   });
-  const { banner, launches, statement, story, details, quality, looks, faq, wholesale, quote, footer } = content;
+  const { banner, launches, statement, story, innovations, companyFilm, details, quality, looks, faq, wholesale, quote, footer } = content;
 
   // What each New launches card shows right now, whether picked or automatic.
   const cards = pickLaunches(products, launches.products);
@@ -214,11 +214,40 @@ export function HomeEditor({ initial, categories, products }: { initial: HomeCon
             {button("story")}
           </Section>
 
-          <Section {...section("film2", "8. Film: Lookbook", "A video")}>
+          <Section {...section("innovations", "8. Fabric innovations", "A carousel of fabric videos")}>
+            <p className="text-xs text-muted">Each card is a video. Until a video is uploaded, the picture shows with a &ldquo;video coming soon&rdquo; mark.</p>
+            <Text label="Label" value={innovations.label} max={60} onChange={(label) => set("innovations", { label })} />
+            <Text label="Heading" value={innovations.heading} max={60} onChange={(heading) => set("innovations", { heading })} />
+            <Items name="Fabric" max={8} items={innovations.items} onChange={(items) => set("innovations", { items })} blank={() => ({ name: "", tag: "", line: "", link: "/shop", image: "", focus: "50% 50%", video: "" })}>
+              {(f, change) => (
+                <>
+                  <Picture label="Picture (shown until the video loads)" value={f.image} focus={f.focus} onChange={(image) => change({ image })} onFocus={(focus) => change({ focus })} />
+                  <VideoUpload label="Video" value={f.video} onChange={(video) => change({ video })} />
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <Text label="Fabric name" value={f.name} max={40} onChange={(name) => change({ name })} />
+                    <Text label="Used for (small text above the name)" value={f.tag} max={40} onChange={(tag) => change({ tag })} />
+                  </div>
+                  <Text label="One line about it" rows={2} value={f.line} max={200} onChange={(line) => change({ line })} />
+                  <LinkField label="Shop button link" value={f.link} onChange={(link) => change({ link })} />
+                </>
+              )}
+            </Items>
+          </Section>
+
+          <Section {...section("companyFilm", "9. Company film", "A video with a few words beside it")}>
+            <p className="text-xs text-muted">With no video, a placeholder shows until one is uploaded.</p>
+            <Picture label="Picture (shown until the video loads)" value={companyFilm.image} focus={companyFilm.focus} onChange={(image) => set("companyFilm", { image })} onFocus={(focus) => set("companyFilm", { focus })} />
+            <VideoUpload label="Video" value={companyFilm.video} onChange={(video) => set("companyFilm", { video })} />
+            <Text label="Label" value={companyFilm.label} max={60} onChange={(label) => set("companyFilm", { label })} />
+            <Text label="Heading" value={companyFilm.heading} max={60} onChange={(heading) => set("companyFilm", { heading })} />
+            <Text label="Text" rows={3} value={companyFilm.text} max={400} onChange={(text) => set("companyFilm", { text })} />
+          </Section>
+
+          <Section {...section("film2", "10. Film: Lookbook", "A video")}>
             <p className="text-xs text-muted">Use the Show box to show or hide this video.</p>
           </Section>
 
-          <Section {...section("details", "9. In the detail", "3 close-up pictures of the cloth")}>
+          <Section {...section("details", "11. In the detail", "3 close-up pictures of the cloth")}>
             <Text label="Label" value={details.label} max={60} onChange={(label) => set("details", { label })} />
             <Text label="Heading" value={details.heading} max={100} onChange={(heading) => set("details", { heading })} />
             <Items name="Close-up" max={3} items={details.panels} onChange={(panels) => set("details", { panels })} blank={() => ({ title: "", text: "", image: "", focus: "50% 50%" })}>
@@ -232,7 +261,7 @@ export function HomeEditor({ initial, categories, products }: { initial: HomeCon
             </Items>
           </Section>
 
-          <Section {...section("quality", "10. Quality promise", "Quality points beside a picture")}>
+          <Section {...section("quality", "12. Quality promise", "Quality points beside a picture")}>
             <Picture label="Picture" value={quality.image} focus={quality.focus} onChange={(image) => set("quality", { image })} onFocus={(focus) => set("quality", { focus })} />
             <Text label="Badge on the picture" value={quality.badge} max={60} onChange={(badge) => set("quality", { badge })} />
             <Text label="Label" value={quality.label} max={60} onChange={(label) => set("quality", { label })} />
@@ -249,7 +278,7 @@ export function HomeEditor({ initial, categories, products }: { initial: HomeCon
             {button("quality")}
           </Section>
 
-          <Section {...section("looks", "11. Studio edit", "A row of model pictures")}>
+          <Section {...section("looks", "13. Studio edit", "A row of model pictures")}>
             <Text label="Heading" value={looks.heading} max={60} onChange={(heading) => set("looks", { heading })} />
             {button("looks")}
             <Items name="Look" max={8} items={looks.items} onChange={(items) => set("looks", { items })} blank={() => ({ title: "", link: "/shop", image: "", focus: "50% 50%" })}>
@@ -265,7 +294,7 @@ export function HomeEditor({ initial, categories, products }: { initial: HomeCon
             </Items>
           </Section>
 
-          <Section {...section("faq", "12. Questions", "Questions and answers")}>
+          <Section {...section("faq", "14. Questions", "Questions and answers")}>
             <Text label="Label" value={faq.label} max={60} onChange={(label) => set("faq", { label })} />
             <Text label="Heading" value={faq.heading} max={80} onChange={(heading) => set("faq", { heading })} />
             {button("faq")}
@@ -279,7 +308,7 @@ export function HomeEditor({ initial, categories, products }: { initial: HomeCon
             </Items>
           </Section>
 
-          <Section {...section("wholesale", "13. Wholesale", "Blue panel asking shops to get a quote")}>
+          <Section {...section("wholesale", "15. Wholesale", "Blue panel asking shops to get a quote")}>
             <Text label="Label" value={wholesale.label} max={40} onChange={(label) => set("wholesale", { label })} />
             <Text label="Heading" value={wholesale.heading} max={120} onChange={(heading) => set("wholesale", { heading })} />
             <Text label="Text" rows={3} value={wholesale.text} max={500} onChange={(text) => set("wholesale", { text })} />
@@ -294,13 +323,13 @@ export function HomeEditor({ initial, categories, products }: { initial: HomeCon
             </Items>
           </Section>
 
-          <Section {...section("quote", "14. Quote strip", "The band above the footer, on every page")}>
+          <Section {...section("quote", "16. Quote strip", "The band above the footer, on every page")}>
             <Text label="Heading" value={quote.heading} max={80} onChange={(heading) => set("quote", { heading })} />
             {button("quote")}
             <Text label="Call button word (empty hides it). The office phone number follows it." value={quote.callLabel} max={20} onChange={(callLabel) => set("quote", { callLabel })} />
           </Section>
 
-          <Section title="15. Footer" help="Shown at the bottom of every page" show open={open === "footer"} onOpen={() => setOpen((o) => (o === "footer" ? "" : "footer"))}>
+          <Section title="17. Footer" help="Shown at the bottom of every page" show open={open === "footer"} onOpen={() => setOpen((o) => (o === "footer" ? "" : "footer"))}>
             <p className="rounded-lg bg-linen px-3 py-2 text-xs leading-relaxed text-ink-soft">
               Changes here show on <strong>every page</strong>. Other places, such as the Contact page and the top bar, keep their own details. Leave a box empty to hide it.
             </p>

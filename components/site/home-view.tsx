@@ -3,6 +3,10 @@ import Image from "next/image";
 import { BrandFilm } from "@/components/site/brand-film";
 import { BrandStatement, BrandStory } from "@/components/site/brand-sections";
 import { HeroBanner } from "@/components/site/hero-banner/hero-banner";
+import { WhyPreview } from "@/components/site/why-preview";
+import { PunchLine } from "@/components/site/punch-line";
+import { Innovations } from "@/components/site/innovations";
+import { CompanyFilm } from "@/components/site/company-film";
 import { NewLaunches, ShopByRange, TopCollections } from "@/components/site/home-sections";
 import { BuyerFaq, DetailPanels, StudioLooks } from "@/components/site/more-sections";
 import { ButtonLink } from "@/components/ui/button";
@@ -32,13 +36,29 @@ export function HomeView({ content, launches, published, slide }: { content: Hom
       <div data-home="banner">{banner.show && <HeroBanner slides={banner.slides} hold={slide} />}</div>
 
       <div data-home="explore">{explore.show && <TopCollections heading={explore.heading} items={liveTiles(explore.tiles, published).map((t) => ({ name: t.name, href: t.link, src: t.image, pos: t.focus }))} />}</div>
+      <PunchLine>Wear it once. Reach for it every day.</PunchLine>
+
       <div data-home="shopBy">{shopBy.show && <ShopByRange heading={shopBy.heading} items={liveTiles(shopBy.tiles, published).map((t) => ({ name: t.name, href: t.link, src: t.image, pos: t.focus }))} />}</div>
       <div data-home="launches">{content.launches.show && <NewLaunches heading={content.launches.heading} products={launches} />}</div>
+
+      <PunchLine>New on the rack. Ready for your shelf.</PunchLine>
 
       <div data-home="film1">{content.film1.show && <BrandFilm open src="/videos/active-life.mp4" title="LESPARO: Move freely" />}</div>
 
       <div data-home="statement">{statement.show && <BrandStatement data={statement} />}</div>
       <div data-home="story">{story.show && <BrandStory data={story} />}</div>
+
+      <PunchLine>Rooted in Erode. Worn across South India.</PunchLine>
+
+      <div data-home="why">
+        <WhyPreview />
+      </div>
+
+      <div data-home="innovations">{content.innovations.show && <Innovations data={content.innovations} />}</div>
+
+      <PunchLine>Good cloth does the talking.</PunchLine>
+
+      <div data-home="companyFilm">{content.companyFilm.show && <CompanyFilm data={content.companyFilm} />}</div>
 
       <div data-home="film2">{content.film2.show && <BrandFilm src="/lesparo-video-1.mp4" title="The LESPARO lookbook" />}</div>
 

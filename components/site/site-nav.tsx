@@ -21,7 +21,7 @@ function isActive(pathname: string, href: string) {
   return path === "/" ? pathname === "/" : pathname === path || pathname.startsWith(path + "/");
 }
 
-const itemClass = "relative inline-flex h-full items-center px-2.5 text-[0.9rem] font-bold uppercase tracking-[0.08em] text-ink transition-colors hover:text-indigo xl:px-3.5 aria-[current=page]:text-indigo";
+const itemClass = "relative inline-flex h-full items-center whitespace-nowrap px-1.5 text-[0.78rem] font-bold uppercase tracking-[0.05em] text-ink transition-colors hover:text-indigo xl:px-2.5 xl:text-[0.82rem] 2xl:px-3.5 2xl:text-[0.9rem] 2xl:tracking-[0.07em] min-[1700px]:px-5 min-[1700px]:text-[0.95rem] aria-[current=page]:text-indigo";
 
 function SearchBar({ onClose, inline = false }: { onClose?: () => void; inline?: boolean }) {
   const router = useRouter();
@@ -171,7 +171,7 @@ export function SiteNav({ items, logo, account }: Props) {
     <>
       <div ref={wrapRef} className="relative" onMouseLeave={() => hide()} onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setMenu(null)}>
         {/* One slim row: brand | destinations | tools. */}
-        <div className="mx-auto grid h-16 max-w-page grid-cols-[1fr_auto] items-center gap-6 px-4 transition-[height] duration-300 ease-[var(--ease-out-soft)] sm:px-6 lg:h-[4.25rem] lg:grid-cols-[auto_1fr_auto] lg:px-10 2xl:px-14 [html[data-scrolled]_&]:lg:h-14">
+        <div className="mx-auto grid h-16 max-w-none grid-cols-[1fr_auto] items-center gap-6 px-4 transition-[height] duration-300 ease-[var(--ease-out-soft)] sm:px-6 lg:h-[4.25rem] lg:grid-cols-[auto_1fr_auto] lg:px-8 2xl:px-10 [html[data-scrolled]_&]:lg:h-14">
           {logo}
 
           <nav aria-label="Main" className="hidden h-full justify-self-center lg:block">
