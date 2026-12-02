@@ -26,6 +26,8 @@ const picture = z.object({ title: needed(60), text: text(240), image: imageSchem
 const button = { buttonLabel: text(40), buttonLink: linkSchema };
 /** Empty hides it. Spaces, brackets, dashes and a leading + are allowed. */
 const phone = text(30).regex(/^(\+?[\d\s()-]{6,})?$/, "Enter a phone number using digits.");
+/** A video file on this site (starts with "/") or a hosted https link. Empty means no video yet. */
+const video = z.union([z.literal(""), z.string().trim().max(500).regex(/^(\/(?!\/)\S+|https:\/\/\S+)$/, "Use a file on this site, like /videos/fabric.mp4, or a full https link.")]);
 const namedLink = z.object({ label: needed(40), link: linkSchema });
 
 export const homeSchema = z.object({
@@ -57,6 +59,15 @@ export const homeSchema = z.object({
   film1: z.object({ show: z.boolean() }),
   statement: z.object({ show: z.boolean(), label: text(60), heading: needed(80), points: z.array(needed(100)).max(5), ...button, image: imageSchema, focus }),
   story: z.object({ show: z.boolean(), label: text(60), heading: needed(100), text: text(500), facts: z.array(z.object({ value: needed(20), text: text(100) })).max(4), ...button, image: imageSchema, focus }),
+  /** Fabric innovations: a carousel of short videos (a picture shows until a video is added). */
+  innovations: z.object({
+    show: z.boolean(),
+    label: text(60),
+    heading: needed(60),
+    items: z.array(z.object({ name: needed(40), tag: text(40), line: text(200), link: linkSchema, image: imageSchema, focus, video })).max(8),
+  }),
+  /** The company film with a few words beside it. No video yet shows a placeholder. */
+  companyFilm: z.object({ show: z.boolean(), label: text(60), heading: needed(60), text: text(400), video, image: imageSchema, focus }),
   film2: z.object({ show: z.boolean() }),
   details: z.object({ show: z.boolean(), label: text(60), heading: needed(100), panels: z.array(picture).max(3) }),
   quality: z.object({ show: z.boolean(), label: text(60), heading: needed(100), highlight: text(100), points: z.array(z.object({ title: needed(60), text: text(300) })).max(3), ...button, badge: text(60), image: imageSchema, focus }),
@@ -171,6 +182,27 @@ export const DEFAULT_HOME: HomeContent = {
     ],
     buttonLabel: "Read our story",
     buttonLink: "/about",
+    image: "/collections/range.jpg",
+    focus: "50% 30%",
+  },
+  innovations: {
+    show: true,
+    label: "Fabric innovation",
+    heading: "LESPARO Innovations",
+    items: [
+      { name: "Fine-gauge jersey", tag: "T-shirts", line: "Smooth, compact knit for T-shirts that sit soft and keep their shape.", link: "/shop", image: "/spotlight/tee-detail.jpg", focus: "50% 55%", video: "" },
+      { name: "Rib knit", tag: "Track pants", line: "Stretch and recovery for waistbands and cuffs that stay comfortable all day.", link: "/collections/gents-tracks", image: "/collections/tracks.jpg", focus: "50% 70%", video: "" },
+      { name: "Piqué and textured knits", tag: "Polos and tees", line: "A raised surface that gives polos and tees depth, with the LESPARO bird on the chest.", link: "/collections/gents", image: "/looks/pattern-tee.jpg", focus: "50% 22%", video: "" },
+      { name: "Soft hoodie knit", tag: "Hoodies", line: "A soft, dense knit for cooler days, in zip and pullover hoodies.", link: "/collections/hoodies", image: "/menu/hoodies.jpg", focus: "50% 22%", video: "" },
+      { name: "Contrast trims", tag: "Gents wear", line: "Collars and cuffs in a second colour, finished with care for a smart-casual look.", link: "/collections/gents", image: "/collections/garments.jpg", focus: "50% 25%", video: "" },
+    ],
+  },
+  companyFilm: {
+    show: true,
+    label: "Company film",
+    heading: "Behind the Scenes",
+    text: "A look inside LESPARO: the family, the cloth and the care that goes into every garment. Our company film is on its way, and it will play right here.",
+    video: "",
     image: "/collections/range.jpg",
     focus: "50% 30%",
   },

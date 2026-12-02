@@ -12,7 +12,7 @@ export type StorageArea = "media" | "attachments";
 
 export const BUCKETS: Record<StorageArea, string> = { media: "product-media", attachments: "enquiry-attachments" };
 
-const TYPES: Record<string, string> = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", avif: "image/avif", pdf: "application/pdf" };
+const TYPES: Record<string, string> = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", avif: "image/avif", pdf: "application/pdf", mp4: "video/mp4", webm: "video/webm" };
 
 function config() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;

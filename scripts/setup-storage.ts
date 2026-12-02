@@ -11,7 +11,8 @@ import { BUCKETS, saveFile, type StorageArea } from "../lib/storage";
 
 const MB = 1024 * 1024;
 const SETTINGS: Record<StorageArea, { public: boolean; file_size_limit: number; allowed_mime_types: string[] }> = {
-  media: { public: true, file_size_limit: 10 * MB, allowed_mime_types: ["image/jpeg", "image/png", "image/webp", "image/avif"] },
+  // Videos (home page films) are allowed here too, up to 24 MB: the admin upload checks the same limit.
+  media: { public: true, file_size_limit: 24 * MB, allowed_mime_types: ["image/jpeg", "image/png", "image/webp", "image/avif", "video/mp4", "video/webm"] },
   attachments: { public: false, file_size_limit: 10 * MB, allowed_mime_types: ["image/jpeg", "image/png", "image/webp", "application/pdf"] },
 };
 
