@@ -87,7 +87,7 @@ async function buildNav(): Promise<NavItem[]> {
       },
     });
 
-  items.push({ key: "about", label: "About", href: "/about" }, { key: "contact", label: "Contact", href: "/contact" }, { key: "wholesale", label: "B2B Sales", href: "/wholesale" });
+  items.push({ key: "about", label: "About", href: "/about" }, { key: "why", label: "Why LESPARO", href: "/why-lesparo" }, { key: "contact", label: "Contact", href: "/contact" }, { key: "wholesale", label: "B2B Sales", href: "/wholesale" });
   return items;
 }
 
