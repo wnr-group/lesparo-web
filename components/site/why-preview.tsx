@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { CountUp } from "@/components/site/count-up";
 import { whySans } from "@/components/site/why-font";
-import { WHY_FIGURES } from "@/lib/why-lesparo";
+import { WHY_FIGURES, whyImage } from "@/lib/why-lesparo";
 
 /**
  * The home page preview of the Why choose LESPARO page, in the same soft pastel manner: a pale ground, a bold heading, three
@@ -54,7 +54,7 @@ export function WhyPreview() {
           </div>
         </div>
         <div data-reveal="clip" className="relative mx-auto aspect-[4/5] w-full max-w-lg overflow-hidden rounded-[2.5rem] lg:max-w-none">
-          <Image src="/local-products/adventure-sleeveless-t-shirt-mens/01.jpg" alt="A man in a LESPARO sleeveless T-shirt and shorts" fill sizes="(min-width:1024px) 40vw, 90vw" className="object-cover" style={{ objectPosition: "50% 25%" }} />
+          <Image src={whyImage("adventure-sleeveless-t-shirt-mens")} alt="A man in a LESPARO sleeveless T-shirt and shorts" fill sizes="(min-width:1024px) 40vw, 90vw" className="object-cover" style={{ objectPosition: "50% 25%" }} />
         </div>
       </div>
     </section>

@@ -13,7 +13,7 @@ _Prepared 2026-10-19 (Day 1)._
 ## 2. Verified business facts (used on the site)
 
 - **LESPARO — Abija Exports**, 5/5A/5B NMS Compound, Erode Fort, Erode 638001, Tamil Nadu.
-  Office 094430 22044; customer care 93425 46046 (9 AM–6:30 PM); admin1@abijaexports.com.
+  Office 86087 46046; customer care 93425 46046 (9 AM–6:30 PM); company@abijaexports.com.
   Instagram and Twitter: @lesparofashions.
 - History (Company History page): R. Yuvaraj founded the business in 1979; Y. Sathish joined in 1999;
   Y. Sathish & Co. started in 2001; Abija Exports / LESPARO launched in 2017. Supplies showrooms in

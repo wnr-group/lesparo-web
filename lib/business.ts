@@ -18,7 +18,7 @@ export const BUSINESS = {
   customerCare: { display: "93425 46046", href: "tel:+919342546046", hours: "9 AM – 6:30 PM" },
   // The live Contact page also lists "Contact timing: 9 AM – 7:30 PM"; the two differ (pending confirmation).
   contactHours: "9 AM – 7:30 PM",
-  email: "admin1@abijaexports.com",
+  email: "company@abijaexports.com",
   social: [
     { label: "Instagram", href: "https://www.instagram.com/lesparofashions" },
     { label: "Twitter / X", href: "https://twitter.com/lesparofashions" },
