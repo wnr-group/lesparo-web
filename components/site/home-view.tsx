@@ -2,8 +2,9 @@ import { ArrowRight, BadgeCheck, RefreshCw, ShieldCheck } from "lucide-react";
 import Image from "next/image";
 import { BrandFilm } from "@/components/site/brand-film";
 import { BrandStatement, BrandStory } from "@/components/site/brand-sections";
-import { HeroBanner } from "@/components/site/hero-banner/hero-banner";
+import { HeroDepth } from "@/components/site/hero-banner/hero-depth";
 import { WhyPreview } from "@/components/site/why-preview";
+import { Worn3D } from "@/components/site/worn-3d/worn-3d";
 import { PunchLine } from "@/components/site/punch-line";
 import { Innovations } from "@/components/site/innovations";
 import { CompanyFilm } from "@/components/site/company-film";
@@ -33,7 +34,11 @@ export function HomeView({ content, launches, published, slide }: { content: Hom
   const { banner, explore, shopBy, statement, story, details, quality, looks, faq, wholesale } = content;
   return (
     <>
-      <div data-home="banner">{banner.show && <HeroBanner slides={banner.slides} hold={slide} />}</div>
+      <div data-home="banner">{banner.show && <HeroDepth slides={banner.slides} hold={slide} />}</div>
+
+      <div data-home="spotlight">
+        <Worn3D />
+      </div>
 
       <div data-home="explore">{explore.show && <TopCollections heading={explore.heading} items={liveTiles(explore.tiles, published).map((t) => ({ name: t.name, href: t.link, src: t.image, pos: t.focus }))} />}</div>
       <PunchLine>Wear it once. Reach for it every day.</PunchLine>
