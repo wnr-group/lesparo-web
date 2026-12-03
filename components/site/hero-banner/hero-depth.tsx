@@ -126,7 +126,7 @@ export function HeroDepth({ slides, hold }: { slides: BannerSlide[]; /** Admin p
           const topRightCard = s.layout === "top-right";
           const tag = dot(s.label ?? "");
           const pr = PAIR[keyOf(s.image)] ?? { fg: "#1a110a", hl: "#7a2e00", edge: "#fff6e8" };
-          const ty = TYPE[keyOf(s.image)] ?? TYPE["lesparo-gym-activewear"];
+          const ty = TYPE[keyOf(s.image)] ?? TYPE["lesparo-gym-premium"];
           const art = PHONE_ART[keyOf(s.image)];
           const phoneSrc = s.imagePhone || (art ? `${dir}/phone/${keyOf(s.image)}.webp` : s.image);
           return (
