@@ -47,6 +47,14 @@ export const homeSchema = z.object({
           alt: text(200),
           /** false: show the picture as it is, without the dark shade that keeps the headline readable on a photograph. */
           shade: z.boolean().optional(),
+          /** Where the text card sits on a wide screen: left (default) or right. Pick a picture whose subject is on the other side. */
+          layout: z.enum(["left", "right", "center", "top-right"]).optional(),
+          /** How the text is dressed (headline, tag and button style), so banners need not all read the same way. Default: pill. */
+          look: z.enum(["pill", "chip", "editorial", "lines", "outline", "marker", "stack", "minimal"]).optional(),
+          /** Colours of the text card: the card, the text on it, and the accent (second headline line, buttons, tag). Hex, for example #f4efe6. */
+          card: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+          ink: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+          accent: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
         }),
       )
       .min(1, "Keep at least one banner, or switch the banner off.")
@@ -123,6 +131,41 @@ export const NEW_BANNERS: HomeContent["banner"]["slides"] = [
   unshaded(slide("gym", "", "Gym Ready.", "Push Your Limit.", "Training tees, shorts and track pants.", "Shop now", "/collections/gents", "50% 50%", "A man holding a weight plate in two LESPARO looks, a black tee with slate shorts and a white tee with olive track pants")),
   unshaded(slide("feature", "", "Track Pants.", "Built to Move.", "Ribbed fabric with an elastic waistband.", "Shop track pants", "/collections/gents-tracks", "50% 50%", "A man in a white tee and maroon LESPARO track pants, with close-ups of the elastic waistband and ribbed fabric")),
   unshaded(slide("street", "", "Street Style.", "Own the Look.", "Tees, polos and wide trousers.", "Shop now", "/shop", "50% 50%", "A man in two LESPARO looks, a cream zip tee with black pants and a grey polo with white trousers, against a purple brick wall")),
+];
+
+type Layout = "left" | "right" | "center" | "top-right";
+type Look = "pill" | "chip" | "editorial" | "lines" | "outline" | "marker" | "stack" | "minimal";
+/** A banner in the rounded-card design: the whole picture, and a solid coloured text card on the side opposite the people. */
+const cardBanner = (file: string, title: string, highlight: string, body: string, buttonLabel: string, buttonLink: string, focusAt: string, alt: string, tag: string, layout: Layout, look: Look, card: string, ink: string, accent: string) => ({
+  layout,
+  look,
+  card,
+  ink,
+  accent,
+  label: tag,
+  title,
+  highlight,
+  text: body,
+  buttonLabel,
+  buttonLink,
+  image: `/images/homepage-banners/${file}.webp`,
+  imagePhone: "",
+  focus: focusAt,
+  alt,
+});
+
+/**
+ * The six plain-photo banners (2026-12-02) in the rounded-card design. They show on the home page only while
+ * HOME_BANNERS_FROM_CODE=1 (see readHome); to make them the real banners, set DEFAULT_HOME.banner.slides to this list.
+ */
+export const NATURAL_BANNERS: HomeContent["banner"]["slides"] = [
+  cardBanner("lesparo-gym-premium", "Gym Ready.", "Push Your Limit.", "Training tees, shorts and track pants for every rep.", "Shop shorts", "/collections/gents-shorts", "75% 30%", "Two men in LESPARO training wear holding dumbbells in a gym", "Sweat now. Look good later.", "left", "chip", "#f3eee6", "#262a22", "#b45f1c"),
+  cardBanner("lesparo-basketball-premium", "Game Day.", "Every Day.", "Tees, shorts and sleeveless tops for the court and the street.", "Shop now", "/shop", "25% 35%", "Two men in LESPARO wear with basketballs on a rooftop court above the city", "Run the court. Own the street.", "right", "outline", "#efe3d3", "#2a1c14", "#b23a28"),
+  cardBanner("lesparo-street-premium", "Street Style.", "Own the Look.", "Tees, cargos and relaxed trousers for the city.", "Shop now", "/shop", "75% 40%", "Three men in LESPARO tees, cargo pants and trousers by a concrete wall", "Three looks. Zero effort.", "left", "marker", "#c4553b", "#fff4ea", "#fff4ea"),
+  cardBanner("lesparo-casual-premium", "Smart Casuals.", "Easy Style.", "Zip tees and textured tees with easy black trousers for every day.", "Shop now", "/shop", "75% 35%", "Two men in a LESPARO sage green zip tee and a maroon textured tee with black track pants on a whitewashed villa terrace", "Dress easy. Walk tall.", "left", "editorial", "#2f5a4d", "#f6efe2", "#f2a98c"),
+  cardBanner("lesparo-hoodie-premium", "Layer Up.", "Stay Cool.", "Soft zip hoodies and easy tops for cooler days.", "Shop hoodies", "/collections/hoodies", "70% 35%", "Two men in a LESPARO black zip hoodie and a grey sleeveless tee standing in a bright brick loft room", "Cold mornings, covered.", "left", "lines", "#6e3a22", "#fbeee0", "#f4b58d"),
+  cardBanner("lesparo-fitness-premium", "Move Better.", "Live Brighter.", "Light training tops and soft white track pants.", "Shop track pants", "/collections/gents-tracks", "75% 30%", "A man in a LESPARO sleeveless tee and white track pants holding a kettlebell in an outdoor calisthenics plaza", "Stretch. Lift. Repeat.", "left", "stack", "#efe6d9", "#2b2118", "#8a5a34"),
+  cardBanner("lesparo-brand-thread-bird-big-logo", "Born in Erode.", "Worn Everywhere.", "Comfortable everyday wear, made with care.", "Our story", "/about", "50% 50%", "A bird made of coloured embroidery threads flying out of thread spools towards the LESPARO logo", "Stitched with care", "top-right", "minimal", "#f7ece0", "#3b2a22", "#c75b45"),
 ];
 
 export const DEFAULT_HOME: HomeContent = {
@@ -303,6 +346,9 @@ export function readHome(data: unknown): HomeContent {
   const saved = (data ?? {}) as Record<string, unknown>;
   return Object.fromEntries(
     Object.entries(homeSchema.shape).map(([key, schema]) => {
+      // Local preview only: HOME_BANNERS_FROM_CODE=1 in .env.local shows the card banners from the code instead of the saved ones,
+      // so the database (shared with the live site) is not touched.
+      if (key === "banner" && process.env.HOME_BANNERS_FROM_CODE === "1") return [key, { ...DEFAULT_HOME.banner, slides: NATURAL_BANNERS }];
       const fallback = DEFAULT_HOME[key as keyof HomeContent];
       const parsed = schema.safeParse({ ...fallback, ...((saved[key] ?? {}) as object) });
       return [key, parsed.success ? parsed.data : fallback];

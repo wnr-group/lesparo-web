@@ -391,6 +391,7 @@ export default function Garment3DPremium({
   view = null,
   onGrab = () => {},
   controls = true,
+  resetKey = 0,
 }: {
   src: string | Part[];
   label: string;
@@ -402,6 +403,8 @@ export default function Garment3DPremium({
   onGrab?: () => void;
   /** Show the reset button (the hero shows it only while the visitor is taking a closer look). */
   controls?: boolean;
+  /** Change this number to zoom the model back out to its full view (the hero's own zoom-out button does). */
+  resetKey?: number;
 }) {
   const [gl, setGl] = useState<boolean | null>(null);
   const [failed, setFailed] = useState(false);
@@ -435,6 +438,11 @@ export default function Garment3DPremium({
   useEffect(() => {
     if (view) rig.current?.goTo(view);
   }, [view]);
+
+  // A new reset signal zooms back out to the full garment, keeping the angle it is at.
+  useEffect(() => {
+    if (resetKey) rig.current?.reset();
+  }, [resetKey]);
 
   // Stop rendering while the hero is off screen.
   useEffect(() => {

@@ -6,8 +6,10 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 type Cta = { label: string; href: string };
+/** Where the text sits on a wide screen: left, right, or centred at the top. The picture sits on the opposite side. */
+type Layout = "left" | "right" | "center" | "top-right";
 /** A full-bleed campaign banner: the photograph under a dark fade, white headline, yellow button. */
-type PhotoSlide = { kind: "photo"; id: string; eyebrow?: string; a: string; b: string; text: string; cta: Cta; img: string; imgM: string; pos: [number, number]; alt: string; bg: string; shade: boolean };
+type PhotoSlide = { kind: "photo"; id: string; eyebrow?: string; a: string; b: string; text: string; cta: Cta; img: string; imgM: string; pos: [number, number]; alt: string; bg: string; shade: boolean; layout: Layout; look: Look; card: string; ink: string; accent: string };
 /** A cut-out model on a pastel field with a bold shape behind (off by default, see SHOW_CUTOUT_CAMPAIGNS). */
 type Campaign = { kind: "campaign"; id: string; a: string; b: string; text: string; cta: Cta; img: string; alt: string; bg: string; shape: "lifestyle" | "energy" | "minimal" };
 type Slide = PhotoSlide | Campaign;
@@ -16,7 +18,7 @@ const NAVY = "#0c0f2e";
 const BRAND = "Abija Exports · Erode, Tamil Nadu";
 
 /** One banner as the admin saved it: a wide picture (the 2200:1228 shape) and optionally a 9:16 phone picture. */
-export type BannerSlide = { label: string; title: string; highlight: string; text: string; buttonLabel: string; buttonLink: string; image: string; imagePhone: string; focus: string; alt: string; shade?: boolean };
+export type BannerSlide = { label: string; title: string; highlight: string; text: string; buttonLabel: string; buttonLink: string; image: string; imagePhone: string; focus: string; alt: string; shade?: boolean; layout?: Layout; look?: Look; card?: string; ink?: string; accent?: string };
 
 const toPhoto = (s: BannerSlide, n: number): PhotoSlide => ({
   kind: "photo",
@@ -30,8 +32,13 @@ const toPhoto = (s: BannerSlide, n: number): PhotoSlide => ({
   imgM: s.imagePhone || s.image,
   pos: s.focus.split(" ").map((v) => Number.parseInt(v, 10)) as [number, number],
   alt: s.alt,
-  bg: NAVY,
+  bg: "#ece5da",
   shade: s.shade !== false,
+  layout: s.layout ?? "left",
+  look: s.look ?? "pill",
+  card: s.card ?? "#f4efe6",
+  ink: s.ink ?? "#26201a",
+  accent: s.accent ?? "#b4532a",
 });
 
 // The pastel cut-out campaign slides. They carry the same messages as the first photo banners, so they are off by default.
@@ -92,7 +99,7 @@ export function HeroBanner({ slides: banners, hold }: { slides: BannerSlide[]; /
     <section
       aria-roledescription="carousel"
       aria-label="LESPARO campaigns and categories"
-      className="hb relative overflow-hidden"
+      className="hb relative overflow-hidden py-3 sm:py-5"
       onTouchStart={(e) => (touch.current = e.touches[0].clientX)}
       onTouchEnd={(e) => {
         const d = e.changedTouches[0].clientX - touch.current;
@@ -102,31 +109,22 @@ export function HeroBanner({ slides: banners, hold }: { slides: BannerSlide[]; /
       {/* The first banner's wide picture is fetched early on wide screens only. A plain priority hint cannot say "not on phones", so a
           media-scoped preload does it: phones download just their own tall picture. */}
       {first && <link rel="preload" as="image" media="(min-width: 640px)" imageSrcSet={first.srcSet} imageSizes="100vw" fetchPriority="high" />}
-      <div className="relative h-[44rem] sm:h-[46rem] lg:h-[min(44rem,calc(100svh-6.5rem))] lg:min-h-[36rem]">
+      <div className="relative mx-auto h-[40rem] w-[calc(100%-1.5rem)] overflow-hidden rounded-[1.5rem] sm:h-[min(46rem,calc(100svh-6.5rem))] sm:min-h-[32rem] sm:w-[calc(100%-2.5rem)] sm:rounded-[2rem]">
         {slides.map((s, n) => {
           const on = n === i;
           const near = n === i || (ready && (Math.abs(n - i) <= 1 || (i === 0 && n === total - 1) || (i === total - 1 && n === 0)));
           const photo = s.kind === "photo";
           return (
-            <div key={s.id} role="group" aria-roledescription="slide" aria-label={`${n + 1} of ${total}`} aria-hidden={!on} data-on={on} className="hb-slide absolute inset-0" style={{ background: s.bg }}>
+            <div key={s.id} role="group" aria-roledescription="slide" aria-label={`${n + 1} of ${total}`} aria-hidden={!on} data-on={on} className="hb-slide absolute inset-0" style={{ background: s.bg, ...(s.kind === "photo" ? { ["--card" as string]: s.card, ["--ink" as string]: s.ink, ["--acc" as string]: s.accent } : {}) }}>
               {s.kind === "photo" && (
                 <>
-                  {/* A soft copy (darkened on shaded banners) fills the space the full-height photograph does not reach. */}
+                  {/* The photograph fills the whole banner, sharp. Its focus point decides what stays in view when the banner is wider than the picture. */}
                   {near && (
                     <>
-                      <Image src={s.img} alt="" aria-hidden fill sizes="100vw" className={`hb-blur ${s.shade ? "" : "hb-blur-open"} hidden object-cover sm:block`} />
-                      <Image src={s.imgM} alt="" aria-hidden fill priority={n === 0} sizes="100vw" className={`hb-blur ${s.shade ? "" : "hb-blur-open"} object-cover sm:hidden`} />
-                      {/* The photograph itself, scaled to the full height of the hero and never cropped. Its left edge fades into the backdrop. */}
-                      <div className="hb-fit hidden sm:block">
-                        <Image src={s.img} alt={on ? s.alt : ""} fill sizes="(min-width:640px) 100vw, 0px" className="hb-photo object-cover" style={{ objectPosition: `${s.pos[0]}% ${s.pos[1]}%` }} />
-                      </div>
-                      <div className="hb-fit-m sm:hidden">
-                        <Image src={s.imgM} alt={on ? s.alt : ""} fill priority={n === 0} sizes="(min-width:640px) 0px, 100vw" className="hb-photo object-cover" />
-                      </div>
+                      <Image src={s.img} alt={on ? s.alt : ""} fill sizes="(min-width:640px) 100vw, 0px" className="hb-photo hidden object-cover sm:block" style={{ objectPosition: `${s.pos[0]}% ${s.pos[1]}%` }} />
+                      <Image src={s.imgM} alt={on ? s.alt : ""} fill priority={n === 0} sizes="(min-width:640px) 0px, 100vw" className="hb-photo object-cover sm:hidden" />
                     </>
                   )}
-                  {/* A dark fade (from the foot on phones, from the left on wide screens) so the headline reads on every photograph. */}
-                  {s.shade && <span aria-hidden className="hb-scrim absolute inset-0 z-[4]" />}
                 </>
               )}
               {s.kind === "campaign" && s.shape === "lifestyle" && (
@@ -144,34 +142,29 @@ export function HeroBanner({ slides: banners, hold }: { slides: BannerSlide[]; /
                 </div>
               )}
 
-              {/* On phones a photograph's text sits at the foot (above the controls) so it never covers the faces; from tablet up it is top-left or centred. */}
-              <div className={`relative z-10 mx-auto flex h-full max-w-[88rem] flex-col px-5 sm:px-8 lg:justify-center lg:pt-0 ${s.kind === "photo" && !s.shade ? "hb-open" : ""} ${photo ?"justify-end pb-24 sm:justify-start sm:pb-0 sm:pt-9" : "justify-start pt-9"}`}>
-                {s.kind === "photo" ? (
-                  <p className="hb-up hidden w-fit items-center gap-2 rounded-full bg-white/10 px-3.5 py-1.5 text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-white ring-1 ring-white/25 backdrop-blur sm:inline-flex">
-                    <span aria-hidden className="size-1.5 rounded-full" style={{ background: SUN }} />
-                    {s.eyebrow ?? BRAND}
-                  </p>
-                ) : (
+              {s.kind === "photo" && <PhotoText s={s} on={on} />}
+              {s.kind === "campaign" && (
+                <div className="relative z-10 mx-auto flex h-full max-w-[88rem] flex-col justify-start px-5 pt-9 sm:px-8 lg:justify-center lg:pt-0">
                   <p className="hb-up text-[0.72rem] font-semibold uppercase tracking-[0.22em] text-ink-soft">LESPARO by Abija Exports</p>
-                )}
-                <p role="heading" aria-level={2} className={`hb-up font-display mt-4 max-w-[44rem] font-bold leading-[0.98] tracking-[-0.04em] ${photo ? "text-white" : "text-ink"}`} style={{ ["--d" as string]: "90ms", fontSize: "clamp(2.6rem, 1rem + 4vw, 5rem)" }}>
-                  {s.a}
-                  <span className={`block ${photo ? "" : "text-indigo"}`} style={photo ? { color: SUN } : undefined}>
-                    {s.b}
-                  </span>
-                </p>
-                <p className={`hb-up mt-4 max-w-sm text-base leading-relaxed sm:text-lg ${photo ? "hidden text-white/85 sm:block" : "text-ink-soft"}`} style={{ ["--d" as string]: "190ms" }}>
-                  {s.text}
-                </p>
-                <div className="hb-up mt-6 flex flex-wrap gap-3" style={{ ["--d" as string]: "290ms" }}>
-                  {s.cta.label && <Link href={s.cta.href} tabIndex={on ? 0 : -1} className={`hb-cta inline-flex ${photo ? "text-ink hover:bg-white" : "bg-ink text-white hover:bg-indigo"}`} style={photo ? { background: SUN } : undefined}>
-                    {s.cta.label} <ArrowRight className="size-4" aria-hidden />
-                  </Link>}
-                  <Link href="/wholesale#enquire" tabIndex={on ? 0 : -1} className={`hb-cta border ${photo ? "hidden border-white/40 bg-white/10 text-white backdrop-blur hover:bg-white hover:text-ink sm:inline-flex" : "inline-flex border-ink/25 bg-white/50 text-ink hover:border-ink hover:bg-white"}`}>
-                    Wholesale Enquiry <ArrowRight className="size-4" aria-hidden />
-                  </Link>
+                  <p role="heading" aria-level={2} className="hb-up font-display mt-4 max-w-[44rem] font-bold leading-[0.98] tracking-[-0.04em] text-ink" style={{ ["--d" as string]: "90ms", fontSize: "clamp(2.6rem, 1rem + 4vw, 5rem)" }}>
+                    {s.a}
+                    <span className="block text-indigo">{s.b}</span>
+                  </p>
+                  <p className="hb-up mt-4 max-w-sm text-base leading-relaxed text-ink-soft sm:text-lg" style={{ ["--d" as string]: "190ms" }}>
+                    {s.text}
+                  </p>
+                  <div className="hb-up mt-6 flex flex-wrap gap-3" style={{ ["--d" as string]: "290ms" }}>
+                    {s.cta.label && (
+                      <Link href={s.cta.href} tabIndex={on ? 0 : -1} className="hb-cta inline-flex bg-ink text-white hover:bg-indigo">
+                        {s.cta.label} <ArrowRight className="size-4" aria-hidden />
+                      </Link>
+                    )}
+                    <Link href="/wholesale#enquire" tabIndex={on ? 0 : -1} className="hb-cta inline-flex border border-ink/25 bg-white/50 text-ink hover:border-ink hover:bg-white">
+                      Wholesale Enquiry <ArrowRight className="size-4" aria-hidden />
+                    </Link>
+                  </div>
                 </div>
-              </div>
+              )}
 
               {s.kind === "campaign" && s.shape === "minimal" && (
                 <ul className="hb-up absolute right-5 top-1/2 z-10 hidden -translate-y-1/2 flex-col gap-3 lg:flex xl:right-10" style={{ ["--d" as string]: "420ms" }}>
@@ -190,12 +183,12 @@ export function HeroBanner({ slides: banners, hold }: { slides: BannerSlide[]; /
 
         {/* Controls: counter with a progress line, pause and arrows. The counter is light over a photograph. */}
         <div className="absolute inset-x-5 bottom-5 z-20 flex items-center justify-between gap-4 sm:inset-x-8 lg:bottom-6">
-          <div className={`flex items-center gap-3 text-[0.72rem] font-semibold tabular-nums tracking-[0.14em] transition-colors duration-500 ${light ? "text-white" : "text-ink"}`}>
+          <div className={`flex items-center gap-3 text-[0.72rem] font-semibold tabular-nums tracking-[0.14em] transition-colors duration-500 ${light ? "rounded-full bg-white/90 px-3.5 py-2 text-[#26201a]" : "text-ink"}`}>
             <span aria-live="off">{pad(i + 1)}</span>
-            <span aria-hidden className={`block h-[3px] w-20 overflow-hidden rounded-full transition-colors duration-500 sm:w-32 ${light ? "bg-white/30" : "bg-ink/20"}`}>
-              <span key={`${i}-${running}`} className="block h-full rounded-full" style={{ background: light ? SUN : NAVY, ...(running ? { animation: `hb-fill ${MS}ms linear forwards` } : { width: "100%" }) }} />
+            <span aria-hidden className={`block h-[3px] w-20 overflow-hidden rounded-full transition-colors duration-500 sm:w-32 ${light ? "bg-black/15" : "bg-ink/20"}`}>
+              <span key={`${i}-${running}`} className="block h-full rounded-full" style={{ background: light ? "#26201a" : NAVY, ...(running ? { animation: `hb-fill ${MS}ms linear forwards` } : { width: "100%" }) }} />
             </span>
-            <span className={light ? "text-white/55" : "text-ink/50"}>{pad(total)}</span>
+            <span className={light ? "text-black/45" : "text-ink/50"}>{pad(total)}</span>
           </div>
           <div className="flex gap-2">
             <button type="button" aria-label={userPaused ? "Play banner" : "Pause banner"} onClick={() => setUserPaused((p) => !p)} className="hb-arrow">
@@ -229,16 +222,6 @@ export function HeroBanner({ slides: banners, hold }: { slides: BannerSlide[]; /
         @keyframes hb-fill { from { width: 0; } to { width: 100%; } }
 
         /* Photo banners. */
-        .hb-blur { filter: blur(34px) brightness(0.7) saturate(1.15); transform: scale(1.25); }
-        .hb-blur-open { filter: blur(34px) saturate(1.1); }
-        .hb-open p { text-shadow: 0 1px 2px rgb(0 0 0 / .3), 0 2px 22px rgb(0 0 0 / .35); }
-        .hb-fit { position: absolute; top: 0; bottom: 0; right: 0; aspect-ratio: 2200 / 1228; -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 26%); mask-image: linear-gradient(90deg, transparent 0%, #000 26%); }
-        .hb-fit-m { position: absolute; top: 0; bottom: 0; left: 50%; translate: -50% 0; aspect-ratio: 9 / 16; -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 16%, #000 84%, transparent 100%); mask-image: linear-gradient(90deg, transparent 0%, #000 16%, #000 84%, transparent 100%); }
-        .hb-photo { transform: scale(1.03); transition: transform 7s ease-out; }
-        .hb-slide[data-on="true"] .hb-photo { transform: scale(1); }
-        .hb-scrim { background: linear-gradient(0deg, rgba(12,15,46,.92) 0%, rgba(12,15,46,.7) 26%, rgba(12,15,46,.2) 52%, rgba(12,15,46,0) 72%); }
-        @media (min-width: 640px) { .hb-scrim { background: linear-gradient(180deg, rgba(12,15,46,.86) 0%, rgba(12,15,46,.6) 38%, rgba(12,15,46,.12) 72%, rgba(12,15,46,.4) 100%); } }
-        @media (min-width: 1024px) { .hb-scrim { background: linear-gradient(90deg, rgba(12,15,46,.82) 0%, rgba(12,15,46,.62) 28%, rgba(12,15,46,.2) 52%, rgba(12,15,46,0) 70%), linear-gradient(0deg, rgba(12,15,46,.45) 0%, rgba(12,15,46,0) 28%); } }
 
         .hb-cta { align-items: center; gap: .6rem; height: 3rem; padding: 0 1.5rem; border-radius: 999px; font-size: .85rem; font-weight: 600; transition: background-color .3s, color .3s, border-color .3s, transform .3s var(--ease-out-soft); }
         .hb-cta:active { transform: scale(.97); }
@@ -247,5 +230,124 @@ export function HeroBanner({ slides: banners, hold }: { slides: BannerSlide[]; /
         @media (prefers-reduced-motion: reduce) { .hb-fig, .hb-up { opacity: 1; transform: none; animation: none !important; } .hb-band { animation: none !important; } .hb-photo { transform: none; transition: none; } }
       `}</style>
     </section>
+  );
+}
+
+/** How a photo banner's text is dressed. Each banner can use a different one so the slides do not all read the same way. */
+type Look = "pill" | "chip" | "editorial" | "lines" | "outline" | "marker" | "stack" | "minimal";
+
+function PhotoText({ s, on }: { s: PhotoSlide; on: boolean }) {
+  const L = s.look;
+  const side = s.layout === "right" ? "sm:right-[4%]" : "sm:left-[4%]";
+  const D = (ms: string) => ({ ["--d" as string]: ms });
+  const hd = "hb-up font-display mt-3 tracking-[-0.03em]";
+  const small = { fontSize: "clamp(1.9rem, 0.9rem + 2.5vw, 3.5rem)" };
+
+  const eyebrow = !s.eyebrow ? null : L === "chip" ? (
+    <p className="hb-up w-fit rounded-[4px] px-2.5 py-1 text-[0.68rem] font-extrabold uppercase tracking-[0.12em]" style={{ background: "var(--acc)", color: "var(--card)" }}>{s.eyebrow}</p>
+  ) : L === "editorial" ? (
+    <p className="hb-up flex items-center gap-3 text-[0.92rem] italic" style={{ color: "var(--ink)", fontFamily: "Georgia, 'Times New Roman', serif" }}>
+      <span aria-hidden className="h-px w-8" style={{ background: "var(--acc)" }} />
+      {s.eyebrow}
+    </p>
+  ) : L === "lines" ? (
+    <p className="hb-up flex items-center gap-3 text-[0.66rem] font-semibold uppercase tracking-[0.24em]" style={{ color: "var(--ink)" }}>
+      <span aria-hidden className="h-px w-6" style={{ background: "var(--acc)" }} />
+      {s.eyebrow}
+    </p>
+  ) : L === "outline" ? (
+    <p className="hb-up w-fit -skew-x-6 border-l-4 pl-2.5 text-[0.74rem] font-black uppercase italic tracking-[0.1em]" style={{ borderColor: "var(--acc)", color: "var(--ink)" }}>{s.eyebrow}</p>
+  ) : L === "marker" ? (
+    <p className="hb-up text-[0.7rem] font-bold uppercase tracking-[0.18em]" style={{ color: "var(--ink)" }}>{s.eyebrow} <span style={{ color: "var(--acc)" }}>/</span></p>
+  ) : L === "stack" ? (
+    <p className="hb-up text-[0.7rem] font-semibold uppercase tracking-[0.28em]" style={{ color: "var(--acc)" }}>{s.eyebrow}</p>
+  ) : L === "minimal" ? (
+    <p className="hb-up text-[0.66rem] font-medium uppercase tracking-[0.3em]" style={{ color: "var(--ink)", opacity: 0.7 }}>{s.eyebrow}</p>
+  ) : (
+    <p className="hb-up flex w-fit items-center gap-2 rounded-full px-3 py-1 text-[0.66rem] font-semibold uppercase tracking-[0.14em]" style={{ background: "var(--acc)", color: "var(--card)" }}>{s.eyebrow}</p>
+  );
+
+  const heading =
+    L === "chip" ? (
+      <p role="heading" aria-level={2} className={`${hd} font-extrabold uppercase leading-[0.95]`} style={{ ...D("90ms"), ...small, color: "var(--ink)" }}>
+        {s.a}
+        <span className="block" style={{ color: "var(--acc)" }}>{s.b}</span>
+      </p>
+    ) : L === "editorial" ? (
+      <p role="heading" aria-level={2} className={`${hd} font-light leading-[1.02]`} style={{ ...D("90ms"), ...small, color: "var(--ink)" }}>
+        {s.a}
+        <span className="block font-normal italic" style={{ color: "var(--acc)", fontFamily: "Georgia, 'Times New Roman', serif" }}>{s.b}</span>
+      </p>
+    ) : L === "lines" ? (
+      <p role="heading" aria-level={2} className={`${hd} font-bold leading-[1.04]`} style={{ ...D("90ms"), ...small, color: "var(--ink)" }}>
+        {s.a} <span style={{ color: "var(--acc)" }}>{s.b}</span>
+      </p>
+    ) : L === "outline" ? (
+      <p role="heading" aria-level={2} className={`${hd} font-black uppercase italic leading-[0.92]`} style={{ ...D("90ms"), ...small, color: "var(--ink)" }}>
+        {s.a}
+        <span className="block" style={{ color: "transparent", WebkitTextStroke: "2px var(--acc)" }}>{s.b}</span>
+      </p>
+    ) : L === "marker" ? (
+      <p role="heading" aria-level={2} className={`${hd} font-bold leading-[1.05]`} style={{ ...D("90ms"), ...small, color: "var(--ink)" }}>
+        {s.a}
+        <span className="mt-2 block w-fit px-3 pb-1" style={{ background: "var(--acc)", color: "var(--card)", transform: "skewX(-6deg)" }}>
+          <span className="inline-block" style={{ transform: "skewX(6deg)" }}>{s.b}</span>
+        </span>
+      </p>
+    ) : L === "stack" ? (
+      <p role="heading" aria-level={2} className={`${hd} flex flex-col leading-none`} style={D("90ms")}>
+        <span className="text-[0.95rem] font-semibold uppercase tracking-[0.26em]" style={{ color: "var(--ink)" }}>{s.a}</span>
+        <span className="mt-2 font-extrabold tracking-[-0.05em]" style={{ color: "var(--acc)", fontSize: "clamp(2.8rem, 1rem + 4.6vw, 5.4rem)" }}>{s.b}</span>
+      </p>
+    ) : L === "minimal" ? (
+      <p role="heading" aria-level={2} className={`${hd} font-light uppercase leading-[1.15] tracking-[0.1em]`} style={{ ...D("90ms"), fontSize: "clamp(1.6rem, 0.8rem + 1.9vw, 2.8rem)", color: "var(--ink)" }}>
+        {s.a}
+        <span className="block font-semibold" style={{ color: "var(--acc)" }}>{s.b}</span>
+      </p>
+    ) : (
+      <p role="heading" aria-level={2} className={`${hd} font-bold leading-[0.98]`} style={{ ...D("90ms"), ...small, color: "var(--ink)" }}>
+        {s.a}
+        <span className="block" style={{ color: "var(--acc)" }}>{s.b}</span>
+      </p>
+    );
+
+  const btn = {
+    editorial: "border-b-2 pb-1",
+    chip: "rounded-md",
+    outline: "rounded-sm",
+    minimal: "border",
+  } as Record<string, string>;
+
+  return (
+    <div
+      className={`hb-card absolute inset-x-3 bottom-16 z-10 rounded-2xl p-5 sm:inset-x-auto sm:bottom-auto sm:top-1/2 sm:w-[min(28%,25rem)] sm:-translate-y-1/2 sm:rounded-3xl sm:p-6 lg:p-7 ${side}`}
+      style={{ background: "var(--card)", color: "var(--ink)" }}
+    >
+      {eyebrow}
+      {heading}
+      <p className={`hb-up mt-3 hidden text-[0.95rem] leading-relaxed sm:block ${L === "editorial" ? "italic" : ""} ${L === "minimal" ? "font-light tracking-wide" : ""}`} style={{ ...D("190ms"), color: "var(--ink)", opacity: 0.82 }}>
+        {s.text}
+      </p>
+      <div className="hb-up mt-4 flex flex-wrap items-center gap-x-5 gap-y-2" style={D("290ms")}>
+        {s.cta.label &&
+          (L === "editorial" ? (
+            <Link href={s.cta.href} tabIndex={on ? 0 : -1} className="inline-flex h-11 items-center gap-2 border-b-2 text-[0.92rem] font-semibold" style={{ borderColor: "var(--acc)", color: "var(--ink)" }}>
+              {s.cta.label} <ArrowRight className="size-4" aria-hidden />
+            </Link>
+          ) : (
+            <Link
+              href={s.cta.href}
+              tabIndex={on ? 0 : -1}
+              className={`hb-cta inline-flex ${btn[L] ?? ""}`}
+              style={L === "minimal" ? { borderColor: "var(--ink)", color: "var(--ink)", borderRadius: 999 } : { background: "var(--ink)", color: "var(--card)", ...(btn[L] ? { borderRadius: L === "chip" ? 6 : 3 } : {}) }}
+            >
+              {s.cta.label} <ArrowRight className="size-4" aria-hidden />
+            </Link>
+          ))}
+        <Link href="/wholesale#enquire" tabIndex={on ? 0 : -1} className="hidden text-[0.8rem] font-semibold underline underline-offset-4 sm:inline" style={{ color: "var(--ink)", opacity: 0.75 }}>
+          Wholesale enquiry
+        </Link>
+      </div>
+    </div>
   );
 }

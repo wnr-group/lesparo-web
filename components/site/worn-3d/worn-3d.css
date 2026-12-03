@@ -1,0 +1,42 @@
+.w3 { display: grid; background: #f4f1ec; color: #171513; }
+.w3-photo { position: relative; height: 30rem; margin: 0; overflow: hidden; }
+.w3-photo img { object-fit: cover; animation: w3-in 0.9s ease-out both; }
+.w3-photo figcaption { position: absolute; left: 1.5rem; bottom: 1.5rem; padding: 0.55rem 1rem; background: #fff; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.24em; text-transform: uppercase; }
+.w3-turn { display: flex; flex-direction: column; min-width: 0; padding: 1.5rem; background: radial-gradient(60% 50% at 50% 46%, #fff, transparent 80%); }
+.w3-tabs { display: flex; justify-content: center; gap: 2rem; }
+.w3-tabs button { min-height: 2.75rem; border-bottom: 1px solid transparent; font: 700 1.05rem var(--font-display); opacity: 0.45; }
+.w3-tabs button[aria-pressed="true"] { opacity: 1; border-color: #171513; }
+.w3-model { position: relative; height: 26rem; overflow: hidden; }
+.w3-model > * { position: absolute; inset: 0; min-height: 0; }
+.w3-hint { text-align: center; font-size: 0.66rem; letter-spacing: 0.28em; text-transform: uppercase; color: #7a736b; }
+.w3-foot { position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem; margin-top: 1rem; padding-top: 1.25rem; border-top: 1px solid #cfc8be; }
+.w3-foot h2 { font: 800 1.8rem/1.15 var(--font-display); letter-spacing: -0.02em; }
+.w3-foot p { margin-top: 0.4rem; max-width: 22rem; font-size: 0.86rem; line-height: 1.6; color: #55504a; }
+.w3-foot a { display: inline-flex; align-items: center; min-height: 3rem; padding: 0 1.6rem; background: #171513; color: #fff; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; }
+@keyframes w3-in { from { opacity: 0; scale: 1.06; } }
+@media (prefers-reduced-motion: reduce) { .w3-photo img { animation: none; } }
+@media (min-width: 1024px) {
+  .w3 { grid-template-columns: 1fr 1fr; height: clamp(36rem, calc(100svh - var(--hdr)), 48rem); margin-top: 1.5rem; }
+  .w3-photo { height: auto; }
+  .w3-turn { min-height: 0; padding: 1.5rem 3rem 2rem; }
+  .w3-model { flex: 1; height: auto; min-height: 0; }
+}
+.w3-hint { min-height: 2.5rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 0.6rem; }
+.w3-hint b { color: #171513; }
+.w3-model > .w3-zoom { position: absolute; inset: auto 0 0.5rem auto; z-index: 30; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border: 1px solid #cfc8be; border-radius: 50%; background: #fff; }
+/* The detail has its own column (below the garment on phones), so it never covers anything. */
+.w3-body { display: grid; gap: 1rem; }
+.w3-card { min-width: 0; align-self: center; }
+.w3-shot { position: relative; aspect-ratio: 4 / 3; background-color: #e6e1da; background-repeat: no-repeat; }
+.w3-shot button { position: absolute; top: 0.4rem; right: 0.4rem; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: #fff; }
+.w3-card h3 { margin-top: 0.8rem; font: 800 1.05rem/1.25 var(--font-display); }
+.w3-card p { margin-top: 0.35rem; font-size: 0.82rem; line-height: 1.55; color: #55504a; }
+.w3-card ul { margin-top: 0.7rem; border-top: 1px solid #d8d2c9; font-size: 0.8rem; }
+.w3-card li { padding: 0.4rem 0; border-bottom: 1px solid #d8d2c9; }
+.w3-card .w3-empty { display: grid; place-items: center; min-height: 8rem; padding: 1rem; border: 1px dashed #cfc8be; text-align: center; }
+@media (min-width: 1024px) {
+  .w3-turn { padding-inline: 1.5rem; }
+  .w3-body { flex: 1; min-height: 0; grid-template-columns: minmax(0, 1fr) clamp(11rem, 15vw, 15rem); grid-template-rows: minmax(0, 1fr); }
+  .w3-body .w3-model { height: 100%; }
+  .w3-card { max-height: 100%; overflow-y: auto; }
+}

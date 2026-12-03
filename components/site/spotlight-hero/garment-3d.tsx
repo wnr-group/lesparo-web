@@ -235,6 +235,8 @@ export default function Garment3D({
 }: {
   /** Accepted for parity with the premium viewer; the classic viewer keeps its own controls. */
   controls?: boolean;
+  /** Accepted for parity with the premium viewer. */
+  resetKey?: number;
   src: string | Part[];
   label: string;
   poster: string;
