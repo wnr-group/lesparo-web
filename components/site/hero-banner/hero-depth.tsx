@@ -7,6 +7,8 @@ import { useEffect, useRef, useState } from "react";
 import type { BannerSlide } from "./hero-banner";
 
 const MS = 5600;
+/** Phones move on sooner. */
+const PHONE_MS = 3200;
 const DEFAULT = { card: "#f4efe6", ink: "#26201a", accent: "#b4532a" };
 const dir = "/images/homepage-banners";
 
@@ -100,7 +102,8 @@ export function HeroDepth({ slides, hold }: { slides: BannerSlide[]; /** Admin p
   const touch = useRef(0);
   useEffect(() => {
     if (hold !== undefined || total < 2) return;
-    const t = setTimeout(() => setI((v) => (v + 1) % total), MS);
+    const ms = window.matchMedia("(max-width: 639px)").matches ? PHONE_MS : MS;
+    const t = setTimeout(() => setI((v) => (v + 1) % total), ms);
     return () => clearTimeout(t);
   }, [i, hold, total]);
   if (!total) return null;
