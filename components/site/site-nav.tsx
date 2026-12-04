@@ -2,6 +2,7 @@
 
 import clsx from "clsx";
 import { Menu, Search, X } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
@@ -194,7 +195,7 @@ export function SiteNav({ items, logo, account }: Props) {
                       </button>
                     ) : (
                       <Link href={item.href} aria-current={isActive(pathname, item.href) ? "page" : undefined} className={clsx(itemClass, "nav-link", item.key === "wholesale" && "font-extrabold bg-gradient-to-r from-[#a21cf0] via-[#ff2d95] to-[#ff8a00] bg-clip-text !text-transparent hover:!text-transparent")}>
-                        {item.label}
+                        {item.key === "home" ? <Image src="/lesparo-wordmark.png" alt="LESPARO home" width={700} height={205} className="h-6 w-auto max-w-none 2xl:h-7" /> : item.label}
                       </Link>
                     )}
                   </li>
