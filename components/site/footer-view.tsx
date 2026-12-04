@@ -28,6 +28,26 @@ function FooterLink({ href, className, children }: { href: string; className: st
   );
 }
 
+/** The brand mark beside a social link, picked from its address. Other addresses show words only. */
+function SocialIcon({ link }: { link: string }) {
+  const svg = { viewBox: "0 0 24 24", className: "size-5 shrink-0", "aria-hidden": true } as const;
+  if (link.includes("instagram.com"))
+    return (
+      <svg {...svg} fill="none" stroke="currentColor" strokeWidth="2">
+        <rect x="3" y="3" width="18" height="18" rx="5" />
+        <circle cx="12" cy="12" r="4" />
+        <circle cx="17.2" cy="6.8" r="1.2" fill="currentColor" stroke="none" />
+      </svg>
+    );
+  if (link.includes("facebook.com"))
+    return (
+      <svg {...svg} fill="currentColor">
+        <path d="M24 12a12 12 0 1 0-13.9 11.85v-8.38H7.05V12h3.05V9.36c0-3.01 1.79-4.67 4.53-4.67 1.31 0 2.69.23 2.69.23v2.95h-1.52c-1.49 0-1.95.93-1.95 1.87V12h3.32l-.53 3.47h-2.79v8.38A12 12 0 0 0 24 12Z" />
+      </svg>
+    );
+  return null;
+}
+
 /**
  * The bottom of every page, drawn from the content saved in the admin (Homepage). Also used by the admin's live preview, so it
  * must stay free of server-only code. Anything left empty is not shown.
@@ -130,7 +150,8 @@ export function FooterView({ quote, footer, collections, preview = false }: { qu
             <ul className="mt-6 flex flex-wrap gap-5 text-sm">
               {footer.social.map((s, i) => (
                 <li key={i}>
-                  <FooterLink href={s.link} className={STRONG}>
+                  <FooterLink href={s.link} className={`${STRONG} inline-flex items-center gap-2`}>
+                    <SocialIcon link={s.link} />
                     {s.label}
                   </FooterLink>
                 </li>

@@ -20,6 +20,9 @@ const nextConfig: NextConfig = {
     serverActions: { bodySizeLimit: "26mb" },
   },
   images: {
+    // Vercel's image optimisation allowance ran out and /_next/image answers 402, so serve the original files directly.
+    // Remove this line once the plan or quota allows optimisation again.
+    unoptimized: true,
     qualities: [75, 85],
     // Some home/office networks use DNS64, which resolves Supabase to a NAT64 address (64:ff9b::/96) that Next treats as private,
     // so the image optimizer refuses it. Relax that for `next dev` only; production keeps the protection.

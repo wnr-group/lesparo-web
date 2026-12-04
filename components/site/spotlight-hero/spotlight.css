@@ -25,23 +25,23 @@
  *   --sp-shade   vignette and floor (r g b)               --sp-art   backing for artwork in the detail card (r g b)
  */
 .sp-stage {
-  --sp-1: #f7ecd2;
-  --sp-2: #e4e8fa;
-  --sp-3: #f3dde2;
-  --sp-key: rgb(255 255 255 / 0.55);
+  --sp-1: #f7f1e6;
+  --sp-2: #e6def5;
+  --sp-3: #f1dfe0;
+  --sp-key: rgb(255 255 255 / 0.6);
   --sp-glow: rgb(255 255 255 / 0.85);
-  --sp-fg: 12 15 46;
-  --sp-on-fg: 255 255 255;
-  --sp-panel: 255 255 255;
-  --sp-accent: 38 46 134;
-  --sp-shade: 150 160 210;
-  --sp-art: 255 255 255;
+  --sp-fg: 43 27 16;
+  --sp-on-fg: 255 246 230;
+  --sp-panel: 255 252 245;
+  --sp-accent: 138 90 40;
+  --sp-shade: 140 120 170;
+  --sp-art: 43 27 16;
+  /* Warm ivory with a soft lavender glow behind the garments, so the brown cloth stands out. */
   background:
-    radial-gradient(55% 55% at 8% 12%, #f8e9c6 0%, transparent 70%),
-    radial-gradient(50% 55% at 94% 8%, #cdd8f7 0%, transparent 70%),
-    radial-gradient(55% 55% at 86% 96%, #f7d6dc 0%, transparent 70%),
-    radial-gradient(50% 55% at 4% 94%, #d6ebf8 0%, transparent 70%),
-    #faf7f2;
+    radial-gradient(48% 62% at 50% 60%, #d9cff3 0%, transparent 72%),
+    radial-gradient(55% 60% at 4% 6%, #f3e7cf 0%, transparent 70%),
+    radial-gradient(55% 60% at 96% 96%, #efd6dc 0%, transparent 70%),
+    #f8f2e8;
 }
 /* The key light behind the product: a soft pool of light, no ring. */
 .sp-halo {
@@ -206,16 +206,24 @@
 }
 
 /* Wide-screen side content: keeps the stage balanced around the product. */
-.sp-ghost { position: absolute; left: 50%; bottom: 4%; z-index: 0; translate: -50% 0; margin: 0; font-family: var(--font-display); font-size: clamp(9rem, 20vw, 21rem); font-weight: 800; letter-spacing: -0.05em; line-height: 0.8; color: rgb(255 255 255 / 0.55); pointer-events: none; user-select: none; white-space: nowrap; }
-.sp-side { position: absolute; z-index: 5; flex-direction: column; margin: 0; padding: 0; list-style: none; top: 50%; translate: 0 -42%; }
-.sp-side-l { left: max(2rem, calc(50vw - 40.25rem)); gap: 1.6rem; max-width: 16rem; }
+.sp-ghost { position: absolute; left: 50%; bottom: 4%; z-index: 0; translate: -50% 0; margin: 0; font-family: var(--font-display); font-size: clamp(9rem, 20vw, 21rem); font-weight: 800; letter-spacing: -0.05em; line-height: 0.8; color: rgb(255 255 255 / 0.75); pointer-events: none; user-select: none; white-space: nowrap; }
+.sp-side { position: absolute; z-index: 5; flex-direction: column; margin: 0; padding: 0; list-style: none; top: 50%; translate: 0 -50%; }
+.sp-side-l { left: 2rem; gap: 1.6rem; max-width: 16rem; }
+@media (min-width: 1536px) { .sp-side-l { left: 3rem; } }
 .sp-side-l li { display: flex; flex-direction: column; gap: 0.2rem; padding-left: 1rem; border-left: 2px solid rgb(var(--sp-accent) / 0.55); }
-.sp-fact-t { font-weight: 700; font-size: 0.95rem; color: rgb(var(--sp-fg)); }
-.sp-fact-d { font-size: 0.8rem; line-height: 1.4; color: rgb(var(--sp-fg) / 0.65); }
+.sp-fact-t { font-weight: 800; font-size: 1rem; color: rgb(var(--sp-fg)); }
+.sp-fact-d { font-size: 0.86rem; font-weight: 500; line-height: 1.4; color: rgb(var(--sp-fg) / 0.88); }
 .sp-side-r { right: max(2rem, calc(50vw - 40.25rem)); gap: 1.1rem; align-items: flex-end; }
-.sp-card { display: flex; align-items: center; gap: 0.75rem; padding: 0.5rem 1rem 0.5rem 0.5rem; border-radius: 1.1rem; background: rgb(255 255 255 / 0.82); box-shadow: 0 18px 40px -22px rgb(38 46 134 / 0.55); transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+.sp-card { display: flex; align-items: center; gap: 0.75rem; padding: 0.5rem 1rem 0.5rem 0.5rem; border-radius: 1.1rem; background: rgb(255 248 235 / 0.88); box-shadow: 0 18px 40px -22px rgb(90 55 20 / 0.6); transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
 .sp-card:hover { transform: translateY(-4px); }
 .sp-card-a { rotate: -2deg; }
 .sp-card-b { rotate: 2deg; margin-right: 1.5rem; }
 .sp-card-img { position: relative; width: 4.2rem; height: 5.2rem; overflow: hidden; border-radius: 0.8rem; background: #e8e6df; }
 .sp-card-t { font-weight: 700; font-size: 0.9rem; color: rgb(var(--sp-fg)); }
+
+/* On the model: a fan of three photographs, bottom left. Cards straighten and lift on hover. */
+.sp-fan > li { transition: rotate 0.5s var(--ease-out-soft), translate 0.5s var(--ease-out-soft); }
+.sp-fan > li:nth-child(1) { rotate: -7deg; translate: 0 0.4rem; }
+.sp-fan > li:nth-child(2) { rotate: -1deg; z-index: 1; }
+.sp-fan > li:nth-child(3) { rotate: 6deg; translate: 0 0.5rem; }
+@media (hover: hover) { .sp-fan > li:hover { rotate: 0deg; translate: 0 -0.6rem; z-index: 2; } }

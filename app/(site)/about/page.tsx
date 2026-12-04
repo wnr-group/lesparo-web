@@ -236,7 +236,10 @@ export default function AboutPage() {
             {/* The registered device mark, unaltered, on a plate that tilts a few degrees toward the pointer. */}
             <Tilt className="relative grid aspect-[4/3] place-items-center overflow-clip bg-white ring-1 ring-line" max={4}>
               <Image src="/lesparo-bird.png" alt="" aria-hidden width={700} height={700} className="pointer-events-none absolute -right-10 top-1/2 h-[130%] w-auto -translate-y-1/2 opacity-[0.06]" />
-              <Image src="/lesparo-logo-v2.png" alt="The LESPARO registered device mark" width={900} height={484} sizes="(min-width:1024px) 40vw, 80vw" className="relative w-[70%] max-w-md" />
+              <div role="img" aria-label="The LESPARO registered device mark" className="relative flex w-full max-w-md items-center justify-center gap-6">
+                <Image src="/lesparo-logo-bird.png" alt="" width={270} height={350} className="h-28 w-auto shrink-0 sm:h-36" />
+                <Image src="/lesparo-wordmark.png" alt="" width={700} height={205} className="h-auto w-[62%] min-w-0" />
+              </div>
             </Tilt>
           </div>
           <div className="lg:col-span-6">
