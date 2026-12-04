@@ -160,8 +160,8 @@ const cardBanner = (file: string, title: string, highlight: string, body: string
  */
 export const NATURAL_BANNERS: HomeContent["banner"]["slides"] = [
   cardBanner("lesparo-gym-premium", "Gym Ready.", "Push Your Limit.", "Training tees, shorts and track pants for every rep.", "Shop shorts", "/collections/gents-shorts", "75% 30%", "Two men in LESPARO training wear holding dumbbells in a gym", "Sweat now. Look good later.", "left", "chip", "#f3eee6", "#262a22", "#b45f1c"),
-  cardBanner("lesparo-basketball-premium", "Game Day.", "Every Day.", "Tees, shorts and sleeveless tops for the court and the street.", "Shop now", "/shop", "25% 35%", "Two men in LESPARO wear with basketballs on a rooftop court above the city", "Run the court. Own the street.", "right", "outline", "#efe3d3", "#2a1c14", "#b23a28"),
-  cardBanner("lesparo-street-premium", "Street Style.", "Own the Look.", "Tees, cargos and relaxed trousers for the city.", "Shop now", "/shop", "75% 40%", "Three men in LESPARO tees, cargo pants and trousers by a concrete wall", "Three looks. Zero effort.", "left", "marker", "#c4553b", "#fff4ea", "#fff4ea"),
+  cardBanner("lesparo-basketball-premium", "Game Day.", "Every Day.", "Tees and shorts for the court and the street.", "Shop now", "/shop", "35% 60%", "A man in a black LESPARO tee and khaki shorts holding a basketball on a rooftop court", "Run the court. Own the street.", "right", "outline", "#efe3d3", "#2a1c14", "#b23a28"),
+  cardBanner("lesparo-street-premium", "Street Style.", "Own the Look.", "Tees, cargos and relaxed trousers for the city.", "Shop now", "/shop", "100% 100%", "Three men in LESPARO tees, cargo pants and trousers in a beige studio with an arch", "Three looks. Zero effort.", "left", "marker", "#c4553b", "#fff4ea", "#fff4ea"),
   cardBanner("lesparo-casual-premium", "Smart Casuals.", "Easy Style.", "Zip tees and textured tees with easy black trousers for every day.", "Shop now", "/shop", "75% 35%", "Two men in a LESPARO sage green zip tee and a maroon textured tee with black track pants on a whitewashed villa terrace", "Dress easy. Walk tall.", "left", "editorial", "#2f5a4d", "#f6efe2", "#f2a98c"),
   cardBanner("lesparo-hoodie-premium", "Layer Up.", "Stay Cool.", "Soft zip hoodies and easy tops for cooler days.", "Shop hoodies", "/collections/hoodies", "70% 35%", "Two men in a LESPARO black zip hoodie and a grey sleeveless tee standing in a bright brick loft room", "Cold mornings, covered.", "left", "lines", "#6e3a22", "#fbeee0", "#f4b58d"),
   cardBanner("lesparo-fitness-premium", "Move Better.", "Live Brighter.", "Light training tops and soft white track pants.", "Shop track pants", "/collections/gents-tracks", "75% 30%", "A man in a LESPARO sleeveless tee and white track pants holding a kettlebell in an outdoor calisthenics plaza", "Stretch. Lift. Repeat.", "left", "stack", "#efe6d9", "#2b2118", "#8a5a34"),
@@ -195,7 +195,7 @@ export const DEFAULT_HOME: HomeContent = {
     show: true,
     heading: "Shop by category",
     tiles: [
-      { name: "Gents", link: "/collections/gents", image: "/collections/gents.jpg", focus: "50% 28%" },
+      { name: "Gents", link: "/collections/gents", image: "/looks/pink-zip-tee.jpg", focus: "50% 30%" },
       { name: "Track pants", link: "/collections/gents-tracks", image: "/collections/tracks.jpg", focus: "50% 75%" },
       { name: "Shorts", link: "/collections/gents-shorts", image: "/collections/shorts.jpg", focus: "50% 60%" },
       { name: "Tees", link: "/shop", image: "/looks/tee-knee.jpg", focus: "50% 30%" },
@@ -225,8 +225,8 @@ export const DEFAULT_HOME: HomeContent = {
     ],
     buttonLabel: "Read our story",
     buttonLink: "/about",
-    image: "/collections/range.jpg",
-    focus: "50% 30%",
+    image: "/looks/rust-tee.jpg",
+    focus: "50% 25%",
   },
   innovations: {
     show: true,
@@ -237,7 +237,7 @@ export const DEFAULT_HOME: HomeContent = {
       { name: "Rib knit", tag: "Track pants", line: "Stretch and recovery for waistbands and cuffs that stay comfortable all day.", link: "/collections/gents-tracks", image: "/collections/tracks.jpg", focus: "50% 70%", video: "" },
       { name: "Piqué and textured knits", tag: "Polos and tees", line: "A raised surface that gives polos and tees depth, with the LESPARO bird on the chest.", link: "/collections/gents", image: "/looks/pattern-tee.jpg", focus: "50% 22%", video: "" },
       { name: "Soft hoodie knit", tag: "Hoodies", line: "A soft, dense knit for cooler days, in zip and pullover hoodies.", link: "/collections/hoodies", image: "/menu/hoodies.jpg", focus: "50% 22%", video: "" },
-      { name: "Contrast trims", tag: "Gents wear", line: "Collars and cuffs in a second colour, finished with care for a smart-casual look.", link: "/collections/gents", image: "/collections/garments.jpg", focus: "50% 25%", video: "" },
+      { name: "Contrast trims", tag: "Gents wear", line: "Collars and cuffs in a second colour, finished with care for a smart-casual look.", link: "/collections/gents", image: "/looks/sage-polo.jpg", focus: "50% 25%", video: "" },
     ],
   },
   companyFilm: {
@@ -246,7 +246,7 @@ export const DEFAULT_HOME: HomeContent = {
     heading: "Behind the Scenes",
     text: "A look inside LESPARO: the family, the cloth and the care that goes into every garment. Our company film is on its way, and it will play right here.",
     video: "",
-    image: "/collections/range.jpg",
+    image: "/looks/slate-tee.jpg",
     focus: "50% 30%",
   },
   film2: { show: true },
@@ -257,7 +257,7 @@ export const DEFAULT_HOME: HomeContent = {
     panels: [
       { title: "Drawcord waistband", text: "A soft elasticated waist with a woven drawcord, set into a fine textured knit.", image: "/spotlight/waist.jpg", focus: "50% 25%" },
       { title: "Textured jacquard knit", text: "A raised, crinkled surface knitted into the cloth, with the LESPARO bird on the chest.", image: "/spotlight/tee-detail.jpg", focus: "50% 55%" },
-      { title: "Contrast collar and cuffs", text: "A brown honeycomb knit polo, trimmed in cream at the collar and sleeves.", image: "/collections/garments.jpg", focus: "50% 25%" },
+      { title: "Contrast collar and cuffs", text: "A sage textured knit polo, trimmed in blue at the collar and sleeves.", image: "/looks/sage-polo-collar.jpg", focus: "50% 25%" },
     ],
   },
   quality: {
@@ -272,7 +272,7 @@ export const DEFAULT_HOME: HomeContent = {
     buttonLabel: "About LESPARO",
     buttonLink: "/about",
     badge: "Abija Exports · Erode",
-    image: "/collections/kavi.jpg",
+    image: "/looks/pink-full-sleeve.jpg",
     focus: "50% 30%",
   },
   looks: {
@@ -315,7 +315,7 @@ export const DEFAULT_HOME: HomeContent = {
       { title: "Quotation", text: "Receive pricing and supply details for your order." },
     ],
   },
-  quote: { show: true, heading: "Stocking a showroom? Get a quote.", buttonLabel: "Request a quote", buttonLink: "/wholesale#enquire", callLabel: "Call" },
+  quote: { show: true, heading: "Stock LESPARO. Become a business partner.", buttonLabel: "Request a quote", buttonLink: "/wholesale#enquire", callLabel: "Call" },
   footer: {
     tagline: BUSINESS.tagline,
     address: [BUSINESS.displayName, ...formattedAddress()],
@@ -341,10 +341,29 @@ export const DEFAULT_HOME: HomeContent = {
   },
 };
 
+/**
+ * The saved home page still names the brown polo photos that repeated down the page. Each of those places gets its own picture
+ * here, without writing to the database the live site shares. A picture the admin chooses instead is left alone.
+ */
+function freshPhotos(home: HomeContent): HomeContent {
+  const swap = <T extends { image: string }>(item: T, old: string, next: Partial<T> & { image: string }): T => (item.image === old ? { ...item, ...next } : item);
+  return {
+    ...home,
+    shopBy: { ...home.shopBy, tiles: home.shopBy.tiles.map((x) => swap(x, "/collections/gents.jpg", { image: "/looks/pink-zip-tee.jpg", focus: "50% 30%" })) },
+    story: swap(home.story, "/collections/range.jpg", { image: "/looks/rust-tee.jpg", focus: "50% 25%" }),
+    innovations: { ...home.innovations, items: home.innovations.items.map((x) => swap(x, "/collections/garments.jpg", { image: "/looks/sage-polo.jpg" })) },
+    companyFilm: swap(home.companyFilm, "/collections/range.jpg", { image: "/looks/slate-tee.jpg" }),
+    details: { ...home.details, panels: home.details.panels.map((x) => swap(x, "/collections/garments.jpg", { image: "/looks/sage-polo-collar.jpg", text: "A sage textured knit polo, trimmed in blue at the collar and sleeves." })) },
+    quote: home.quote.heading === "Stocking a showroom? Get a quote." ? { ...home.quote, heading: "Stock LESPARO. Become a business partner." } : home.quote,
+    footer: { ...home.footer, social: home.footer.social.map((s) => (/(twitter|x)[.]com[/]lesparofashions/.test(s.link) ? { label: "Facebook", link: "https://www.facebook.com/lesparofashions" } : s)) },
+    quality: swap(home.quality, "/collections/kavi.jpg", { image: "/looks/pink-full-sleeve.jpg" }),
+  };
+}
+
 /** Saved content laid over the defaults section by section, so one bad or missing section never blanks the whole page. */
 export function readHome(data: unknown): HomeContent {
   const saved = (data ?? {}) as Record<string, unknown>;
-  return Object.fromEntries(
+  return freshPhotos(Object.fromEntries(
     Object.entries(homeSchema.shape).map(([key, schema]) => {
       // Local preview only: HOME_BANNERS_FROM_CODE=1 in .env.local shows the card banners from the code instead of the saved ones,
       // so the database (shared with the live site) is not touched.
@@ -353,5 +372,5 @@ export function readHome(data: unknown): HomeContent {
       const parsed = schema.safeParse({ ...fallback, ...((saved[key] ?? {}) as object) });
       return [key, parsed.success ? parsed.data : fallback];
     }),
-  ) as HomeContent;
+  ) as HomeContent);
 }

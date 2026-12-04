@@ -128,9 +128,9 @@ export function HomeView({ content, launches, published, slide }: { content: Hom
           <section className="py-20 lg:py-28">
             <Container>
               {/* The panel opens out from an inset window as it enters, then its steps follow in sequence. */}
-              <div data-reveal="clip" className="relative isolate overflow-hidden rounded-[2rem] bg-indigo px-6 py-14 text-white sm:px-12 lg:px-16 lg:py-20">
-                <div aria-hidden className="pointer-events-none absolute -right-32 -top-32 -z-10 size-[30rem] rounded-full bg-sun opacity-25 blur-[110px]" />
-                <div aria-hidden className="pointer-events-none absolute -bottom-40 -left-24 -z-10 size-[26rem] rounded-full bg-indigo-deep opacity-80 blur-[90px]" />
+              <div data-reveal="clip" className="relative isolate overflow-hidden rounded-[2rem] bg-[#17235a] px-6 py-14 text-white sm:px-12 lg:px-16 lg:py-20">
+                <div aria-hidden className="pointer-events-none absolute -right-32 -top-32 -z-10 size-[30rem] rounded-full bg-sun opacity-10 blur-[110px]" />
+                <div aria-hidden className="pointer-events-none absolute -bottom-40 -left-24 -z-10 size-[26rem] rounded-full bg-[#0e1743] opacity-80 blur-[90px]" />
                 <div className="grid gap-12 lg:grid-cols-[1.1fr_1fr]">
                   <div>
                     {wholesale.label && <p className="eyebrow !text-sun">{wholesale.label}</p>}

@@ -21,7 +21,7 @@ export const BUSINESS = {
   email: "company@abijaexports.com",
   social: [
     { label: "Instagram", href: "https://www.instagram.com/lesparofashions" },
-    { label: "Twitter / X", href: "https://twitter.com/lesparofashions" },
+    { label: "Facebook", href: "https://www.facebook.com/lesparofashions" },
   ],
 } as const;
 

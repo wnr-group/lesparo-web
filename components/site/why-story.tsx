@@ -126,7 +126,7 @@ export function WhyStory({ published }: { published: string[] }) {
             </div>
           </div>
           <div data-reveal="clip" className="grid grid-cols-5 gap-4">
-            <Photo src={whyImage("cascade-t-shirt-with-without-print")} alt="A man in a LESPARO teal polo" pos="50% 25%" priority sizes="(min-width:1024px) 30vw, 60vw" className="col-span-3 h-[26rem] sm:h-[34rem]" />
+            <Photo src="/looks/pink-zip-tee.jpg" alt="A man in a LESPARO pink zip T-shirt" pos="50% 25%" priority sizes="(min-width:1024px) 30vw, 60vw" className="col-span-3 h-[26rem] sm:h-[34rem]" />
             <div className="col-span-2 grid gap-4">
               <Photo src={whyImage("alpha-with-out-zip-without-print")} alt="A man in a blue LESPARO zip hoodie" pos="50% 25%" sizes="(min-width:1024px) 20vw, 40vw" className="h-[12.5rem] sm:h-[16.5rem]" />
               <Photo src={whyImage("titanium-with-print")} alt="A man in a grey LESPARO T-shirt" pos="50% 30%" sizes="(min-width:1024px) 20vw, 40vw" className="h-[12.5rem] sm:h-[16.5rem]" />

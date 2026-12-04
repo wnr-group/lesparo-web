@@ -1,11 +1,11 @@
 "use client";
 
-import { ChevronRight, Minus, Plus, X } from "lucide-react";
+import { ChevronRight, Minus, Plus, ZoomOut } from "lucide-react";
 import { PointerDepth } from "@/components/site/pointer-fx";
-import dynamic from "next/dynamic";
 import Image from "next/image";
+import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import "./spotlight.css";
 
 
@@ -69,7 +69,23 @@ const POINTS_3D: Record<string, { label: string; side: Point3D["side"]; u: numbe
   ],
 };
 
+/** The numbered points of one 3D garment, pinned where each photo spot of the same name sits. */
+const pointsFor = (id: string): Point3D[] =>
+  (POINTS_3D[id] ?? []).flatMap((p) => {
+    const sp = STAND_IN[id]?.spots.find((x) => x.label === p.label);
+    return sp ? [{ ...p, key: `${id}-${sp.frame}-${sp.label}` }] : [];
+  });
+
+/** On-model photographs of the brown polo from the studio shoot, fanned bottom left. */
+const WORN = [
+  { src: "/collections/range.jpg", alt: "The brown textured polo with cream trim, worn with cream trousers", pos: "50% 25%" },
+  { src: "/looks/back-polo.jpg", alt: "The polo from the back, showing the woven texture", pos: "50% 40%" },
+  { src: "/collections/garments.jpg", alt: "The polo styled with a scarf at the waist", pos: "50% 25%" },
+];
+
 type Cta = { label: string; href: string };
+/** The cream panels (detail card, view tabs) keep dark text and a bronze accent on the green stage. */
+const PANEL_INK = { color: "rgb(43 27 16)", ["--sp-fg" as string]: "43 27 16", ["--sp-on-fg" as string]: "255 246 230", ["--sp-accent" as string]: "138 90 40" };
 /** A numbered point on one frame. It shows while the viewer is within `tol` frames of that frame. */
 type Spot = { frame: number; x: number; y: number; label: string; detail?: string; /** Artwork to show in the detail panel instead of a close-up of the photo (for example the brand mark). */ art?: string };
 export type TurntableSet = { frames: string[]; spots: Spot[] };
@@ -114,6 +130,8 @@ const STAND_IN: Record<string, { frames: string[]; spots: Spot[]; keys: string[]
     spots: [],
   },
 };
+/** Built once, so the 3D viewers always receive the same list. */
+const PAIR_POINTS: Record<string, Point3D[]> = { tee: pointsFor("tee"), pants: pointsFor("pants") };
 const LABELS: Record<string, string> = { pants: "Track pants", tee: "T-shirts", look: "Full look" };
 /** Plain-language notes for each point. They only describe what the photograph shows. */
 const DETAILS: Record<string, string> = {
@@ -187,16 +205,20 @@ export function SpotlightHero({ eyebrow, heading, subheading, cta, secondary, tu
   const model = models[product.id];
   // The view a 3D model is gliding to (null once the visitor takes hold of it).
   const [view3d, setView3d] = useState<View3DDef & { n: number } | null>(null);
+  // Bumped by the zoom-out button, which sends both 3D garments back to their full view.
+  const [zoomOutN, setZoomOutN] = useState(0);
   // "Take a closer look": the points, views and detail card show only when asked, so the banner stays calm.
-  const [explore, setExplore] = useState(false);
-  const points3d = useMemo<Point3D[]>(
-    () =>
-      (POINTS_3D[product.id] ?? []).flatMap((p) => {
-        const sp = STAND_IN[product.id]?.spots.find((x) => x.label === p.label);
-        return sp ? [{ ...p, key: `${product.id}-${sp.frame}-${sp.label}` }] : [];
-      }),
-    [product.id],
-  );
+  // The numbered points, guided views and detail card are always on the garment: there is no separate "closer look" mode.
+  const explore = true;
+  const points3d = pointsFor(product.id);
+  // With a 3D model for both the T-shirt and the track pants, they stand side by side, each with its own numbered points.
+  const parallel = !!(models.tee && models.pants);
+  const pair = products.filter((p) => p.id === "tee" || p.id === "pants");
+  const pairPoints = PAIR_POINTS;
+  const viewFor = (id: string) => {
+    const def = view3d ? VIEWS_3D[id]?.find((v) => v.id === view3d.id) : undefined;
+    return def && view3d ? { ...def, n: view3d.n } : null;
+  };
   const n = product.frames.length;
   const tol = product.spin ? 2 : 0;
 
@@ -372,7 +394,17 @@ export function SpotlightHero({ eyebrow, heading, subheading, cta, secondary, tu
   const visibleSpots = !explore ? [] : model ? points3d.flatMap((p) => product.spots.find((s) => s.label === p.label) ?? []) : zoom > 1 ? [] : product.spots.filter((s) => ringDist(s.frame, frame, n) <= tol);
   const keyOf = (s: Spot) => `${product.id}-${s.frame}-${s.label}`;
   const active = visibleSpots.find((s) => keyOf(s) === spotKey) ?? visibleSpots[0] ?? null;
-  const activeIdx = active ? visibleSpots.indexOf(active) : -1;
+  // Every numbered point on screen, in reading order, for the detail card.
+  const entries = parallel
+    ? pair.flatMap((g) =>
+        (pairPoints[g.id] ?? []).flatMap((p) => {
+          const sp = g.spots.find((x) => x.label === p.label);
+          return sp ? [{ s: sp, g, key: `${g.id}-${sp.frame}-${sp.label}` }] : [];
+        }),
+      )
+    : visibleSpots.map((sp) => ({ s: sp, g: product, key: keyOf(sp) }));
+  const activeEntry = entries.find((e) => e.key === spotKey) ?? entries[0] ?? null;
+  const activeEntryIdx = activeEntry ? entries.indexOf(activeEntry) : -1;
   const cutout = isCut(product.frames[frame]);
   const fade = FADE[product.frames[frame]];
   const keyIndex = product.spin ? Math.min(3, Math.round((frame * 4) / n) % 4) : frame;
@@ -381,31 +413,35 @@ export function SpotlightHero({ eyebrow, heading, subheading, cta, secondary, tu
 
   return (
     <>
-    <section aria-labelledby="hero-heading" data-product={product.id} className="sp-stage relative isolate flex flex-col overflow-hidden text-[rgb(var(--sp-fg))] lg:block lg:h-[calc(100svh-var(--hdr))] lg:min-h-[44rem]">
+    <section aria-labelledby="hero-heading" data-product={product.id} className="sp-stage relative isolate flex flex-col overflow-hidden text-[rgb(var(--sp-fg))] lg:block lg:h-[46rem]">
       {/* The stage: one calm navy with a soft warm light behind the product, and a floor. */}
       <PointerDepth />
       <div aria-hidden className="sp-halo" />
       <div aria-hidden className="sp-floor" />
 
-      {/* Wide screens: fill the sides of the stage with a ghost wordmark, three facts and two real range cards. */}
+      {/* Wide screens: fill the sides of the stage with a ghost wordmark and three facts. */}
       <p aria-hidden className="sp-ghost hidden lg:block">LESPARO</p>
       <ul className="sp-side sp-side-l sp-copy hidden lg:flex">
-        {[["Own mill", "Knitting and weaving in Erode"], ["Gents, kids and fabrics", "One supplier, three ranges"], ["Showrooms across the south", "Tamil Nadu, Kerala and Karnataka"]].map(([t, d]) => (
+        {[["Own mill", "Knitting and weaving in Erode"], ["Gents wear and fabrics", "One supplier for the whole range"], ["Showrooms across the south", "Tamil Nadu, Kerala and Karnataka"]].map(([t, d]) => (
           <li key={t}>
             <span className="sp-fact-t">{t}</span>
             <span className="sp-fact-d">{d}</span>
           </li>
         ))}
       </ul>
-      <div className="sp-side sp-side-r sp-copy hidden lg:flex">
-        {[["Track pants", "/collections/gents-tracks", "/looks/pants-front.jpg", "50% 62%"], ["Tees and polos", "/shop", "/looks/beige-tee.jpg", "50% 30%"]].map(([t, href, src, pos], i) => (
-          <Link key={t} href={href} className={"sp-card " + (i ? "sp-card-b" : "sp-card-a")}>
-            <span className="sp-card-img">
-              <Image src={src} alt="" fill sizes="120px" className="object-cover" style={{ objectPosition: pos }} />
-            </span>
-            <span className="sp-card-t">{t}</span>
-          </Link>
-        ))}
+
+      {/* On the model: three photographs of the polo, fanned bottom left. Wide screens only. */}
+      <div className="sp-copy absolute bottom-8 left-8 z-20 hidden lg:block 2xl:left-12">
+        <p className="text-[0.7rem] font-bold uppercase tracking-[0.2em] text-[rgb(var(--sp-fg)/0.8)]">On the model</p>
+        <ul className="sp-fan mt-3 flex">
+          {WORN.map((ph, i) => (
+            <li key={ph.src} className={`relative ${i ? "-ml-5" : ""}`}>
+              <Link href="/collections/gents" className="relative block aspect-[3/4] w-[5rem] overflow-hidden rounded-lg shadow-[0_14px_24px_-12px_rgb(60_40_20/0.6)] ring-2 ring-[rgb(var(--sp-panel))] xl:w-[5.75rem]">
+                <Image src={ph.src} alt={ph.alt} fill sizes="96px" className="object-cover" style={{ objectPosition: ph.pos }} />
+              </Link>
+            </li>
+          ))}
+        </ul>
       </div>
 
       {/* Headline, centred above the product: a short label, the title, one action and a text link. */}
@@ -433,27 +469,22 @@ export function SpotlightHero({ eyebrow, heading, subheading, cta, secondary, tu
 
       </div>
 
-      {/* Take a closer look: shows the numbered points, the guided views and the detail card. */}
-      <button
-        type="button"
-        aria-pressed={explore}
-        onClick={() => setExplore((e) => !e)}
-        className="sp-copy relative z-30 order-last mx-auto mb-7 inline-flex h-10 items-center gap-2 rounded-full px-5 text-[0.85rem] font-semibold ring-1 ring-[rgb(var(--sp-fg)/0.35)] transition-colors hover:bg-[rgb(var(--sp-fg)/0.1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun lg:absolute lg:right-8 lg:top-10 lg:order-none lg:m-0 xl:right-12"
-      >
-        {explore ? (
-          <>
-            Done <X className="size-4" aria-hidden />
-          </>
-        ) : (
-          <>
-            Take a closer look <Plus className="size-4" aria-hidden />
-          </>
-        )}
-      </button>
-
       {/* The product viewer. */}
-      <div className={`sp-leave-figure relative z-10 my-6 flex justify-center px-5 lg:absolute lg:my-0 lg:px-0 ${model ? "lg:inset-x-0 lg:bottom-[4.5rem] lg:top-[13rem]" : "lg:inset-x-0 lg:bottom-[5.25rem] lg:top-[13rem]"}`}>
-        {model ? (
+      <div className={`sp-leave-figure relative z-10 my-6 flex justify-center px-5 lg:absolute lg:my-0 lg:px-0 ${model || parallel ? "lg:inset-x-0 lg:bottom-[4.5rem] lg:top-[13rem]" : "lg:inset-x-0 lg:bottom-[5.25rem] lg:top-[13rem]"}`}>
+        {parallel ? (
+          <div className="mx-auto flex h-[26rem] w-full max-w-[30rem] gap-3 lg:h-full lg:max-w-[28rem] lg:gap-5 xl:max-w-[38rem] 2xl:max-w-[44rem]">
+            {pair.map((g) => (
+              <div key={g.id} className="sp-product relative h-full min-w-0 flex-1 overflow-hidden">
+                <Viewer key={`${models[g.id]}-${classic}`} src={models[g.id] as string} label={g.label} poster={g.frames[0]} points={pairPoints[g.id]} activeKey={activeEntry?.key ?? null} onPick={setSpotKey} view={viewFor(g.id)} onGrab={() => setView3d(null)} controls={false} resetKey={zoomOutN} />
+                <p aria-hidden className="pointer-events-none absolute inset-x-0 bottom-1 z-10 flex justify-center">
+                  <span className="rounded-full bg-[rgb(var(--sp-panel))] px-4 py-1.5 text-[0.78rem] font-extrabold uppercase tracking-[0.18em] text-[rgb(var(--sp-fg))] shadow-[0_8px_20px_-10px_rgb(60_40_20/0.6)] ring-1 ring-[rgb(var(--sp-fg)/0.15)]">
+                    {g.id === "tee" ? "T-shirt" : "Track pants"}
+                  </span>
+                </p>
+              </div>
+            ))}
+          </div>
+        ) : model ? (
           // Full-bleed on desktop: the 3D stage is the whole hero, so a close-up is never clipped inside a box.
           <div className="sp-product relative aspect-[2/3] w-full max-w-[22rem] overflow-hidden lg:aspect-auto lg:h-full lg:w-full lg:max-w-none">
             <Viewer key={`${model}-${classic}`} src={model === "/models/look" ? LOOK_PARTS : model} label={product.label} poster={product.frames[0]} points={explore ? points3d : []} activeKey={active ? keyOf(active) : null} onPick={setSpotKey} view={view3d} onGrab={() => setView3d(null)} controls={explore} />
@@ -539,7 +570,7 @@ export function SpotlightHero({ eyebrow, heading, subheading, cta, secondary, tu
       </div>
 
       {/* Product switcher: a quiet segmented control under the garment. */}
-      <div role="group" aria-label="Choose a product" className="sp-copy relative z-20 flex justify-center px-5 pb-5 lg:absolute lg:inset-x-0 lg:bottom-7 lg:p-0">
+      <div role="group" aria-label="Choose a product" className={`sp-copy relative z-20 flex justify-center px-5 pb-5 lg:absolute lg:inset-x-0 lg:bottom-7 lg:p-0 ${parallel ? "hidden" : ""}`}>
         <ul className="flex items-center gap-1 rounded-full bg-[rgb(var(--sp-fg)/0.08)] p-1 ring-1 ring-[rgb(var(--sp-fg)/0.14)] backdrop-blur-md">
           {products.map((p, i) => {
             const on = pi === i;
@@ -560,11 +591,11 @@ export function SpotlightHero({ eyebrow, heading, subheading, cta, secondary, tu
       </div>
 
       {/* View tabs, above the switcher while exploring. */}
-      {model && explore && (
+      {(model || parallel) && explore && (
         // The row spans the hero, so it lets clicks and drags through to the 3D stage (and its reset button) beneath; only the tabs themselves take them.
-        <div role="group" aria-label="View" className="sp-copy pointer-events-none relative z-20 flex justify-center px-5 pb-6 lg:absolute lg:inset-x-0 lg:bottom-[5.5rem] lg:p-0">
-          <ul className="pointer-events-auto flex w-full max-w-[24rem] overflow-hidden rounded-full border border-[rgb(var(--sp-fg)/0.3)] bg-[rgb(var(--sp-panel)/0.7)] backdrop-blur-sm sm:w-auto sm:max-w-full">
-            {(VIEWS_3D[product.id] ?? []).map((v) => {
+        <div role="group" aria-label="View" className={`sp-copy pointer-events-none relative z-20 flex justify-center px-5 pb-6 lg:absolute lg:inset-x-0 lg:p-0 ${parallel ? "lg:bottom-7" : "lg:bottom-[5.5rem]"}`}>
+          <ul style={PANEL_INK} className="pointer-events-auto flex w-full max-w-[24rem] overflow-hidden rounded-full border border-[rgb(var(--sp-fg)/0.3)] bg-[rgb(var(--sp-panel)/0.7)] backdrop-blur-sm sm:w-auto sm:max-w-full">
+            {(VIEWS_3D[parallel ? "tee" : product.id] ?? []).filter((v) => !parallel || ["front", "side", "back"].includes(v.id)).map((v) => {
               const on = view3d?.id === v.id;
               return (
                 <li key={v.id} className="flex-1 sm:flex-none">
@@ -574,7 +605,7 @@ export function SpotlightHero({ eyebrow, heading, subheading, cta, secondary, tu
                     onClick={() => {
                       setView3d({ ...v, n: (view3d?.n ?? 0) + 1 });
                       const sp = product.spots.find((s) => s.label === v.point);
-                      if (sp) setSpotKey(keyOf(sp));
+                      if (sp && !parallel) setSpotKey(keyOf(sp));
                     }}
                     className={`min-h-11 w-full rounded-full px-2 py-2 text-center text-[0.7rem] leading-tight sm:whitespace-nowrap sm:text-[0.75rem] font-bold uppercase tracking-[0.14em] transition-colors duration-200 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-sun sm:px-5 sm:py-0 ${on ? "bg-[rgb(var(--sp-fg))] text-[rgb(var(--sp-on-fg))]" : "text-[rgb(var(--sp-fg)/0.8)] hover:bg-[rgb(var(--sp-fg)/0.1)] hover:text-[rgb(var(--sp-fg))]"}`}
                   >
@@ -584,6 +615,20 @@ export function SpotlightHero({ eyebrow, heading, subheading, cta, secondary, tu
               );
             })}
           </ul>
+          {parallel && (
+            <button
+              type="button"
+              aria-label="Zoom out"
+              title="Zoom out"
+              onClick={() => {
+                setView3d(null);
+                setZoomOutN((v) => v + 1);
+              }}
+              className="pointer-events-auto ml-3 grid size-11 place-items-center rounded-full bg-[rgb(var(--sp-fg))] text-[rgb(var(--sp-on-fg))] transition-colors duration-200 hover:bg-[rgb(var(--sp-accent))] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun"
+            >
+              <ZoomOut className="size-5" aria-hidden />
+            </button>
+          )}
         </div>
       )}
       {!model && explore && <div role="group" aria-label="View" className="sp-copy relative z-20 flex justify-center px-5 pb-6 lg:absolute lg:inset-x-0 lg:bottom-[5.5rem] lg:p-0">
@@ -603,23 +648,23 @@ export function SpotlightHero({ eyebrow, heading, subheading, cta, secondary, tu
 
       {/* Detail panel, bottom right: the close-up, its name and what it is. */}
       {explore && (
-      <div aria-live="polite" className="sp-copy relative z-20 px-5 pb-7 sm:px-8 lg:absolute lg:bottom-7 lg:right-8 lg:w-[16rem] lg:p-0 xl:w-[23rem] 2xl:right-12 2xl:w-[26rem]">
-        {active ? (
-          <div key={keyOf(active)} className="sp-detail flex flex-col gap-3 overflow-hidden rounded-2xl bg-[rgb(var(--sp-panel)/0.55)] p-3 ring-1 ring-[rgb(var(--sp-fg)/0.15)] backdrop-blur-sm ">
-            <span aria-hidden className="block h-36 w-full shrink-0 rounded-xl bg-no-repeat lg:h-28 xl:h-32 2xl:h-36" style={active.art ? { backgroundImage: `url(${active.art})`, backgroundSize: "auto 62%", backgroundPosition: "center", backgroundColor: "rgb(var(--sp-art, var(--sp-panel)))" } : { backgroundImage: `url(${detailSrc(product.frames[active.frame])})`, backgroundSize: "400% auto", backgroundPosition: `${active.x * 100}% ${active.y * 100}%` }} />
+      <div aria-live="polite" className="sp-copy relative z-20 px-5 pb-7 sm:px-8 lg:absolute lg:right-8 lg:top-1/2 lg:w-[14rem] lg:-translate-y-1/2 lg:p-0 xl:w-[20rem] 2xl:right-12 2xl:w-[22rem]">
+        {activeEntry ? (
+          <div key={activeEntry.key} style={PANEL_INK} className="sp-detail flex flex-col gap-3 overflow-hidden rounded-2xl bg-[rgb(var(--sp-panel)/0.96)] p-3 shadow-[0_18px_40px_-24px_rgb(90_55_20/0.6)] ring-1 ring-[rgb(var(--sp-fg)/0.18)]">
+            <span aria-hidden className="block h-36 w-full shrink-0 rounded-xl bg-no-repeat lg:h-28 xl:h-32 2xl:h-36" style={activeEntry.s.art ? { backgroundImage: `url(${activeEntry.s.art})`, backgroundSize: "auto 62%", backgroundPosition: "center", backgroundColor: "rgb(var(--sp-art, var(--sp-panel)))" } : { backgroundImage: `url(${detailSrc(activeEntry.g.frames[activeEntry.s.frame])})`, backgroundSize: "400% auto", backgroundPosition: `${activeEntry.s.x * 100}% ${activeEntry.s.y * 100}%` }} />
             <div className="min-w-0">
               <p className="text-[0.75rem] font-semibold uppercase tracking-[0.14em] text-[rgb(var(--sp-accent))]">
-                Detail {activeIdx + 1} of {visibleSpots.length}
+                Detail {activeEntryIdx + 1} of {entries.length}
               </p>
-              <h2 className="mt-1 font-display text-[1.2rem] font-bold leading-tight tracking-tight">{active.label}</h2>
-              <p className="mt-2 text-[0.92rem] leading-relaxed text-[rgb(var(--sp-fg)/0.85)]">{active.detail ?? DETAILS[active.label] ?? "Select another point to compare the cloth."}</p>
+              <h2 className="mt-1 font-display text-[1.2rem] font-bold leading-tight tracking-tight">{activeEntry.s.label}</h2>
+              <p className="mt-2 text-[0.95rem] font-medium leading-relaxed text-[rgb(var(--sp-fg))]">{activeEntry.s.detail ?? DETAILS[activeEntry.s.label] ?? "Select another point to compare the cloth."}</p>
             </div>
           </div>
         ) : (
-          <div className="rounded-2xl bg-[rgb(var(--sp-panel)/0.55)] p-4 ring-1 ring-[rgb(var(--sp-fg)/0.15)] backdrop-blur-sm">
+          <div style={PANEL_INK} className="rounded-2xl bg-[rgb(var(--sp-panel)/0.96)] p-4 shadow-[0_18px_40px_-24px_rgb(90_55_20/0.6)] ring-1 ring-[rgb(var(--sp-fg)/0.18)]">
             <p className="text-[0.75rem] font-semibold uppercase tracking-[0.14em] text-[rgb(var(--sp-accent))]">Product detail</p>
             <h2 className="mt-1 font-display text-[1.2rem] font-bold leading-tight tracking-tight">{product.label}</h2>
-            <p className="mt-2 text-[0.92rem] leading-relaxed text-[rgb(var(--sp-fg)/0.85)]">{model ? (points3d.length ? "Select a numbered point on the garment to see it close up." : "Drag to turn the full look, or choose a view below.") : zoom > 1 ? "Zoom out to see the marked points on the garment." : "Turn the garment to a view with marked points, then select one to see it close up."}</p>
+            <p className="mt-2 text-[0.92rem] leading-relaxed text-[rgb(var(--sp-fg)/0.85)]">{parallel ? "Select a numbered point on either garment to see it close up." : model ? (points3d.length ? "Select a numbered point on the garment to see it close up." : "Drag to turn the full look, or choose a view below.") : zoom > 1 ? "Zoom out to see the marked points on the garment." : "Turn the garment to a view with marked points, then select one to see it close up."}</p>
           </div>
         )}
       </div>
