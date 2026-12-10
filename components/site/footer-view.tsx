@@ -28,6 +28,12 @@ function FooterLink({ href, className, children }: { href: string; className: st
   );
 }
 
+/** QR pictures only open these accounts, so one goes away if its saved address changes. */
+const SOCIAL_QR = [
+  { account: "instagram.com/lesparofashions", src: "/images/instagram-qr.png" },
+  { account: "facebook.com/lesparofashions", src: "/images/facebook-qr.png" },
+];
+
 /** The brand mark beside a social link, picked from its address. Other addresses show words only. */
 function SocialIcon({ link }: { link: string }) {
   const svg = { viewBox: "0 0 24 24", className: "size-5 shrink-0", "aria-hidden": true } as const;
@@ -78,7 +84,7 @@ export function FooterView({ quote, footer, collections, preview = false }: { qu
         </div>
       )}
       <div data-home="footer" className="overflow-hidden bg-footer text-ink">
-        <div className="mx-auto grid max-w-page gap-12 px-4 py-16 sm:px-6 md:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr] lg:px-10">
+        <div className="mx-auto grid max-w-page gap-12 px-4 py-16 sm:px-6 md:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.25fr] lg:px-10">
           <div>
             <Image src="/lesparo-logo-v3.png" alt="LESPARO" width={875} height={460} className="aspect-[875/460] h-24 w-auto" />
             {footer.tagline && <p className="mt-6 max-w-xs font-display text-3xl font-bold tracking-tight text-ink">{footer.tagline}</p>}
@@ -147,15 +153,21 @@ export function FooterView({ quote, footer, collections, preview = false }: { qu
                 )}
               </ul>
             )}
-            <ul className="mt-6 flex flex-wrap gap-5 text-sm">
-              {footer.social.map((s, i) => (
-                <li key={i}>
-                  <FooterLink href={s.link} className={`${STRONG} inline-flex items-center gap-2`}>
-                    <SocialIcon link={s.link} />
-                    {s.label}
-                  </FooterLink>
-                </li>
-              ))}
+            <ul className="mt-6 grid max-w-64 grid-cols-2 items-end gap-4 text-sm">
+              {footer.social.map((s, i) => {
+                const qr = SOCIAL_QR.find((q) => s.link.includes(q.account));
+                return (
+                  <li key={i}>
+                    <FooterLink href={s.link} className="flex flex-col items-center gap-2.5">
+                      {qr && <Image src={qr.src} alt={`QR code for LESPARO on ${s.label}`} width={900} height={900} className="aspect-square w-full rounded-lg" />}
+                      <span className={`${STRONG} inline-flex items-center gap-2`}>
+                        <SocialIcon link={s.link} />
+                        {s.label}
+                      </span>
+                    </FooterLink>
+                  </li>
+                );
+              })}
             </ul>
           </div>
         </div>

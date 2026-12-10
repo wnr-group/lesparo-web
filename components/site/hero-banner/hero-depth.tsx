@@ -35,7 +35,7 @@ export const PAIR: Record<string, { fg: string; hl: string; edge: string; tag?: 
   "lesparo-street-premium": { fg: "#2a1d16", hl: "#8a3b24", edge: "#fbf4ec" },
   "lesparo-casual-premium": { fg: "#231a47", hl: "#0f7c7e", edge: "#fbf8f2" },
   "lesparo-hoodie-premium": { fg: "#231a47", hl: "#7b2d8e", edge: "#f6efe4" },
-  "lesparo-fitness-premium": { fg: "#ffffff", hl: "#c2185b", edge: "#fbf6ee", phoneFg: "#231a47" },
+  "lesparo-fitness-premium": { fg: "#fff8ef", hl: "#2b1208", edge: "#fbf6ee" },
 };
 /** The strip behind a second line, slightly slanted at the ends like the lettering. */
 const strip = (c?: string): React.CSSProperties => (c ? { background: c, padding: "0.02em 0.22em", textShadow: "none", boxDecorationBreak: "clone", WebkitBoxDecorationBreak: "clone", lineHeight: 1.25 } : {});
@@ -47,7 +47,8 @@ const DEPTH: Record<string, { cut?: string; focus?: string; /** Serve the pictur
   "lesparo-hoodie-premium": { focus: "100% 50%", tone: "#3a2418", edge: "#fff4e4", fs: 4.6, cardUnder: true, boxes: [{ part: "both", left: 4, w: 66, align: "center", top: 24 }] },
   // The brand picture carries its own bird and logo, so it has no headline over it: only the card.
   "lesparo-brand-thread-bird-big-logo": { focus: "88% 50%", tone: "#3b2a22", edge: "#fff4e4", fs: 5, boxes: [] },
-  "lesparo-fitness-premium": { cut: "lesparo-fitness-premium", alongBottom: true, tone: "#2b2118", edge: "#fff6ea", fs: 3.9, boxes: [{ part: "both", left: 4, w: 50, align: "left", top: 6 }] },
+  // The words are centred on the open wall, between the window and the man.
+  "lesparo-fitness-premium": { focus: "30% 50%", tone: "#2b1208", edge: "#fff6ea", fs: 3.9, boxes: [{ part: "both", left: 4, w: 54, align: "center", top: 9 }] },
 };
 /**
  * Square phone pictures (public/images/homepage-banners/phone), with clear room above the people for the headline.

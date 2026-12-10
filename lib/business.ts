@@ -15,9 +15,8 @@ export const BUSINESS = {
     country: "India",
   },
   phone: { display: "86087 46046", href: "tel:+918608746046" },
-  customerCare: { display: "93425 46046", href: "tel:+919342546046", hours: "9 AM – 6:30 PM" },
-  // The live Contact page also lists "Contact timing: 9 AM – 7:30 PM"; the two differ (pending confirmation).
-  contactHours: "9 AM – 7:30 PM",
+  customerCare: { display: "93425 46046", href: "tel:+919342546046", hours: "9:30 AM – 6:30 PM" },
+  contactHours: "9:30 AM – 6:30 PM",
   email: "company@abijaexports.com",
   social: [
     { label: "Instagram", href: "https://www.instagram.com/lesparofashions" },
