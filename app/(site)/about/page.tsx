@@ -59,6 +59,27 @@ const HISTORY = [
     caption: "Yarn cones on a mill rack",
     range: { src: "/history/today-tracks.jpg", pos: "50% 50%", label: "Gents tracks", href: "/collections/gents-tracks" },
   },
+  {
+    year: "2020",
+    title: "Building the range",
+    body: "LESPARO keeps building its everyday wear for men, with attention to comfortable fabric, a good fit and neat stitching.",
+    photo: { src: "/history/2020.jpg", pos: "50% 50%" },
+    caption: "A T-shirt and track pants in training",
+  },
+  {
+    year: "2023",
+    title: "Growing with our showrooms",
+    body: "The brand grows alongside the showrooms that stock it, listening to what their customers ask for and keeping quality at the centre.",
+    photo: { src: "/history/2023.jpg", pos: "50% 50%" },
+    caption: "Everyday track pants and T-shirt",
+  },
+  {
+    year: "2026",
+    title: "LESPARO today",
+    body: "LESPARO now brings its men’s wear online: shorts, track pants, 3/4th pants, T-shirts and hoodies. Showrooms across Tamil Nadu, Kerala and Karnataka buy from us, and the road ahead leads to every part of India.",
+    photo: { src: "/history/2026.jpg", pos: "50% 50%" },
+    caption: "Men’s casual wear",
+  },
 ];
 
 /** Vision text as words, so each can pull into focus with scroll. */
@@ -147,7 +168,7 @@ export default function AboutPage() {
                 Company history
               </p>
               <h2 id="history-heading" className="mt-4 font-display text-[clamp(2.2rem,1.2rem+4vw,5rem)] font-extrabold uppercase leading-[0.95] tracking-tight">
-                <SplitWords>One family, four chapters.</SplitWords>
+                <SplitWords>One family, seven chapters.</SplitWords>
               </h2>
             </div>
             <p data-reveal="up" className="max-w-md leading-relaxed text-ink-soft lg:col-span-5 lg:justify-self-end">

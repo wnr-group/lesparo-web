@@ -195,7 +195,7 @@ export function SiteNav({ items, logo, account }: Props) {
                       </button>
                     ) : (
                       <Link href={item.href} aria-current={isActive(pathname, item.href) ? "page" : undefined} className={clsx(itemClass, "nav-link", item.key === "wholesale" && "font-extrabold bg-gradient-to-r from-[#a21cf0] via-[#ff2d95] to-[#ff8a00] bg-clip-text !text-transparent hover:!text-transparent")}>
-                        {item.key === "home" ? <Image src="/lesparo-wordmark.png" alt="LESPARO home" width={700} height={205} className="h-6 w-auto max-w-none 2xl:h-7" /> : item.label}
+                        {item.key === "home" ? <Image src="/lesparo-wordmark.png" alt="LESPARO home" width={700} height={205} className="-translate-y-[13%] h-7 w-auto max-w-none 2xl:h-8" /> : item.label}
                       </Link>
                     )}
                   </li>
