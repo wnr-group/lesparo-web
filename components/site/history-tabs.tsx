@@ -129,14 +129,14 @@ export function HistoryTabs({ items }: { items: HistoryItem[] }) {
                 tabIndex={on ? 0 : -1}
                 onClick={() => setI(n)}
                 onKeyDown={onKey}
-                className="group flex flex-col items-center gap-3 px-1 text-center outline-none first:items-start last:items-end"
+                className="group flex flex-col items-center gap-3 px-0 text-center sm:px-1 outline-none first:items-start last:items-end"
               >
                 <span aria-hidden className={`grid size-[2.1rem] place-items-center rounded-full border-2 bg-white transition-colors duration-500 group-focus-visible:ring-2 group-focus-visible:ring-ink group-focus-visible:ring-offset-2 ${n <= i ? "border-ink" : "border-line"}`}>
                   <span className={`size-2.5 rounded-full transition-transform duration-500 ${on ? "scale-100 bg-ink" : n < i ? "scale-75 bg-ink" : "scale-0 bg-ink"}`} />
                 </span>
-                <span className={`font-display text-lg font-extrabold tabular-nums tracking-tight transition-colors duration-300 sm:text-2xl ${on ? "text-ink" : "text-ink/35 group-hover:text-ink/70"}`}>{h.year}</span>
+                <span className={`font-display text-sm font-extrabold tabular-nums tracking-tight transition-colors duration-300 sm:text-2xl ${on ? "text-ink" : "text-ink/35 group-hover:text-ink/70"}`}>{h.year}</span>
                 {/* A thin bar counts down the time left on the chosen year. */}
-                <span aria-hidden className="block h-[3px] w-full min-w-10 overflow-hidden bg-transparent">
+                <span aria-hidden className="block h-[3px] w-full min-w-8 overflow-hidden sm:min-w-10 bg-transparent">
                   {on && <span key={i} className="hist-progress block h-full origin-left bg-ink" style={{ ["--step" as string]: `${STEP_MS}ms`, animationPlayState: playing && visible ? "running" : "paused" }} />}
                 </span>
               </button>
