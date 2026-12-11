@@ -96,8 +96,8 @@ export async function Header() {
   const logo = (
     <Link href="/" className="flex shrink-0 items-center gap-3 lg:ml-10 2xl:ml-16" aria-label="LESPARO home">
       {/* Bird and name shown as separate pieces. On wide screens the name moves into the menu, where "Home" was. */}
-      <Image src="/lesparo-logo-bird.png" alt="" width={270} height={350} priority className="h-10 w-auto transition-[height] duration-300 ease-[var(--ease-out-soft)] lg:h-12 [html[data-scrolled]_&]:lg:h-10" />
-      <Image src="/lesparo-wordmark.png" alt="LESPARO" width={700} height={205} priority className="-translate-y-[13%] h-6 w-auto lg:hidden transition-[height] duration-300 ease-[var(--ease-out-soft)] lg:h-7 [html[data-scrolled]_&]:lg:h-6" />
+      <Image src="/lesparo-logo-bird.png" alt="" width={270} height={350} priority className="h-11 w-auto transition-[height] duration-300 ease-[var(--ease-out-soft)] lg:h-14 [html[data-scrolled]_&]:lg:h-12" />
+      <Image src="/lesparo-wordmark.png" alt="LESPARO" width={700} height={205} priority className="-translate-y-[13%] h-7 w-auto lg:hidden" />
     </Link>
   );
   return (
