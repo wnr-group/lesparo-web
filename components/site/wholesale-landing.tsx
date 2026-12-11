@@ -1,4 +1,5 @@
-import { BadgePercent, Building2, CheckCircle2, FileText, Headset, Mail, Phone, ShieldCheck, Truck } from "lucide-react";
+import Image from "next/image";
+import { ArrowRight, BadgePercent, Building2, CheckCircle2, FileText, Handshake, Headset, Mail, MapPin, Phone, ShieldCheck, Store, Truck } from "lucide-react";
 import { LoopVideo } from "@/components/site/loop-video";
 import { ButtonLink } from "@/components/ui/button";
 import { BUSINESS } from "@/lib/business";
@@ -10,6 +11,18 @@ const BENEFITS = [
   { icon: Headset, title: "A team you can call", text: "Reach our sales team by phone or email and speak to people who know the range." },
   { icon: ShieldCheck, title: "Quality you can rely on", text: "Quality and replacement policies backed by Abija Exports." },
   { icon: Building2, title: "Supplying since 1979", text: "Showrooms across Tamil Nadu, Kerala and Karnataka buy from us." },
+];
+
+const PARTNERS = [
+  { icon: MapPin, title: "Across a region", image: "/menu/men-movement.jpg", text: "If your supply network reaches many shops, our range can travel with it.", points: ["B2B price list", "Written quotation for your quantities", "Supplied direct from the maker in Erode"] },
+  { icon: Handshake, title: "In your town", image: "/menu/men-tee.jpg", text: "Every town has its favourite names. LESPARO could be one of yours.", points: ["B2B price list", "Shorts, track pants, T-shirts and hoodies", "A sales team you can call"] },
+  { icon: Store, title: "On your shelves", image: "/menu/men-casual.jpg", text: "Give your customers comfortable everyday wear they can come back for.", points: ["B2B price list", "Quality and replacement policy", "A sales team you can call"] },
+];
+
+const PARTNER_FACTS = [
+  ["1979", "Making garments in Erode since"],
+  ["3", "States buying from us today"],
+  ["5", "Product types, from shorts to hoodies"],
 ];
 
 const STEPS = [
@@ -60,6 +73,67 @@ export function WholesaleLanding() {
             </ul>
           </div>
 
+        </div>
+      </section>
+
+      {/* Open call for new partners. */}
+      <section aria-labelledby="b2b-partners" className="mx-auto max-w-page px-4 pt-16 sm:px-6 lg:px-10 lg:pt-24">
+        <div className="mx-auto max-w-3xl text-center">
+          <p className="inline-flex items-center gap-2 rounded-full bg-indigo-soft px-4 py-1.5 text-xs font-bold uppercase tracking-[0.18em] text-indigo">
+            <Handshake className="size-3.5" aria-hidden /> Grow with LESPARO
+          </p>
+          <h2 id="b2b-partners" className="mt-6 text-balance font-display text-[clamp(2rem,1.2rem+3vw,3.6rem)] font-extrabold leading-[1.08] tracking-tight">
+            Your market could be the next home <span className="text-indigo">for LESPARO.</span>
+          </h2>
+          <p className="mx-auto mt-5 max-w-xl leading-relaxed text-ink-soft">
+            Showrooms across Tamil Nadu, Kerala and Karnataka already stock our garments. Wherever you do business in India, there is room for us to grow together.
+          </p>
+        </div>
+
+        <ul className="mt-12 grid gap-6 md:grid-cols-3 lg:mt-14">
+          {PARTNERS.map(({ icon: Icon, title, text, points, image }, i) => (
+            <li key={title} data-reveal="up" style={{ ["--delay" as string]: `${i * 90}ms` }} className="group flex flex-col rounded-[1.75rem] border border-line bg-white p-3 shadow-[0_18px_50px_-36px_rgb(18_22_76/0.45)] transition-[translate,box-shadow] duration-300 hover:-translate-y-1.5 hover:shadow-[0_34px_64px_-34px_rgb(18_22_76/0.5)]">
+              <div className="relative aspect-[2/3] overflow-hidden rounded-[1.25rem] bg-linen">
+                <Image src={image} alt="" fill sizes="(min-width: 768px) 30vw, 100vw" className="object-cover" />
+              </div>
+              <div className="relative flex flex-1 flex-col px-4 pb-4 pt-10">
+                <span className="absolute -top-7 left-4 grid size-14 place-items-center rounded-2xl bg-indigo text-white ring-[6px] ring-white">
+                  <Icon className="size-6" aria-hidden />
+                </span>
+                <h3 className="font-display text-2xl font-extrabold tracking-tight">{title}</h3>
+                <p className="mt-2 text-[0.95rem] leading-relaxed text-ink-soft md:min-h-[3.25rem]">{text}</p>
+                <ul className="mt-5 flex-1 space-y-2.5 border-t border-line pt-5 text-sm">
+                  {points.map((point) => (
+                    <li key={point} className="flex items-start gap-3">
+                      <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-indigo" aria-hidden /> {point}
+                    </li>
+                  ))}
+                </ul>
+                <a href="#enquire" aria-label={`Know more: ${title}`} className="mt-6 inline-flex h-12 items-center justify-center gap-2 rounded-full bg-indigo-soft text-sm font-semibold text-indigo transition-colors duration-300 group-hover:bg-indigo group-hover:text-white">
+                  Know more <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden />
+                </a>
+              </div>
+            </li>
+          ))}
+        </ul>
+
+        <div className="mt-6 flex flex-col gap-8 rounded-[1.75rem] bg-indigo-soft p-7 lg:flex-row lg:items-center lg:justify-between lg:px-10 lg:py-8">
+          <dl className="grid grid-cols-3 divide-x divide-indigo/15 lg:w-[34rem]">
+            {PARTNER_FACTS.map(([value, label]) => (
+              <div key={label} className="flex flex-col-reverse px-4 first:pl-0 sm:px-6">
+                <dt className="mt-1 text-xs leading-snug text-ink-soft">{label}</dt>
+                <dd className="font-display text-3xl font-extrabold tracking-tight text-indigo">{value}</dd>
+              </div>
+            ))}
+          </dl>
+          <div className="flex flex-wrap gap-3">
+            <a href="#enquire" className="inline-flex h-13 items-center gap-2 rounded-full bg-indigo px-7 text-sm font-semibold text-white transition-transform hover:-translate-y-0.5">
+              <FileText className="size-4" aria-hidden /> Start a conversation
+            </a>
+            <a href={BUSINESS.phone.href} className="inline-flex h-13 items-center gap-2 rounded-full bg-white px-7 text-sm font-semibold text-indigo transition-transform hover:-translate-y-0.5">
+              <Phone className="size-4" aria-hidden /> {BUSINESS.phone.display}
+            </a>
+          </div>
         </div>
       </section>
 
