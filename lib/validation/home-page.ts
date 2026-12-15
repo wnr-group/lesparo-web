@@ -176,7 +176,7 @@ export const DEFAULT_HOME: HomeContent = {
       slide("sprint", "", "Move Better.", "Live Brighter.", "Plain, rib and jogger track pants that keep up.", "Shop track pants", "/collections/gents-tracks", "55% 28%", "A runner mid-stride on a track in a mustard LESPARO tee and navy track pants"),
       slide("minimal", "", "Style in", "Every Stitch.", "Everyday and training tees you will live in.", "Shop T-shirts", "/shop", "55% 42%", "A woman seated in front of colourful arches, wearing a mauve LESPARO tee"),
       slide("category-hoodies", "Hoodies Collection", "Layer Up.", "Stay Cool.", "Hoodies for cooler days.", "Shop Hoodies", "/collections/hoodies", "50% 50%", "A man in a slate-blue LESPARO zip hoodie standing on a city overpass"),
-      slide("category-new-styles", "New Styles", "Just In.", "Fresh Looks.", "The newest styles from LESPARO.", "Shop New Styles", "/collections/new-styles", "50% 50%", "A man in a cream LESPARO tee and black trousers posing against pastel colour blocks and arches"),
+      slide("category-new-styles", "New Arrivals", "Just In.", "Fresh Looks.", "The newest styles from LESPARO.", "Shop New Arrivals", "/collections/new-styles", "50% 50%", "A man in a cream LESPARO tee and black trousers posing against pastel colour blocks and arches"),
     ],
   },
   explore: {
@@ -188,7 +188,7 @@ export const DEFAULT_HOME: HomeContent = {
       range("Tracks", "gents-tracks", "tracks"),
       range("3/4th", "gents-3-4th", "three-quarter"),
       range("Hoodies", "hoodies", "hoodies"),
-      range("New Styles", "new-styles", "new-styles"),
+      range("New Arrivals", "new-styles", "new-styles"),
     ],
   },
   shopBy: {

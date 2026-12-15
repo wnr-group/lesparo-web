@@ -44,7 +44,7 @@ export function TopCollections({ items, heading = "Explore the range" }: { items
                   <Image src={c.src} alt="" fill sizes="(min-width:1024px) 16vw, (min-width:640px) 30vw, 46vw" className="object-cover transition-transform duration-700 ease-[var(--ease-out-soft)] group-hover:scale-105" style={{ objectPosition: c.pos }} />
                 </span>
                 <span className="mt-3 flex items-center justify-between gap-2 px-1 pb-1">
-                  <span className="font-display text-base font-bold tracking-tight text-ink sm:text-lg">{c.name}</span>
+                  <span className="text-sm font-semibold uppercase tracking-wide text-ink sm:text-base">{c.name}</span>
                   <ArrowUpRight className="size-4 shrink-0 text-muted transition-all duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-ink" aria-hidden />
                 </span>
               </Link>
@@ -70,7 +70,7 @@ export function ShopByRange({ items, heading = "Shop by category" }: { items: Ph
                 <span className="relative block aspect-[3/4] overflow-hidden rounded-2xl bg-night">
                   <Image src={c.src} alt="" fill sizes="(min-width:1024px) 24vw, 48vw" className="object-cover transition-transform duration-700 ease-[var(--ease-out-soft)] group-hover:scale-105" style={{ objectPosition: c.pos }} />
                   <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
-                  <span className="absolute inset-x-0 bottom-0 p-4 font-sport text-[clamp(1.3rem,0.9rem+1.4vw,2rem)] font-extrabold uppercase italic leading-none tracking-tight text-white sm:p-5">{c.name}</span>
+                  <span className="absolute inset-x-0 bottom-0 p-4 text-[clamp(0.95rem,0.85rem+0.4vw,1.2rem)] font-semibold uppercase leading-tight tracking-wide text-white sm:p-5">{c.name}</span>
                 </span>
                 <span className="mt-3 inline-flex items-center gap-1.5 px-1 pb-1 text-sm font-semibold text-ink">
                   Shop now <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-1" aria-hidden />

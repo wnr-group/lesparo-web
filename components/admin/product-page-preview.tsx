@@ -202,7 +202,7 @@ export function ProductPagePreview({ data, wide = false }: { data: PagePreview; 
             {[
               { icon: ShieldCheck, label: "Quality checked", note: "Made in Erode" },
               { icon: Truck, label: "Ships across India", note: "Details at checkout" },
-              { icon: RotateCcw, label: "Easy support", note: BUSINESS.customerCare.display },
+              { icon: RotateCcw, label: "Easy support", note: BUSINESS.email },
             ].map(({ icon: Icon, label, note }) => (
               <li key={label}>
                 <Icon aria-hidden className="mx-auto size-4 text-indigo" />
@@ -250,7 +250,7 @@ export function ProductPagePreview({ data, wide = false }: { data: PagePreview; 
               </dl>
             </Fold>
             <Fold title="Questions?">
-              Call {BUSINESS.phone.display} or customer care {BUSINESS.customerCare.display}.
+              Email us at {BUSINESS.email}.
             </Fold>
           </div>
           {data.sku.trim() && <p className="text-right text-xs font-medium text-indigo-deep">SKU ID: {data.sku}</p>}

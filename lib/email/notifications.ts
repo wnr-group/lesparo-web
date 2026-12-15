@@ -28,6 +28,7 @@ export async function sendOrderPlaced(orderId: string) {
     paymentMethod: PAYMENT_METHODS[o.payment_method as keyof typeof PAYMENT_METHODS] ?? o.payment_method,
     items: o.items.map((i) => ({ name: i.product_name, size: i.size, quantity: i.quantity, unitPrice: i.unit_price })),
     shipTo: `${o.address_line}, ${o.city}, ${o.state} ${o.postcode}`,
+    gstNumber: o.gst_number,
     siteUrl: siteUrl(),
     statusUrl: accountUrl(o),
   });

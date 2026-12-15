@@ -222,7 +222,7 @@ export function EnquiryForm({
           <Field id={`${uid}-name`} label="Your name" required error={err("customerName")}>
             <input {...aria(`${uid}-name`, "customerName")} autoComplete="name" className="field field-soft" />
           </Field>
-          <Field id={`${uid}-phone`} label="Phone" required error={err("phone")} hint="With country code, e.g. +91 86087 46046">
+          <Field id={`${uid}-phone`} label="Phone" required error={err("phone")} hint="With country code, e.g. +91 98765 43210">
             <input {...aria(`${uid}-phone`, "phone")} type="tel" autoComplete="tel" className="field field-soft" />
           </Field>
           <Field id={`${uid}-email`} label="Email" required error={err("email")}>
@@ -372,10 +372,8 @@ export function EnquiryForm({
       {/* Submit */}
       <div className="flex flex-col gap-4 border-t-2 border-ink/10 bg-mist px-5 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-9">
         <p className="text-sm text-muted">
-          Prefer to call?{" "}
-          <a href={BUSINESS.phone.href} className="font-medium text-ink underline underline-offset-4">
-            {BUSINESS.phone.display}
-          </a>
+          Prefer to write?{" "}
+          <a href={`mailto:${BUSINESS.email}`} className="font-medium text-ink underline underline-offset-4">{BUSINESS.email}</a>
         </p>
         <button
           type="submit"

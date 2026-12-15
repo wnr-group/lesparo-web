@@ -61,6 +61,10 @@ export const productSchema = z
       .union([z.literal(""), z.coerce.number().min(0).max(1e9)])
       .optional()
       .transform((v) => (v === "" || v === undefined ? null : v)),
+    priceLarge: z
+      .union([z.literal(""), z.coerce.number().min(0).max(1e9)])
+      .optional()
+      .transform((v) => (v === "" || v === undefined || v === 0 ? null : v)),
     isPublished: checkbox,
     isFeatured: checkbox,
     seoTitle: optionalText(70),

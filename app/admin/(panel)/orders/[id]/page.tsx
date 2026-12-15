@@ -75,6 +75,12 @@ export default async function OrderPage(props: PageProps<"/admin/orders/[id]">) 
                   {order.address_line}, {order.city}, {order.state} {order.postcode}
                 </dd>
               </div>
+              {order.gst_number && (
+                <div className="sm:col-span-2">
+                  <dt className="text-xs text-muted">GST number</dt>
+                  <dd>{order.gst_number}</dd>
+                </div>
+              )}
               {order.notes && (
                 <div className="sm:col-span-2">
                   <dt className="text-xs text-muted">Notes</dt>

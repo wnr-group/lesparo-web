@@ -4,6 +4,7 @@ import clsx from "clsx";
 import { Check, Minus, Plus, ShoppingBag } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { unitPrice } from "@/lib/catalogue/size-price";
 import { formatPrice } from "@/lib/format";
 import { useId, useState, useSyncExternalStore } from "react";
 
@@ -102,7 +103,7 @@ export function CartLink({ className }: { className?: string }) {
   );
 }
 
-export type BuyableProduct = { id: string; slug: string; name: string; image: string | null; price: number; currency: string; sizes: string[]; /** Sizes with no stock left; shown but not selectable. */ soldOutSizes?: string[] };
+export type BuyableProduct = { id: string; slug: string; name: string; image: string | null; price: number; priceLarge?: number | null; currency: string; sizes: string[]; /** Sizes with no stock left; shown but not selectable. */ soldOutSizes?: string[] };
 
 /** Product page purchase box: size, quantity, Add to cart and Buy now. */
 export function RetailPurchase({ product }: { product: BuyableProduct }) {
@@ -120,7 +121,7 @@ export function RetailPurchase({ product }: { product: BuyableProduct }) {
       return null;
     }
     setError("");
-    return { productId: product.id, slug: product.slug, name: product.name, image: product.image, size, price: product.price, currency: product.currency, quantity };
+    return { productId: product.id, slug: product.slug, name: product.name, image: product.image, size, price: unitPrice(product.price, product.priceLarge, size), currency: product.currency, quantity };
   };
 
   return (
@@ -167,7 +168,7 @@ export function RetailPurchase({ product }: { product: BuyableProduct }) {
           </button>
         </div>
         <p className="text-sm text-muted">
-          Total <span className="font-display text-lg font-bold tabular-nums text-ink">{formatPrice(product.price * quantity, product.currency)}</span>
+          Total <span className="font-display text-lg font-bold tabular-nums text-ink">{formatPrice(unitPrice(product.price, product.priceLarge, size) * quantity, product.currency)}</span>
         </p>
       </div>
 
@@ -227,7 +228,7 @@ export function QuickAddButton({ product, iconOnly = false }: { product: Buyable
       aria-label={iconOnly ? `Add ${product.name} to cart` : undefined}
       title={iconOnly ? "Add to cart" : undefined}
       onClick={() => {
-        cart.add({ productId: product.id, slug: product.slug, name: product.name, image: product.image, size: product.sizes[0] ?? null, price: product.price, currency: product.currency, quantity: 1 });
+        cart.add({ productId: product.id, slug: product.slug, name: product.name, image: product.image, size: product.sizes[0] ?? null, price: unitPrice(product.price, product.priceLarge, product.sizes[0] ?? null), currency: product.currency, quantity: 1 });
         setDone(true);
         window.setTimeout(() => setDone(false), 1800);
       }}

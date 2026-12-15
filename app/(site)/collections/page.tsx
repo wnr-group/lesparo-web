@@ -57,7 +57,7 @@ export default async function CollectionsPage() {
                     <div className="relative aspect-[4/5] overflow-hidden rounded-[1.4rem] bg-mist transition-colors duration-500 group-hover:bg-linen">
                       {c.coverUrl && <Image src={c.coverUrl} alt="" fill sizes="(min-width:768px) 22vw, 45vw" className="cutout object-contain p-[8%] transition-transform duration-700 group-hover:scale-[1.05]" />}
                     </div>
-                    <h3 className="mt-4 font-display text-xl font-bold">{c.name}</h3>
+                    <h3 className="mt-4 text-base font-semibold uppercase tracking-wide">{c.name}</h3>
                   </Link>
                   {c.children.length > 0 && (
                     <ul className="mt-2 flex flex-wrap gap-2">

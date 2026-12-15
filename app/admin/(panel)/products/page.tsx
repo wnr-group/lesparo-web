@@ -1,6 +1,7 @@
 import { Trash2 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { offeredSizes } from "@/lib/catalogue/size-price";
 import { ActionButton } from "@/components/admin/forms";
 import { PageHeader, Pagination, Table } from "@/components/admin/ui";
 import { buttonClass } from "@/components/ui/button";
@@ -60,7 +61,7 @@ export default async function AdminProductsPage(props: PageProps<"/admin/product
     db.product.findMany({
       where,
       select: {
-        id: true, name: true, slug: true, fabric: true, sizes: true, track_inventory: true, low_stock_threshold: true, stock: { select: { size: true, quantity: true } }, is_published: true, is_featured: true, archived_at: true, quote_enabled: true, retail_enabled: true,
+        id: true, name: true, slug: true, fabric: true, sizes: true, price_large: true, track_inventory: true, low_stock_threshold: true, stock: { select: { size: true, quantity: true } }, is_published: true, is_featured: true, archived_at: true, quote_enabled: true, retail_enabled: true,
         category: { select: { name: true } },
         images: { select: { storage_path: true, is_primary: true }, orderBy: { display_order: "asc" } },
       },
@@ -154,7 +155,7 @@ export default async function AdminProductsPage(props: PageProps<"/admin/product
                 <td className="px-4 py-2 text-ink-soft">{p.fabric ?? "—"}</td>
                 <td className="px-4 py-2 text-xs text-ink-soft">{[p.quote_enabled && "Wholesale", p.retail_enabled && "Retail"].filter(Boolean).join(" · ")}</td>
                 <td className="px-4 py-2">
-                  <StockCell id={p.id} track={p.track_inventory} threshold={p.low_stock_threshold} sizes={jsonStrings(p.sizes)} stock={p.stock} />
+                  <StockCell id={p.id} track={p.track_inventory} threshold={p.low_stock_threshold} sizes={offeredSizes(jsonStrings(p.sizes), p.price_large)} stock={p.stock} />
                 </td>
                 <td className="space-x-1 px-4 py-2">
                   {p.archived_at ? <Badge>Archived</Badge> : p.is_published ? <Badge tone="success">Published</Badge> : <Badge tone="warning">Draft</Badge>}

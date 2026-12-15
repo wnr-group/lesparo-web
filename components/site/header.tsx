@@ -47,7 +47,7 @@ async function buildNav(): Promise<NavItem[]> {
       blurb: "The full LESPARO catalogue: shorts, track pants, 3/4th pants, T-shirts and hoodies.",
       columns: [
         ...col("Browse", [{ label: "Shop all", href: "/shop" }, { label: "New arrivals", href: "/shop?sort=newest" }]),
-        ...col("By range", [...link("gents", "Men’s wear"), ...link("hoodies", "Hoodies"), ...link("new-styles", "New styles")]),
+        ...col("Product Category", [...link("gents", "Men’s wear"), ...link("hoodies", "Hoodies"), ...link("new-styles", "New arrivals")]),
       ],
       tiles: [{ label: "Shop all", href: "/shop", image: "/menu/men-casual.jpg", pos: "50% 22%" }],
       shape: "portrait",
@@ -71,7 +71,7 @@ async function buildNav(): Promise<NavItem[]> {
     });
 
   // Collections: only ranges that exist as their own category.
-  const collections = [...link("hoodies", "Hoodies"), ...link("new-styles", "New styles")];
+  const collections = [...link("hoodies", "Hoodies"), ...link("new-styles", "New arrivals")];
   if (collections.length)
     items.push({
       key: "collections",
@@ -94,10 +94,10 @@ async function buildNav(): Promise<NavItem[]> {
 export async function Header() {
   const items = await buildNav();
   const logo = (
-    <Link href="/" className="flex shrink-0 items-center gap-3 lg:ml-10 2xl:ml-16" aria-label="LESPARO home">
-      {/* Bird and name shown as separate pieces. On wide screens the name moves into the menu, where "Home" was. */}
+    <Link href="/" className="flex shrink-0 items-center gap-2 2xl:ml-10" aria-label="LESPARO home">
+      {/* Bird and name sit together, the navy name box centred on the bird (the ® above it is why the image is nudged up). The logo is the way home, so the wide-screen menu has no separate Home entry. */}
       <Image src="/lesparo-logo-bird.png" alt="" width={270} height={350} priority className="h-11 w-auto transition-[height] duration-300 ease-[var(--ease-out-soft)] lg:h-14 [html[data-scrolled]_&]:lg:h-12" />
-      <Image src="/lesparo-wordmark.png" alt="LESPARO" width={700} height={205} priority className="-translate-y-[13%] h-7 w-auto lg:hidden" />
+      <Image src="/lesparo-wordmark.png" alt="LESPARO" width={700} height={205} priority className="h-7 w-auto -translate-y-[13%] 2xl:h-8" />
     </Link>
   );
   return (

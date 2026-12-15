@@ -1,0 +1,70 @@
+"use client";
+
+import clsx from "clsx";
+import { Check } from "lucide-react";
+import Image from "next/image";
+import { createContext, useContext, useState, type ComponentProps } from "react";
+import { photoKey, type ProductColour } from "@/lib/catalogue/product-colours";
+import type { ProductImage } from "@/lib/catalogue/queries";
+import { ProductGallery } from "./product-gallery";
+
+type Choice = { colours: ProductColour[]; selected: number; select: (n: number) => void };
+const ColourContext = createContext<Choice>({ colours: [], selected: 0, select: () => {} });
+
+/** The photos of one colour, in the order the colour lists them. */
+const photosOf = (images: ProductImage[], colour: ProductColour) =>
+  colour.photos.flatMap((key) => images.filter((i) => photoKey(i.url) === key));
+
+/** Holds the chosen colour, so the picker beside the sizes and the gallery stay in step. */
+export function ColourProvider({ colours, children }: { colours: ProductColour[]; children: React.ReactNode }) {
+  const [selected, select] = useState(0);
+  return <ColourContext value={{ colours, selected, select }}>{children}</ColourContext>;
+}
+
+/** The product gallery, showing the chosen colour's photos. A product without colours shows all of them. */
+export function ColourGallery(props: ComponentProps<typeof ProductGallery>) {
+  const { colours, selected } = useContext(ColourContext);
+  const own = colours[selected] ? photosOf(props.images, colours[selected]) : [];
+  // A photo not given to any colour (one just uploaded, say) stays visible whatever is chosen.
+  const taken = new Set(colours.flatMap((c) => c.photos));
+  const rest = props.images.filter((i) => !taken.has(photoKey(i.url)));
+  return <ProductGallery key={selected} {...props} images={own.length ? [...own, ...rest] : props.images} />;
+}
+
+const SWATCH = "relative block cursor-pointer rounded-lg border-2 border-line transition-colors hover:border-indigo-200 peer-checked:border-[#f97316] peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-indigo";
+
+/** One photo swatch per colour. Every colour stays in view; the chosen one is outlined and ticked. */
+export function ColourPicker({ images }: { images: ProductImage[] }) {
+  const { colours, selected, select } = useContext(ColourContext);
+  const swatches = colours.map((c, n) => ({ name: c.name, n, src: photosOf(images, c)[0]?.url }));
+  if (!swatches.length) return null;
+  return (
+    <fieldset className="mt-6 border-t border-line pt-5">
+      <legend className="sr-only">Colour</legend>
+      <p aria-hidden className="text-base font-semibold text-indigo-deep">
+        Colour: <span className="font-medium text-ink">{colours[selected]?.name}</span>
+      </p>
+      <div className="mt-3 flex flex-wrap gap-3">
+        {swatches.map((s) => (
+          <label key={s.name} title={s.name} className="relative">
+            <input type="radio" name="colour" value={s.name} checked={selected === s.n} onChange={() => select(s.n)} className="peer sr-only" />
+            {s.src ? (
+              <>
+                <span className={`h-24 w-[4.5rem] overflow-hidden bg-[#eceef5] ${SWATCH}`}>
+                  <Image src={s.src} alt="" fill sizes="72px" className="object-cover" />
+                </span>
+                <span className="sr-only">{s.name}</span>
+              </>
+            ) : (
+              // A colour with no photo is chosen by its name.
+              <span className={`px-4 py-2.5 text-sm font-medium text-ink ${SWATCH}`}>{s.name}</span>
+            )}
+            <span aria-hidden className={clsx("pointer-events-none absolute -right-1.5 -top-1.5 size-5 place-items-center rounded-full bg-[#f97316] text-white ring-2 ring-white", selected === s.n ? "grid" : "hidden")}>
+              <Check className="size-3" strokeWidth={3.5} />
+            </span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}

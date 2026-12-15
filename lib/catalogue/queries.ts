@@ -1,6 +1,7 @@
 import "server-only";
 import type { Prisma } from "@prisma/client";
 import { cacheLife, cacheTag } from "next/cache";
+import { offeredSizes } from "@/lib/catalogue/size-price";
 import { prisma } from "@/lib/db";
 import { publicMediaUrl } from "@/lib/storage";
 import { HOME_PAGE_KEY, readHome, type HomeContent } from "@/lib/validation/home-page";
@@ -33,6 +34,8 @@ export type ProductCard = {
   quoteEnabled: boolean;
   retailEnabled: boolean;
   price: number | null;
+  /** Price of 3XL, 4XL and 5XL when they cost more. */
+  priceLarge?: number | null;
   currency: string;
   category: { name: string; slug: string } | null;
   images: ProductImage[];
@@ -88,17 +91,18 @@ function toCard(row: CardRow): ProductCard {
     name: row.name,
     slug: row.slug,
     fabric: row.fabric,
-    sizes: jsonStrings(row.sizes),
+    sizes: offeredSizes(jsonStrings(row.sizes), row.price_large),
     packing: row.packing,
     description: row.description,
     quoteEnabled: row.quote_enabled,
     retailEnabled: row.retail_enabled,
     price: row.price,
+    priceLarge: row.price_large,
     currency: row.currency,
     category: row.category,
     images: row.images.map((i) => ({ url: publicMediaUrl(i.storage_path)!, alt: i.alt_text || row.name, width: i.width, height: i.height })),
-    stock: stockInfo(row.track_inventory, row.low_stock_threshold, liveQuantities(jsonStrings(row.sizes), row.stock)),
-    soldOutSizes: row.track_inventory ? jsonStrings(row.sizes).filter((z) => !(row.stock.find((r) => r.size === z)?.quantity ?? 0)) : [],
+    stock: stockInfo(row.track_inventory, row.low_stock_threshold, liveQuantities(offeredSizes(jsonStrings(row.sizes), row.price_large), row.stock)),
+    soldOutSizes: row.track_inventory ? offeredSizes(jsonStrings(row.sizes), row.price_large).filter((z) => !(row.stock.find((r) => r.size === z)?.quantity ?? 0)) : [],
   };
 }
 
@@ -183,7 +187,7 @@ export async function listProducts(query: ProductQuery) {
     include: CARD_INCLUDE,
   });
   // Sizes are a JSON list: filter in memory (the catalogue is small).
-  if (query.size) rows = rows.filter((r) => jsonStrings(r.sizes).includes(query.size!));
+  if (query.size) rows = rows.filter((r) => offeredSizes(jsonStrings(r.sizes), r.price_large).includes(query.size!));
 
   const byId = (a: CardRow, b: CardRow) => a.id.localeCompare(b.id);
   const sort = query.sort ?? "featured";
@@ -210,11 +214,11 @@ export async function getFacets(categoryIds?: string[]) {
   cacheCatalogue();
   const data = await prisma.product.findMany({
     where: { ...VISIBLE, ...(categoryIds?.length && { category_id: { in: categoryIds } }) },
-    select: { fabric: true, sizes: true, price: true },
+    select: { fabric: true, sizes: true, price: true, price_large: true },
   });
-  const SIZE_ORDER = ["XS", "S", "M", "L", "XL", "2XL", "3XL"];
+  const SIZE_ORDER = ["XS", "S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL"];
   const fabrics = [...new Set(data.map((r) => r.fabric).filter((f): f is string => !!f))].sort();
-  const sizes = [...new Set(data.flatMap((r) => jsonStrings(r.sizes)))].sort((a, b) => {
+  const sizes = [...new Set(data.flatMap((r) => offeredSizes(jsonStrings(r.sizes), r.price_large)))].sort((a, b) => {
     const ia = SIZE_ORDER.indexOf(a);
     const ib = SIZE_ORDER.indexOf(b);
     return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b, undefined, { numeric: true });

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
+import { offeredSizes } from "@/lib/catalogue/size-price";
 import { ActionForm, FieldError } from "@/components/admin/forms";
 import { formatDate, PageHeader, Panel, Table } from "@/components/admin/ui";
 import { Alert, Badge } from "@/components/ui/primitives";
@@ -19,13 +20,13 @@ export default async function ProductInventoryPage(props: PageProps<"/admin/inve
   const [p, session] = await Promise.all([
     db.product.findUnique({
       where: { id },
-      select: { id: true, name: true, sku: true, sizes: true, track_inventory: true, low_stock_threshold: true, stock: { select: { size: true, quantity: true } }, stock_movements: { orderBy: { created_at: "desc" }, take: 25 } },
+      select: { id: true, name: true, sku: true, sizes: true, price_large: true, track_inventory: true, low_stock_threshold: true, stock: { select: { size: true, quantity: true } }, stock_movements: { orderBy: { created_at: "desc" }, take: 25 } },
     }),
     getStaffSession(),
   ]);
   if (!p) notFound();
   const readOnly = !session?.isAdmin;
-  const sizes = jsonStrings(p.sizes);
+  const sizes = offeredSizes(jsonStrings(p.sizes), p.price_large);
   const keys = sizes.length ? sizes : [""];
   const qtyOf = (k: string) => p.stock.find((s) => s.size === k)?.quantity ?? 0;
   const info = stockInfo(p.track_inventory, p.low_stock_threshold, liveQuantities(sizes, p.stock));

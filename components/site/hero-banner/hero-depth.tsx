@@ -39,14 +39,17 @@ export const PAIR: Record<string, { fg: string; hl: string; edge: string; tag?: 
 };
 /** The strip behind a second line, slightly slanted at the ends like the lettering. */
 const strip = (c?: string): React.CSSProperties => (c ? { background: c, padding: "0.02em 0.22em", textShadow: "none", boxDecorationBreak: "clone", WebkitBoxDecorationBreak: "clone", lineHeight: 1.25 } : {});
-const DEPTH: Record<string, { cut?: string; focus?: string; /** Serve the picture file as it is, for full sharpness on a very wide picture. */ full?: boolean; /** Phones: the person stands to one side, so the headline is a narrow column beside them and the button moves to the same side. */ phoneColumn?: boolean; /** Wide screens: the card sits under a centred headline instead of in the corner. */ cardUnder?: boolean; tone: string; edge: string; fs: number; boxes: Box[]; tagCenter?: boolean; /** Wide screens: the headline, sentence and button are stacked at the bottom left, above the arrows. */ alongBottom?: boolean; /** A busy photo behind the words: set the headline on a solid light panel. */ plate?: boolean }> = {
+/** Raise this when the brand artwork file is replaced, so no browser keeps showing the old picture. */
+const BRAND_VERSION = "?v=7";
+
+const DEPTH: Record<string, { cut?: string; focus?: string; /** Serve the picture file as it is, for full sharpness on a very wide picture. */ full?: boolean; /** Phones: the person stands to one side, so the headline is a narrow column beside them and the button moves to the same side. */ phoneColumn?: boolean; /** Wide screens: the card sits under a centred headline instead of in the corner. */ cardUnder?: boolean; /** The brand banner. From laptop width it shows the brand artwork, with the card as a slim strip in the clear space above the logo. Narrower screens use the square phone picture and show only the button. */ brand?: boolean; tone: string; edge: string; fs: number; boxes: Box[]; tagCenter?: boolean; /** Wide screens: the headline, sentence and button are stacked at the bottom left, above the arrows. */ alongBottom?: boolean; /** A busy photo behind the words: set the headline on a solid light panel. */ plate?: boolean }> = {
   "lesparo-gym-premium": { cut: "lesparo-gym-premium", tone: "#fff4e4", edge: "#14100c", fs: 4.3, boxes: [{ part: "both", left: 4, w: 46, align: "left" }] },
   "lesparo-basketball-premium": { focus: "35% 75%", phoneColumn: true, tone: "#2a1608", edge: "#fff3df", fs: 4.6, boxes: [{ part: "both", right: 4, w: 50, align: "right" }] },
   "lesparo-street-premium": { focus: "100% 100%", full: true, tone: "#2a1d16", edge: "#fff4ea", fs: 4.2, boxes: [{ part: "both", left: 4, w: 44, align: "left" }] },
   "lesparo-casual-premium": { cut: "lesparo-casual-premium", tone: "#1f3a31", edge: "#ffffff", fs: 3.9, boxes: [{ part: "both", left: 3, w: 38, align: "left" }] },
   "lesparo-hoodie-premium": { focus: "100% 50%", tone: "#3a2418", edge: "#fff4e4", fs: 4.6, cardUnder: true, boxes: [{ part: "both", left: 4, w: 66, align: "center", top: 24 }] },
   // The brand picture carries its own bird and logo, so it has no headline over it: only the card.
-  "lesparo-brand-thread-bird-big-logo": { focus: "88% 50%", tone: "#3b2a22", edge: "#fff4e4", fs: 5, boxes: [] },
+  "lesparo-brand-thread-bird-big-logo": { brand: true, tone: "#3b2a22", edge: "#fff4e4", fs: 5, boxes: [] },
   // The words are centred on the open wall, between the window and the man.
   "lesparo-fitness-premium": { focus: "30% 50%", tone: "#2b1208", edge: "#fff6ea", fs: 3.9, boxes: [{ part: "both", left: 4, w: 54, align: "center", top: 9 }] },
 };
@@ -132,8 +135,13 @@ export function HeroDepth({ slides, hold }: { slides: BannerSlide[]; /** Admin p
           return (
             <div key={s.image} role="group" aria-roledescription="slide" aria-label={`${n + 1} of ${total}`} aria-hidden={!on} data-on={on} className="hd-layer absolute inset-0">
               {/* 1. the photograph (portrait crop on phones) */}
-              <Image src={s.image} unoptimized={d.full} alt={on ? s.alt : ""} fill priority={n === 0} sizes="(min-width:640px) 100vw, 0px" className="hidden object-cover sm:block" style={{ objectPosition: d.focus ?? s.focus }} />
-              <Image src={phoneSrc} alt={on ? s.alt : ""} fill priority={n === 0} sizes="(min-width:640px) 0px, 100vw" className={`sm:hidden ${s.imagePhone || art ? "object-cover" : "object-contain"}`} />
+              {d.brand ? (
+                // The client's artwork, whole. The file has spare soft backdrop above and below, so trimming to the banner shape never reaches the design.
+                <Image src={s.image + BRAND_VERSION} alt={on ? s.alt : ""} fill priority={n === 0} unoptimized sizes="(min-width:1024px) 100vw, 0px" className="hidden object-cover lg:block" />
+              ) : (
+                <Image src={s.image} unoptimized={d.full} alt={on ? s.alt : ""} fill priority={n === 0} sizes="(min-width:640px) 100vw, 0px" className="hidden object-cover sm:block" style={{ objectPosition: d.focus ?? s.focus }} />
+              )}
+              <Image src={d.brand ? phoneSrc + BRAND_VERSION : phoneSrc} alt={on ? s.alt : ""} fill priority={n === 0} sizes={d.brand ? "(min-width:1024px) 0px, 100vw" : "(min-width:640px) 0px, 100vw"} className={`${d.brand ? "lg:hidden" : "sm:hidden"} ${s.imagePhone || art ? "object-cover" : "object-contain"}`} />
 
               {/* Phones: the headline sits on the picture itself, in the clear space above the people. */}
               {d.boxes.length > 0 && (
@@ -188,11 +196,11 @@ export function HeroDepth({ slides, hold }: { slides: BannerSlide[]; /** Admin p
               {d.cut && <Image src={`${dir}/depth/${d.cut}.webp`} alt="" aria-hidden fill sizes="(min-width:640px) 100vw, 0px" className="pointer-events-none z-[3] hidden object-cover sm:block" style={{ objectPosition: d.focus ?? s.focus }} />}
 
               {/* 4. the card */}
-              <div className={`hd-card absolute bottom-3 ${d.boxes.length ? "sm:hidden" : ""} ${d.phoneColumn ? "right-3" : "left-3"} z-10 sm:rounded-2xl sm:bg-[#fffaf2] sm:p-4 sm:shadow-lg ${topRightCard ? "sm:bottom-auto sm:top-8" : rightCard || centerCard ? "sm:bottom-6" : "sm:bottom-[4.75rem]"} sm:w-[min(19rem,34%)] ${d.cardUnder ? "sm:!bottom-[12%] sm:!left-[calc(2rem+34%)] sm:!w-[24rem] sm:!-ml-[12rem] sm:text-center" : ""} ${centerCard ? "sm:left-1/2 sm:right-auto sm:-translate-x-1/2" : rightCard || topRightCard ? "sm:left-auto sm:right-8" : "sm:left-8 sm:right-auto"}`} style={{ color: "#231a47" }}>
-                <p className="hidden text-[1.05rem] font-medium leading-snug sm:block">
+              <div className={d.brand ? "hd-card absolute bottom-3 left-3 z-10 sm:bottom-[4.75rem] sm:left-8 lg:bottom-auto lg:left-auto lg:right-8 lg:top-5 lg:flex lg:items-center lg:gap-5 lg:whitespace-nowrap lg:rounded-2xl lg:bg-[#fffaf2] lg:py-3 lg:pl-6 lg:pr-3 lg:shadow-lg" : `hd-card absolute bottom-3 ${d.boxes.length ? "sm:hidden" : ""} ${d.phoneColumn ? "right-3" : "left-3"} z-10 sm:rounded-2xl sm:bg-[#fffaf2] sm:p-4 sm:shadow-lg ${topRightCard ? "sm:bottom-auto sm:top-8" : rightCard || centerCard ? "sm:bottom-6" : "sm:bottom-[4.75rem]"} sm:w-[min(19rem,34%)] ${d.cardUnder ? "sm:!top-auto sm:!bottom-[12%] sm:!left-[calc(2rem+34%)] sm:!w-[24rem] sm:!-ml-[12rem] sm:text-center" : ""} ${centerCard ? "sm:left-1/2 sm:right-auto sm:-translate-x-1/2" : rightCard || topRightCard ? "sm:left-auto sm:right-8" : "sm:left-8 sm:right-auto"}`} style={{ color: "#231a47" }}>
+                <p className={`hidden text-[1.05rem] font-medium leading-snug ${d.brand ? "lg:block" : "sm:block"}`}>
                   {dot(s.text)}
                 </p>
-                <Link href={s.buttonLink} tabIndex={on ? 0 : -1} className="inline-flex h-11 items-center gap-2.5 whitespace-nowrap rounded-full bg-[#231a47] px-6 text-[0.92rem] font-bold text-white shadow-lg transition-colors hover:bg-[#3d2f78] sm:mt-3 sm:shadow-none">
+                <Link href={s.buttonLink} tabIndex={on ? 0 : -1} className={`inline-flex h-11 items-center gap-2.5 whitespace-nowrap rounded-full bg-[#231a47] px-6 text-[0.92rem] font-bold text-white shadow-lg transition-colors hover:bg-[#3d2f78] ${d.brand ? "lg:mt-0 lg:shadow-none" : "sm:mt-3 sm:shadow-none"}`}>
                   {s.buttonLabel} <ArrowRight className="size-4" aria-hidden />
                 </Link>
               </div>

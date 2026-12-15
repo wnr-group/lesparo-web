@@ -235,7 +235,7 @@ export async function processWebhook(rawBody: string, signature: string, eventId
 }
 
 // ---------------------------------------------------------------------------
-// 4. What the buyer may see about an order (no address, phone or email)
+// 4. What the buyer may see about an order: what was bought and where it goes (no phone or email)
 // ---------------------------------------------------------------------------
 
 export type OrderStatusView = {
@@ -246,6 +246,8 @@ export type OrderStatusView = {
   currency: string;
   subtotal: number;
   items: { name: string; size: string | null; quantity: number; unitPrice: number }[];
+  delivery: { name: string; address: string; city: string; state: string; postcode: string };
+  gstNumber: string | null;
 };
 
 export async function getOrderStatusView(orderNumber: string, token: string): Promise<OrderStatusView | null> {
@@ -259,6 +261,8 @@ export async function getOrderStatusView(orderNumber: string, token: string): Pr
     currency: order.currency,
     subtotal: order.subtotal,
     items: order.items.map((i) => ({ name: i.product_name, size: i.size, quantity: i.quantity, unitPrice: i.unit_price })),
+    delivery: { name: order.customer_name, address: order.address_line, city: order.city, state: order.state, postcode: order.postcode },
+    gstNumber: order.gst_number,
   };
 }
 

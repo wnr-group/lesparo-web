@@ -6,6 +6,7 @@ import { useEffect, useRef } from "react";
 import { ButtonLink } from "@/components/ui/button";
 import { formatPrice } from "@/lib/format";
 import type { OrderStatusView } from "@/lib/services/payments";
+import { PAYMENT_METHODS } from "@/lib/validation/order";
 import { useCart } from "./cart";
 import { RazorpayPay } from "./razorpay-pay";
 
@@ -60,10 +61,32 @@ export function PaymentStatusPanel({ order, token }: { order: OrderStatusView; t
         <span>Total</span>
         <span className="tabular-nums">{total}</span>
       </p>
+      <dl className="mt-6 grid gap-5 border-t border-line pt-5 text-sm sm:grid-cols-2">
+        <div>
+          <dt className="font-semibold">Payment method</dt>
+          <dd className="mt-1 text-ink-soft">{PAYMENT_METHODS[method as keyof typeof PAYMENT_METHODS] ?? method}</dd>
+        </div>
+        <div>
+          <dt className="font-semibold">Delivery address</dt>
+          <dd className="mt-1 break-words text-ink-soft">
+            <span className="block">{order.delivery.name}</span>
+            <span className="block">{order.delivery.address}</span>
+            <span className="block">
+              {order.delivery.city}, {order.delivery.state} {order.delivery.postcode}
+            </span>
+          </dd>
+        </div>
+        {order.gstNumber && (
+          <div>
+            <dt className="font-semibold">GST number</dt>
+            <dd className="mt-1 text-ink-soft">{order.gstNumber}</dd>
+          </div>
+        )}
+      </dl>
     </div>
   );
 
-  const shell = "mt-10 max-w-xl border border-line bg-paper p-8";
+  const shell = "mx-auto mt-10 max-w-xl border border-line bg-paper p-8";
   const links = (
     <div className="mt-6 flex flex-wrap gap-3">
       <ButtonLink href="/shop">Continue shopping</ButtonLink>

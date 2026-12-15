@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { ArrowRight, BadgePercent, Building2, CheckCircle2, FileText, Handshake, Headset, Mail, MapPin, Phone, ShieldCheck, Store, Truck } from "lucide-react";
+import { ArrowRight, BadgePercent, Building2, CheckCircle2, FileText, Handshake, Headset, Mail, MapPin, ShieldCheck, Store, Truck } from "lucide-react";
 import { LoopVideo } from "@/components/site/loop-video";
 import { ButtonLink } from "@/components/ui/button";
 import { BUSINESS } from "@/lib/business";
@@ -22,7 +22,6 @@ const PARTNERS = [
 const PARTNER_FACTS = [
   ["1979", "Making garments in Erode since"],
   ["3", "States buying from us today"],
-  ["5", "Product types, from shorts to hoodies"],
 ];
 
 const STEPS = [
@@ -59,8 +58,8 @@ export function WholesaleLanding() {
               <ButtonLink href="#enquire" variant="accent" size="lg">
                 <FileText className="size-4" aria-hidden /> Request B2B Price List
               </ButtonLink>
-              <a href={BUSINESS.phone.href} className="inline-flex h-13 items-center gap-2 rounded-full border border-white/40 px-7 text-sm font-semibold text-white transition-colors hover:bg-white/10">
-                <Phone className="size-4" aria-hidden /> {BUSINESS.phone.display}
+              <a href={`mailto:${BUSINESS.email}`} className="inline-flex h-13 items-center gap-2 rounded-full border border-white/40 px-7 text-sm font-semibold text-white transition-colors hover:bg-white/10">
+                <Mail className="size-4" aria-hidden /> Email us
               </a>
             </div>
             <p className="mt-4 text-sm text-white/60">Keep your GST number handy. Shopping as a customer is not affected.</p>
@@ -118,11 +117,11 @@ export function WholesaleLanding() {
         </ul>
 
         <div className="mt-6 flex flex-col gap-8 rounded-[1.75rem] bg-indigo-soft p-7 lg:flex-row lg:items-center lg:justify-between lg:px-10 lg:py-8">
-          <dl className="grid grid-cols-3 divide-x divide-indigo/15 lg:w-[34rem]">
+          <dl className="grid grid-cols-2 divide-x divide-indigo/15 lg:flex-1">
             {PARTNER_FACTS.map(([value, label]) => (
-              <div key={label} className="flex flex-col-reverse px-4 first:pl-0 sm:px-6">
-                <dt className="mt-1 text-xs leading-snug text-ink-soft">{label}</dt>
-                <dd className="font-display text-3xl font-extrabold tracking-tight text-indigo">{value}</dd>
+              <div key={label} className="flex flex-col-reverse px-4 first:pl-0 sm:px-6 lg:flex-row-reverse lg:items-center lg:justify-center lg:gap-4">
+                <dt className="mt-1 text-xs leading-snug text-ink-soft lg:mt-0 lg:max-w-32 lg:text-sm">{label}</dt>
+                <dd className="font-display text-3xl font-extrabold tracking-tight text-indigo lg:text-4xl">{value}</dd>
               </div>
             ))}
           </dl>
@@ -130,9 +129,9 @@ export function WholesaleLanding() {
             <a href="#enquire" className="inline-flex h-13 items-center gap-2 rounded-full bg-indigo px-7 text-sm font-semibold text-white transition-transform hover:-translate-y-0.5">
               <FileText className="size-4" aria-hidden /> Start a conversation
             </a>
-            <a href={BUSINESS.phone.href} className="inline-flex h-13 items-center gap-2 rounded-full bg-white px-7 text-sm font-semibold text-indigo transition-transform hover:-translate-y-0.5">
-              <Phone className="size-4" aria-hidden /> {BUSINESS.phone.display}
-            </a>
+            <a href={`mailto:${BUSINESS.email}`} className="inline-flex h-13 items-center gap-2 rounded-full bg-white px-7 text-sm font-semibold text-indigo transition-transform hover:-translate-y-0.5">
+                <Mail className="size-4" aria-hidden /> Email us
+              </a>
           </div>
         </div>
       </section>
@@ -193,16 +192,10 @@ export function WholesaleContact() {
             <h2 id="b2b-cta" className="font-display text-[clamp(1.8rem,1.2rem+2.2vw,3rem)] font-extrabold leading-tight tracking-tight">
               Prefer to talk it through?
             </h2>
-            <p className="mt-4 max-w-xl text-white/75">Call or email our sales team. We can walk you through the range, minimum quantities and delivery.</p>
+            <p className="mt-4 max-w-xl text-white/75">Email our sales team. We can walk you through the range, minimum quantities and delivery.</p>
           </div>
           <div className="space-y-3 rounded-2xl bg-white/10 p-6 text-sm ring-1 ring-white/15">
             <p className="font-display text-lg font-bold">Talk to our sales team</p>
-            <a href={BUSINESS.phone.href} className="flex items-center gap-3 text-white/85 hover:text-white">
-              <Phone className="size-4 text-sun" aria-hidden /> {BUSINESS.phone.display}
-            </a>
-            <a href={BUSINESS.customerCare.href} className="flex items-center gap-3 text-white/85 hover:text-white">
-              <Headset className="size-4 text-sun" aria-hidden /> {BUSINESS.customerCare.display} ({BUSINESS.customerCare.hours})
-            </a>
             <a href={`mailto:${BUSINESS.email}`} className="flex items-center gap-3 text-white/85 hover:text-white">
               <Mail className="size-4 text-sun" aria-hidden /> {BUSINESS.email}
             </a>

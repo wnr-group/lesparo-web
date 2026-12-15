@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { offeredSizes } from "@/lib/catalogue/size-price";
 import { PageHeader, Pagination, Table } from "@/components/admin/ui";
 import { buttonClass } from "@/components/ui/button";
 import { Badge, EmptyState } from "@/components/ui/primitives";
@@ -31,10 +32,10 @@ export default async function InventoryPage(props: PageProps<"/admin/inventory">
   // Low and out of stock depend on the total over sizes, so they are worked out here rather than in SQL (the catalogue is small).
   const all = await db.product.findMany({
     where,
-    select: { id: true, name: true, sku: true, sizes: true, track_inventory: true, low_stock_threshold: true, category: { select: { name: true } }, stock: { select: { size: true, quantity: true } } },
+    select: { id: true, name: true, sku: true, sizes: true, price_large: true, track_inventory: true, low_stock_threshold: true, category: { select: { name: true } }, stock: { select: { size: true, quantity: true } } },
     orderBy: { name: "asc" },
   });
-  const rows = all.map((p) => ({ ...p, info: stockInfo(p.track_inventory, p.low_stock_threshold, liveQuantities(jsonStrings(p.sizes), p.stock)) }));
+  const rows = all.map((p) => ({ ...p, info: stockInfo(p.track_inventory, p.low_stock_threshold, liveQuantities(offeredSizes(jsonStrings(p.sizes), p.price_large), p.stock)) }));
   const lowCount = rows.filter((p) => p.info.level === "low").length;
   const outCount = rows.filter((p) => p.info.level === "out").length;
   const filtered = show === "out" ? rows.filter((p) => p.info.level === "out") : show === "low" ? rows.filter((p) => p.info.level === "low" || p.info.level === "out") : rows;
@@ -78,7 +79,7 @@ export default async function InventoryPage(props: PageProps<"/admin/inventory">
       {list.length ? (
         <Table head={["Product", "Category", "By size", "On hand", "Status", ""]}>
           {list.map((p) => {
-            const sizes = jsonStrings(p.sizes);
+            const sizes = offeredSizes(jsonStrings(p.sizes), p.price_large);
             return (
               <tr key={p.id} className="hover:bg-ivory">
                 <td className="px-4 py-2">

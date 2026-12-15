@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { redirect } from "next/navigation";
 import { refresh, updateTag } from "next/cache";
 import { z } from "zod";
+import { offeredSizes } from "@/lib/catalogue/size-price";
 import { AuthorizationError, requireAdmin } from "@/lib/auth/staff";
 import { CATALOGUE_TAG } from "@/lib/catalogue/queries";
 import { prisma } from "@/lib/db";
@@ -78,7 +79,7 @@ export async function saveProduct(id: string | null, _prev: ActionState, fd: For
     if (!parsed.success) return { error: "Please check the highlighted fields.", fields: fieldErrors(parsed.error) };
     const p = parsed.data;
     // Counts are only saved while stock is tracked; switching tracking off leaves them as they are.
-    const stock = readStockForm(fd, [...new Set(p.sizes)], fd.get("track") === "on");
+    const stock = readStockForm(fd, offeredSizes([...new Set(p.sizes)], p.priceLarge), fd.get("track") === "on");
     if ("error" in stock) return stock;
     const saved = { note: "Updated from the product form", actor: session.email ?? session.userId };
     // New products can come with their photos; they are checked first so a bad file cannot leave a half-saved product behind.
@@ -101,6 +102,8 @@ export async function saveProduct(id: string | null, _prev: ActionState, fd: For
       quote_enabled: p.quoteEnabled,
       retail_enabled: p.retailEnabled,
       price: p.price,
+      // The field is only on the form while retail is on; a hidden one must not clear the saved price.
+      ...(fd.has("priceLarge") && { price_large: p.priceLarge }),
       is_published: p.isPublished,
       is_featured: p.isFeatured,
       seo_title: p.seoTitle,
