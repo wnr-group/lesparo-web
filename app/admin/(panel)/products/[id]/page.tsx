@@ -92,6 +92,7 @@ export default async function EditProductPage(props: PageProps<"/admin/products/
                 quoteEnabled: p.quote_enabled,
                 retailEnabled: p.retail_enabled,
                 price: p.price,
+                priceLarge: p.price_large,
                 isPublished: p.is_published,
                 isFeatured: p.is_featured,
                 seoTitle: p.seo_title,

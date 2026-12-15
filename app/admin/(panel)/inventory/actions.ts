@@ -2,6 +2,7 @@
 
 import { refresh, updateTag } from "next/cache";
 import { z } from "zod";
+import { offeredSizes } from "@/lib/catalogue/size-price";
 import { AuthorizationError, requireAdmin } from "@/lib/auth/staff";
 import { CATALOGUE_TAG, jsonStrings } from "@/lib/catalogue/queries";
 import { prisma } from "@/lib/db";
@@ -14,9 +15,9 @@ export async function saveStock(productId: string, _prev: ActionState, fd: FormD
   try {
     const session = await requireAdmin();
     const id = z.uuid().parse(productId);
-    const product = await prisma.product.findUnique({ where: { id }, select: { sizes: true } });
+    const product = await prisma.product.findUnique({ where: { id }, select: { sizes: true, price_large: true } });
     if (!product) return { error: "Product not found." };
-    const read = readStockForm(fd, jsonStrings(product.sizes));
+    const read = readStockForm(fd, offeredSizes(jsonStrings(product.sizes), product.price_large));
     if ("error" in read) return read;
 
     const note = String(fd.get("note") ?? "").trim().slice(0, 200) || null;

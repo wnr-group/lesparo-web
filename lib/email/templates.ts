@@ -178,6 +178,7 @@ export const templates = {
     paymentMethod: string;
     items: { name: string; size: string | null; quantity: number; unitPrice: number }[];
     shipTo: string;
+    gstNumber?: string | null;
     siteUrl: string;
     statusUrl: string | null;
   }): Rendered =>
@@ -195,7 +196,7 @@ export const templates = {
           lines: d.items.map((i) => ({ name: i.name, detail: `${i.size ? `Size ${i.size}, ` : ""}Qty ${i.quantity}`, amount: money(i.unitPrice * i.quantity, d.currency) })),
           total: ["Total", money(d.subtotal, d.currency)],
         },
-        { kind: "rows", rows: [["Delivering to", d.shipTo]] },
+        { kind: "rows", rows: [["Delivering to", d.shipTo], ...(d.gstNumber ? [["GST number", d.gstNumber] as [string, string]] : [])] },
         ...(d.statusUrl ? [{ kind: "button", label: "View order", url: d.statusUrl } as Block] : []),
       ],
     }),

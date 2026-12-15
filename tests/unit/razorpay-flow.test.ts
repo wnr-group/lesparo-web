@@ -361,12 +361,13 @@ describe("webhooks", () => {
 });
 
 describe("what a buyer can see", () => {
-  it("returns order status without address, phone or email, and only for the right token", async () => {
+  it("returns the order with its delivery address but no phone or email, and only for the right token", async () => {
     const { number, token } = await makeOrder();
     const view = await svc.getOrderStatusView(number, token);
     expect(view).toMatchObject({ orderNumber: number, paymentStatus: "pending", currency: "INR" });
     const text = JSON.stringify(view);
-    for (const secret of ["1 Test Street", "9000000000", "buyer@example.com", token, "Erode"]) expect(text).not.toContain(secret);
+    expect(view?.delivery).toMatchObject({ address: "1 Test Street", city: "Erode", postcode: "638001" });
+    for (const secret of ["9000000000", "buyer@example.com", token]) expect(text).not.toContain(secret);
     expect(await svc.getOrderStatusView(number, "z".repeat(24))).toBeNull();
   });
 });

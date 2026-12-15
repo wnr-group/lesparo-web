@@ -6,18 +6,22 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { BirdBlink } from "@/components/site/bird-blink";
 import { RetailPurchase } from "@/components/site/cart";
+import { LARGE_SIZES } from "@/lib/catalogue/size-price";
 import { AddToEnquiryButton } from "@/components/site/enquiry-list";
+import { ColourGallery, ColourPicker, ColourProvider } from "@/components/site/product-colours";
 import { ProductFeatures } from "@/components/site/product-features";
-import { ProductGallery } from "@/components/site/product-gallery";
 import { ShareButton } from "@/components/site/product-share";
 import { suitableIcons } from "@/components/site/suitable-icons";
 import { RelatedProduct } from "@/components/site/product-related";
 import { Container } from "@/components/ui/primitives";
 import { BUSINESS } from "@/lib/business";
+import { coloursFor } from "@/lib/catalogue/product-colours";
 import { formatPrice } from "@/lib/format";
 import { DELIVERY_POINTS, PLACEHOLDER_CARE, PLACEHOLDER_FEATURES, PLACEHOLDER_SIZE_NOTE, placeholderDescription } from "@/lib/catalogue/placeholder-content";
 import { highlightSpecs, SPEC_LABELS, specValues } from "@/lib/catalogue/product-specs";
 import { getAllPublishedSlugs, getProductBySlug, getRelatedProducts } from "@/lib/catalogue/queries";
+import { SizeChartTable } from "@/components/site/size-chart-table";
+import { getSizeChart } from "@/lib/catalogue/size-charts";
 
 export async function generateStaticParams() {
   return (await getAllPublishedSlugs()).products.map((p) => ({ slug: p.slug }));
@@ -81,7 +85,9 @@ async function ProductView({ params }: { params: Promise<{ slug: string }> }) {
 
   const ownCare = specValues(p.specs, SPEC_LABELS.care);
   const care = ownCare.length ? ownCare : PLACEHOLDER_CARE;
-  const sizeGuide = specValues(p.specs, SPEC_LABELS.sizeGuide)[0] ?? PLACEHOLDER_SIZE_NOTE;
+  const ownSizeGuide = specValues(p.specs, SPEC_LABELS.sizeGuide)[0];
+  const sizeChart = getSizeChart(p.slug, p.category?.slug ?? "", p.sizes);
+  const sizeGuide = ownSizeGuide ?? (sizeChart ? null : PLACEHOLDER_SIZE_NOTE);
 
   // Key highlights: only facts we hold; anything the catalogue does not record is left out.
   const highlights = [
@@ -95,6 +101,7 @@ async function ProductView({ params }: { params: Promise<{ slug: string }> }) {
 
   // Structured data: verified facts, plus the retail price only when the admin has switched retail on.
   const retail = p.retailEnabled && p.price !== null;
+  const largeSizes = p.priceLarge != null ? p.sizes.filter((z) => LARGE_SIZES.includes(z)) : [];
   const stockText = stockLabel(p.stock);
   const jsonLd = {
     "@context": "https://schema.org",
@@ -135,9 +142,10 @@ async function ProductView({ params }: { params: Promise<{ slug: string }> }) {
         </ol>
       </nav>
 
+      <ColourProvider key={p.id} colours={coloursFor(p.slug, p.specs)}>
       <div className="mt-5 grid gap-8 lg:grid-cols-[auto_minmax(0,1fr)] xl:gap-12">
         <div className="min-w-0 lg:sticky lg:top-28 lg:self-start motion-safe:animate-[rise_0.8s_var(--ease-out-soft)_both]">
-          <ProductGallery images={p.images} name={p.name} productId={p.id} />
+          <ColourGallery images={p.images} name={p.name} productId={p.id} />
         </div>
 
         <div className="min-w-0 motion-safe:animate-[rise_0.8s_var(--ease-out-soft)_0.12s_both]">
@@ -152,6 +160,7 @@ async function ProductView({ params }: { params: Promise<{ slug: string }> }) {
               <span className="text-xs text-muted">per piece</span>
             </p>
           )}
+          {retail && largeSizes.length > 0 && <p className="mt-1 text-sm text-ink-soft">{`${largeSizes.join(", ")}: ${formatPrice(p.priceLarge!, p.currency)} per piece`}</p>}
           {stockText && (
             <p className={`mt-3 inline-flex items-center gap-2 rounded-full px-3 py-1 text-[0.78rem] font-bold ${p.stock.level === "out" ? "bg-danger text-white" : "bg-[#fff1cc] text-[#8a5a12] ring-1 ring-[#f0c35a]"}`}>
               {p.stock.level === "low" && <Flame aria-hidden className="size-4 fill-[#f59e0b] text-[#d9480f] motion-safe:animate-[flame_1.4s_ease-in-out_infinite]" />}
@@ -168,6 +177,8 @@ async function ProductView({ params }: { params: Promise<{ slug: string }> }) {
             </a>
           )}
 
+          <ColourPicker images={p.images} />
+
           {p.sizes.length > 0 && !retail && (
             <div className="mt-6 border-t border-line pt-5">
               <p className="text-base font-semibold text-indigo-deep">Size</p>
@@ -183,7 +194,7 @@ async function ProductView({ params }: { params: Promise<{ slug: string }> }) {
 
           {retail && (
             <div className="mt-6 border-t border-line pt-5">
-              <RetailPurchase product={{ id: p.id, slug: p.slug, name: p.name, image: p.images[0]?.url ?? null, price: p.price!, currency: p.currency, sizes: p.sizes, soldOutSizes: p.soldOutSizes }} />
+              <RetailPurchase product={{ id: p.id, slug: p.slug, name: p.name, image: p.images[0]?.url ?? null, price: p.price!, priceLarge: p.priceLarge, currency: p.currency, sizes: p.sizes, soldOutSizes: p.soldOutSizes }} />
             </div>
           )}
 
@@ -244,7 +255,7 @@ async function ProductView({ params }: { params: Promise<{ slug: string }> }) {
             {[
               { icon: ShieldCheck, label: "Quality checked", note: "Made in Erode" },
               { icon: Truck, label: "Ships across India", note: "Details at checkout" },
-              { icon: RotateCcw, label: "Easy support", note: BUSINESS.customerCare.display },
+              { icon: RotateCcw, label: "Easy support", note: BUSINESS.email },
             ].map(({ icon: Icon, label, note }) => (
               <li key={label} className="flex items-center gap-3 sm:justify-center">
                 <span className="grid size-11 shrink-0 place-items-center rounded-full bg-white text-indigo ring-1 ring-indigo-100">
@@ -279,7 +290,8 @@ async function ProductView({ params }: { params: Promise<{ slug: string }> }) {
               </ul>
             </Disclosure>
             <Disclosure title="Size guide" icon={Ruler}>
-              <p className="whitespace-pre-line text-sm leading-relaxed text-ink-soft">{p.sizes.length ? `Sizes: ${p.sizes.join(", ")}. ` : ""}{sizeGuide}</p>
+              {sizeChart && <SizeChartTable chart={sizeChart} unlisted={p.sizes.filter((size) => !sizeChart.sizes.includes(size))} />}
+              {sizeGuide && <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-ink-soft first:mt-0">{p.sizes.length && !sizeChart ? `Sizes: ${p.sizes.join(", ")}. ` : ""}{sizeGuide}</p>}
             </Disclosure>
             <Disclosure title="Delivery, returns & wholesale" icon={Truck}>
               <dl className="space-y-3 text-sm">
@@ -289,21 +301,27 @@ async function ProductView({ params }: { params: Promise<{ slug: string }> }) {
                       {d.title === "Wholesale" && <Store className="size-4 text-indigo" aria-hidden />}
                       {d.title}
                     </dt>
-                    <dd className="mt-0.5 text-ink-soft">{d.body}</dd>
+                    <dd className="mt-0.5 text-ink-soft">
+                      {d.body}
+                      {d.title === "Returns & exchange" && (
+                        <span className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 font-medium">
+                          <Link href="/policies/shipping-returns" className="text-indigo underline underline-offset-4">
+                            Returns and exchange policy
+                          </Link>
+                          <a href={`mailto:${BUSINESS.email}?subject=${encodeURIComponent(`Return or exchange: ${p.name}`)}`} className="text-indigo underline underline-offset-4">
+                            Email us about a return
+                          </a>
+                        </span>
+                      )}
+                    </dd>
                   </div>
                 ))}
               </dl>
             </Disclosure>
             <Disclosure title="Questions?" icon={HelpCircle}>
               <p className="text-sm leading-relaxed text-ink-soft">
-                Call{" "}
-                <a href={BUSINESS.phone.href} className="font-medium text-ink underline underline-offset-4">
-                  {BUSINESS.phone.display}
-                </a>{" "}
-                or customer care{" "}
-                <a href={BUSINESS.customerCare.href} className="font-medium text-ink underline underline-offset-4">
-                  {BUSINESS.customerCare.display}
-                </a>
+                Email us at{" "}
+                <a href={`mailto:${BUSINESS.email}`} className="font-medium text-ink underline underline-offset-4">{BUSINESS.email}</a>
                 .
               </p>
             </Disclosure>
@@ -311,6 +329,7 @@ async function ProductView({ params }: { params: Promise<{ slug: string }> }) {
           {p.sku && <p className="mt-3 text-right text-[0.78rem] font-medium text-indigo-deep">SKU ID: {p.sku}</p>}
         </div>
       </div>
+      </ColourProvider>
 
       {features.length > 0 && <ProductFeatures features={features} image={p.images[0]} category={p.category?.slug ?? ""} label={p.fabric ?? p.name} />}
 

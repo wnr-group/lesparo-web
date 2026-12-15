@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import type { BannerLook } from "./banner-looks";
 import type { BannerSlide } from "./hero-banner";
 
 const MS = 5600;
@@ -39,14 +40,17 @@ export const PAIR: Record<string, { fg: string; hl: string; edge: string; tag?: 
 };
 /** The strip behind a second line, slightly slanted at the ends like the lettering. */
 const strip = (c?: string): React.CSSProperties => (c ? { background: c, padding: "0.02em 0.22em", textShadow: "none", boxDecorationBreak: "clone", WebkitBoxDecorationBreak: "clone", lineHeight: 1.25 } : {});
-const DEPTH: Record<string, { cut?: string; focus?: string; /** Serve the picture file as it is, for full sharpness on a very wide picture. */ full?: boolean; /** Phones: the person stands to one side, so the headline is a narrow column beside them and the button moves to the same side. */ phoneColumn?: boolean; /** Wide screens: the card sits under a centred headline instead of in the corner. */ cardUnder?: boolean; tone: string; edge: string; fs: number; boxes: Box[]; tagCenter?: boolean; /** Wide screens: the headline, sentence and button are stacked at the bottom left, above the arrows. */ alongBottom?: boolean; /** A busy photo behind the words: set the headline on a solid light panel. */ plate?: boolean }> = {
+/** Raise this when the brand artwork file is replaced, so no browser keeps showing the old picture. */
+const BRAND_VERSION = "?v=7";
+
+const DEPTH: Record<string, { cut?: string; focus?: string; /** Serve the picture file as it is, for full sharpness on a very wide picture. */ full?: boolean; /** Phones: the person stands to one side, so the headline is a narrow column beside them and the button moves to the same side. */ phoneColumn?: boolean; /** Wide screens: the card sits under a centred headline instead of in the corner. */ cardUnder?: boolean; /** The brand banner. From laptop width it shows the brand artwork, with the card as a slim strip in the clear space above the logo. Narrower screens use the square phone picture and show only the button. */ brand?: boolean; tone: string; edge: string; fs: number; boxes: Box[]; tagCenter?: boolean; /** Wide screens: the headline, sentence and button are stacked at the bottom left, above the arrows. */ alongBottom?: boolean; /** A busy photo behind the words: set the headline on a solid light panel. */ plate?: boolean }> = {
   "lesparo-gym-premium": { cut: "lesparo-gym-premium", tone: "#fff4e4", edge: "#14100c", fs: 4.3, boxes: [{ part: "both", left: 4, w: 46, align: "left" }] },
   "lesparo-basketball-premium": { focus: "35% 75%", phoneColumn: true, tone: "#2a1608", edge: "#fff3df", fs: 4.6, boxes: [{ part: "both", right: 4, w: 50, align: "right" }] },
   "lesparo-street-premium": { focus: "100% 100%", full: true, tone: "#2a1d16", edge: "#fff4ea", fs: 4.2, boxes: [{ part: "both", left: 4, w: 44, align: "left" }] },
   "lesparo-casual-premium": { cut: "lesparo-casual-premium", tone: "#1f3a31", edge: "#ffffff", fs: 3.9, boxes: [{ part: "both", left: 3, w: 38, align: "left" }] },
   "lesparo-hoodie-premium": { focus: "100% 50%", tone: "#3a2418", edge: "#fff4e4", fs: 4.6, cardUnder: true, boxes: [{ part: "both", left: 4, w: 66, align: "center", top: 24 }] },
   // The brand picture carries its own bird and logo, so it has no headline over it: only the card.
-  "lesparo-brand-thread-bird-big-logo": { focus: "88% 50%", tone: "#3b2a22", edge: "#fff4e4", fs: 5, boxes: [] },
+  "lesparo-brand-thread-bird-big-logo": { brand: true, tone: "#3b2a22", edge: "#fff4e4", fs: 5, boxes: [] },
   // The words are centred on the open wall, between the window and the man.
   "lesparo-fitness-premium": { focus: "30% 50%", tone: "#2b1208", edge: "#fff6ea", fs: 3.9, boxes: [{ part: "both", left: 4, w: 54, align: "center", top: 9 }] },
 };
@@ -92,7 +96,7 @@ export const keyOf = (image: string) => image.split("/").pop()?.replace(/\.webp$
  * front of the letters; it drifts a little as the pointer moves. The words never hide the product, because the product is in
  * front. A small colour card holds the sentence and the button. No blur, shade or zoom.
  */
-export function HeroDepth({ slides, hold }: { slides: BannerSlide[]; /** Admin preview: stay on this banner. */ hold?: number }) {
+export function HeroDepth({ slides, hold, look }: { slides: BannerSlide[]; /** Admin preview: stay on this banner. */ hold?: number; /** Trial fonts and colours (see banner-looks.ts). */ look?: BannerLook }) {
   const total = slides.length;
   const [turn, setI] = useState(0);
   const i = hold !== undefined && hold < total ? hold : turn < total ? turn : 0;
@@ -117,7 +121,7 @@ export function HeroDepth({ slides, hold }: { slides: BannerSlide[]; /** Admin p
 
   return (
     <section aria-roledescription="carousel" aria-label="LESPARO campaigns" className="py-3 sm:py-5">
-      <div ref={root} onPointerMove={drift} tabIndex={0} onKeyDown={(e) => { if (e.key === "ArrowRight") go(i + 1); if (e.key === "ArrowLeft") go(i - 1); }} onTouchStart={(e) => (touch.current = e.touches[0].clientX)} onTouchEnd={(e) => { const dx = e.changedTouches[0].clientX - touch.current; if (Math.abs(dx) > 50) go(i + (dx < 0 ? 1 : -1)); }} className={`hd relative mx-auto [container-type:inline-size] aspect-square w-[calc(100%-1.5rem)] overflow-hidden rounded-[1rem] sm:aspect-auto sm:h-[min(43.5rem,calc(100svh-7rem))] sm:min-h-[28rem] sm:w-[calc(100%-2.5rem)] sm:rounded-[2rem]`} style={{ background: "#e9e1d4" }}>
+      <div ref={root} onPointerMove={drift} tabIndex={0} onKeyDown={(e) => { if (e.key === "ArrowRight") go(i + 1); if (e.key === "ArrowLeft") go(i - 1); }} onTouchStart={(e) => (touch.current = e.touches[0].clientX)} onTouchEnd={(e) => { const dx = e.changedTouches[0].clientX - touch.current; if (Math.abs(dx) > 50) go(i + (dx < 0 ? 1 : -1)); }} className={`hd relative mx-auto [container-type:inline-size] aspect-square w-[calc(100%-1.5rem)] overflow-hidden rounded-[1rem] sm:aspect-auto sm:h-[min(43.5rem,calc(100svh-7rem))] sm:min-h-[28rem] sm:w-[calc(100%-2.5rem)] sm:rounded-[2rem]`} style={{ background: "#e9e1d4", ...(look ? ({ "--hd-ink": look.ink, "--hd-text": look.text } as React.CSSProperties) : {}) }}>
         {slides.map((s, n) => {
           const on = n === i;
           const d = DEPTH[keyOf(s.image)] ?? { tone: s.ink ?? DEFAULT.ink, edge: s.card ?? DEFAULT.card, fs: 5, boxes: [{ part: "both" as const, left: 5, w: 40, align: "left" as const }] };
@@ -125,15 +129,22 @@ export function HeroDepth({ slides, hold }: { slides: BannerSlide[]; /** Admin p
           const centerCard = s.layout === "center";
           const topRightCard = s.layout === "top-right";
           const tag = dot(s.label ?? "");
-          const pr = PAIR[keyOf(s.image)] ?? { fg: "#231a47", hl: "#c94f06", edge: "#fbf4e6" };
-          const ty = TYPE[keyOf(s.image)] ?? CAMPAIGN;
+          const base = PAIR[keyOf(s.image)] ?? { fg: "#231a47", hl: "#c94f06", edge: "#fbf4e6" };
+          const pr = { ...base, ...look?.pair[keyOf(s.image)] };
+          const ty: Type = look?.type ?? TYPE[keyOf(s.image)] ?? CAMPAIGN;
+          const fs = d.fs * (look?.scale ?? 1);
           const art = PHONE_ART[keyOf(s.image)];
           const phoneSrc = s.imagePhone || (art ? `${dir}/phone/${keyOf(s.image)}.webp` : s.image);
           return (
             <div key={s.image} role="group" aria-roledescription="slide" aria-label={`${n + 1} of ${total}`} aria-hidden={!on} data-on={on} className="hd-layer absolute inset-0">
               {/* 1. the photograph (portrait crop on phones) */}
-              <Image src={s.image} unoptimized={d.full} alt={on ? s.alt : ""} fill priority={n === 0} sizes="(min-width:640px) 100vw, 0px" className="hidden object-cover sm:block" style={{ objectPosition: d.focus ?? s.focus }} />
-              <Image src={phoneSrc} alt={on ? s.alt : ""} fill priority={n === 0} sizes="(min-width:640px) 0px, 100vw" className={`sm:hidden ${s.imagePhone || art ? "object-cover" : "object-contain"}`} />
+              {d.brand ? (
+                // The client's artwork, whole. The file has spare soft backdrop above and below, so trimming to the banner shape never reaches the design.
+                <Image src={s.image + BRAND_VERSION} alt={on ? s.alt : ""} fill priority={n === 0} unoptimized sizes="(min-width:1024px) 100vw, 0px" className="hidden object-cover lg:block" />
+              ) : (
+                <Image src={s.image} unoptimized={d.full} alt={on ? s.alt : ""} fill priority={n === 0} sizes="(min-width:640px) 100vw, 0px" className="hidden object-cover sm:block" style={{ objectPosition: d.focus ?? s.focus }} />
+              )}
+              <Image src={d.brand ? phoneSrc + BRAND_VERSION : phoneSrc} alt={on ? s.alt : ""} fill priority={n === 0} sizes={d.brand ? "(min-width:1024px) 0px, 100vw" : "(min-width:640px) 0px, 100vw"} className={`${d.brand ? "lg:hidden" : "sm:hidden"} ${s.imagePhone || art ? "object-cover" : "object-contain"}`} />
 
               {/* Phones: the headline sits on the picture itself, in the clear space above the people. */}
               {d.boxes.length > 0 && (
@@ -144,9 +155,9 @@ export function HeroDepth({ slides, hold }: { slides: BannerSlide[]; /** Admin p
                     </p>
                   )}
                   {/* The same lettering as the desktop headline, sized to the phone picture. */}
-                  <p role="heading" aria-level={2} style={{ color: pr.phoneFg ?? pr.fg, fontSize: `${(d.fs * (d.phoneColumn ? 1.4 : 1.6)).toFixed(1)}cqw`, textWrap: "balance", transform: ty.rot ? `rotate(${ty.rot}deg)` : undefined, fontFamily: ty.fam, fontWeight: ty.w, fontStyle: ty.it ? "italic" : "normal", textTransform: ty.up ? "uppercase" : "none", letterSpacing: ty.ls, lineHeight: ty.lh, textShadow: "none" }}>
+                  <p role="heading" aria-level={2} style={{ color: pr.phoneFg ?? pr.fg, fontSize: `${(fs * (d.phoneColumn ? 1.4 : 1.6)).toFixed(1)}cqw`, textWrap: "balance", transform: ty.rot ? `rotate(${ty.rot}deg)` : undefined, fontFamily: ty.fam, fontWeight: ty.w, fontStyle: ty.it ? "italic" : "normal", textTransform: ty.up ? "uppercase" : "none", letterSpacing: ty.ls, lineHeight: ty.lh, textShadow: "none" }}>
                     <span className="block">{dot(s.title)}</span>
-                    <span className="mt-0.5 block" style={{ color: pr.hl, fontWeight: ty.hlW }}><span style={strip(pr.strip)}>{dot(s.highlight)}</span></span>
+                    <span className="mt-0.5 block" style={{ color: pr.hl, fontWeight: ty.hlW, fontStyle: ty.hlIt ? "italic" : undefined }}><span style={strip(pr.strip)}>{dot(s.highlight)}</span></span>
                   </p>
                 </div>
               )}
@@ -159,7 +170,7 @@ export function HeroDepth({ slides, hold }: { slides: BannerSlide[]; /** Admin p
                   </div>
                 )}
                 {d.boxes.map((bx, bi) => (
-                  <div key={bx.part} className={d.tagCenter ? "absolute top-[12%]" : "absolute top-[10%]"} style={{ left: bx.left !== undefined ? "2rem" : undefined, right: bx.right !== undefined ? "2rem" : undefined, top: bx.top !== undefined ? `${bx.top}%` : undefined, width: `${bx.w}%`, textAlign: bx.align, fontSize: `${d.fs}cqw`, textWrap: "balance", transform: ty.rot ? `rotate(${ty.rot}deg)` : undefined, transformOrigin: bx.align === "right" ? "100% 50%" : "0 50%", fontFamily: ty.fam, fontWeight: ty.w, fontStyle: ty.it ? "italic" : "normal", textTransform: ty.up ? "uppercase" : "none", letterSpacing: ty.ls, lineHeight: ty.lh, textShadow: "none", ...(d.plate ? { width: "max-content", background: pr.edge, borderRadius: "0.35em", padding: "0.35em 0.5em 0.4em", textShadow: "none" } : {}), ...(d.alongBottom ? { top: "auto", bottom: "5.25rem", width: "max-content" } : {}) }}>
+                  <div key={bx.part} className={d.tagCenter ? "absolute top-[12%]" : "absolute top-[10%]"} style={{ left: bx.left !== undefined ? "2rem" : undefined, right: bx.right !== undefined ? "2rem" : undefined, top: bx.top !== undefined ? `${bx.top}%` : undefined, width: `${bx.w}%`, textAlign: bx.align, fontSize: `${fs}cqw`, textWrap: "balance", transform: ty.rot ? `rotate(${ty.rot}deg)` : undefined, transformOrigin: bx.align === "right" ? "100% 50%" : "0 50%", fontFamily: ty.fam, fontWeight: ty.w, fontStyle: ty.it ? "italic" : "normal", textTransform: ty.up ? "uppercase" : "none", letterSpacing: ty.ls, lineHeight: ty.lh, textShadow: "none", ...(d.plate ? { width: "max-content", background: pr.edge, borderRadius: "0.35em", padding: "0.35em 0.5em 0.4em", textShadow: "none" } : {}), ...(d.alongBottom ? { top: "auto", bottom: "5.25rem", width: "max-content" } : {}) }}>
                     {bi === 0 && tag && !d.tagCenter && (
                       <span className="hd-rise mb-3 block font-sans" style={{ ["--d" as string]: "0ms", fontSize: "0px", lineHeight: 1.2 }}>
                         <span className="inline-block rounded-full font-extrabold tracking-[0.2em]" style={{ color: pr.tag ?? pr.fg, fontSize: "max(0.8rem, 1.3cqw)", padding: "0", textShadow: "none" }}>
@@ -171,11 +182,11 @@ export function HeroDepth({ slides, hold }: { slides: BannerSlide[]; /** Admin p
                     {(bx.part === "both" || bx.part === "highlight") && <span className="block" style={{ ["--d" as string]: "420ms", fontFamily: ty.hlFam, fontStyle: ty.hlIt ? "italic" : undefined, fontWeight: ty.hlW, fontSize: ty.hlScale ? `${ty.hlScale}em` : undefined, letterSpacing: ty.hlLs }}><span style={{ color: pr.hl, ...strip(pr.strip) }}><Letters text={dot(s.highlight)} /></span></span>}
                     {/* The sentence and link follow straight on from the headline, as one block. */}
                     {bi === d.boxes.length - 1 && (
-                      <span className="hd-rise mt-4 block w-fit max-w-full rounded-2xl bg-[#fffaf2] px-5 py-4 font-sans not-italic normal-case shadow-lg" style={{ ["--d" as string]: "600ms", letterSpacing: "normal", lineHeight: 1.35, textShadow: "none", color: "#231a47", marginLeft: bx.align === "left" ? 0 : "auto", marginRight: bx.align === "right" ? 0 : "auto" }}>
+                      <span className="hd-rise mt-4 block w-fit max-w-full rounded-2xl bg-[#fffaf2] px-5 py-4 font-sans not-italic normal-case shadow-lg" style={{ ["--d" as string]: "600ms", letterSpacing: "normal", lineHeight: 1.35, textShadow: "none", color: "var(--hd-ink, #231a47)", fontFamily: "var(--hd-text, var(--font-sans))", marginLeft: bx.align === "left" ? 0 : "auto", marginRight: bx.align === "right" ? 0 : "auto" }}>
                         <span className="block font-medium" style={{ fontSize: "max(1rem, 1.15cqw)" }}>
                           {dot(s.text)}
                         </span>
-                        <Link href={s.buttonLink} tabIndex={on ? 0 : -1} className={`mt-3 flex h-11 w-fit items-center gap-2.5 rounded-full bg-[#231a47] px-6 font-bold text-white transition-colors hover:bg-[#3d2f78] ${on ? "pointer-events-auto" : ""}`} style={{ textShadow: "none", fontSize: "max(0.9rem, 0.95cqw)", marginLeft: bx.align === "left" ? 0 : "auto", marginRight: bx.align === "right" ? 0 : "auto" }}>
+                        <Link href={s.buttonLink} tabIndex={on ? 0 : -1} className={`mt-3 flex h-11 w-fit items-center gap-2.5 rounded-full bg-[var(--hd-ink,#231a47)] px-6 font-bold text-white transition-colors hover:brightness-125 ${on ? "pointer-events-auto" : ""}`} style={{ textShadow: "none", fontSize: "max(0.9rem, 0.95cqw)", marginLeft: bx.align === "left" ? 0 : "auto", marginRight: bx.align === "right" ? 0 : "auto" }}>
                           {s.buttonLabel} <ArrowRight className="size-4" strokeWidth={1.5} aria-hidden />
                         </Link>
                       </span>
@@ -188,11 +199,11 @@ export function HeroDepth({ slides, hold }: { slides: BannerSlide[]; /** Admin p
               {d.cut && <Image src={`${dir}/depth/${d.cut}.webp`} alt="" aria-hidden fill sizes="(min-width:640px) 100vw, 0px" className="pointer-events-none z-[3] hidden object-cover sm:block" style={{ objectPosition: d.focus ?? s.focus }} />}
 
               {/* 4. the card */}
-              <div className={`hd-card absolute bottom-3 ${d.boxes.length ? "sm:hidden" : ""} ${d.phoneColumn ? "right-3" : "left-3"} z-10 sm:rounded-2xl sm:bg-[#fffaf2] sm:p-4 sm:shadow-lg ${topRightCard ? "sm:bottom-auto sm:top-8" : rightCard || centerCard ? "sm:bottom-6" : "sm:bottom-[4.75rem]"} sm:w-[min(19rem,34%)] ${d.cardUnder ? "sm:!bottom-[12%] sm:!left-[calc(2rem+34%)] sm:!w-[24rem] sm:!-ml-[12rem] sm:text-center" : ""} ${centerCard ? "sm:left-1/2 sm:right-auto sm:-translate-x-1/2" : rightCard || topRightCard ? "sm:left-auto sm:right-8" : "sm:left-8 sm:right-auto"}`} style={{ color: "#231a47" }}>
-                <p className="hidden text-[1.05rem] font-medium leading-snug sm:block">
+              <div className={d.brand ? "hd-card absolute bottom-3 left-3 z-10 sm:bottom-[4.75rem] sm:left-8 lg:bottom-auto lg:left-auto lg:right-8 lg:top-5 lg:flex lg:items-center lg:gap-5 lg:whitespace-nowrap lg:rounded-2xl lg:bg-[#fffaf2] lg:py-3 lg:pl-6 lg:pr-3 lg:shadow-lg" : `hd-card absolute bottom-3 ${d.boxes.length ? "sm:hidden" : ""} ${d.phoneColumn ? "right-3" : "left-3"} z-10 sm:rounded-2xl sm:bg-[#fffaf2] sm:p-4 sm:shadow-lg ${topRightCard ? "sm:bottom-auto sm:top-8" : rightCard || centerCard ? "sm:bottom-6" : "sm:bottom-[4.75rem]"} sm:w-[min(19rem,34%)] ${d.cardUnder ? "sm:!top-auto sm:!bottom-[12%] sm:!left-[calc(2rem+34%)] sm:!w-[24rem] sm:!-ml-[12rem] sm:text-center" : ""} ${centerCard ? "sm:left-1/2 sm:right-auto sm:-translate-x-1/2" : rightCard || topRightCard ? "sm:left-auto sm:right-8" : "sm:left-8 sm:right-auto"}`} style={{ color: "var(--hd-ink, #231a47)", fontFamily: "var(--hd-text, var(--font-sans))" }}>
+                <p className={`hidden text-[1.05rem] font-medium leading-snug ${d.brand ? "lg:block" : "sm:block"}`}>
                   {dot(s.text)}
                 </p>
-                <Link href={s.buttonLink} tabIndex={on ? 0 : -1} className="inline-flex h-11 items-center gap-2.5 whitespace-nowrap rounded-full bg-[#231a47] px-6 text-[0.92rem] font-bold text-white shadow-lg transition-colors hover:bg-[#3d2f78] sm:mt-3 sm:shadow-none">
+                <Link href={s.buttonLink} tabIndex={on ? 0 : -1} className={`inline-flex h-11 items-center gap-2.5 whitespace-nowrap rounded-full bg-[var(--hd-ink,#231a47)] px-6 text-[0.92rem] font-bold text-white shadow-lg transition-colors hover:brightness-125 ${d.brand ? "lg:mt-0 lg:shadow-none" : "sm:mt-3 sm:shadow-none"}`}>
                   {s.buttonLabel} <ArrowRight className="size-4" aria-hidden />
                 </Link>
               </div>

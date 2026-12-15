@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { MOBILE_HINT, MOBILE_PATTERN } from "@/lib/validation/contact";
 import { changeEmailAction, changePasswordAction, updateProfileAction, type AccountState } from "@/app/(site)/account/actions";
 import { Result, Submit, TextField } from "./bits";
 
@@ -12,7 +13,7 @@ export function ProfileForm({ name, phone }: { name: string; phone: string }) {
     <form action={action} className="space-y-5" noValidate>
       <div className="grid gap-5 sm:grid-cols-2">
         <TextField label="Full name" name="name" autoComplete="name" required defaultValue={name} state={state} />
-        <TextField label="Mobile number" name="phone" type="tel" autoComplete="tel" required defaultValue={phone} state={state} />
+        <TextField label="Mobile number" name="phone" type="tel" maxLength={17} pattern={MOBILE_PATTERN} title={MOBILE_HINT} autoComplete="tel" required defaultValue={phone} state={state} />
       </div>
       <Result state={state} />
       <Submit>Save changes</Submit>

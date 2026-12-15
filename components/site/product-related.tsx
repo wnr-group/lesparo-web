@@ -30,7 +30,7 @@ export function RelatedProduct({ product }: { product: ProductCard }) {
       </div>
       <div className="mt-4 flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <h3 className="font-display text-[0.98rem] font-bold leading-snug tracking-tight">
+          <h3 className="text-[0.95rem] font-semibold leading-snug">
             <span className="hline">{product.name}</span>
           </h3>
           {product.fabric && <p className="mt-0.5 truncate text-[0.8rem] text-muted">{product.fabric}</p>}

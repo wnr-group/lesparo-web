@@ -14,8 +14,8 @@ export type CheckoutState =
   | { status: "idle" }
   | { status: "error"; message: string; fields: Record<string, string> }
   | { status: "success"; orderNumber: string; subtotal: number; currency: string }
-  /** Order saved, awaiting online payment: the browser moves on to the payment page. */
-  | { status: "payment"; orderNumber: string; accessToken: string };
+  /** Order saved: the browser moves on to its confirmation page, which also takes an online payment. */
+  | { status: "placed"; orderNumber: string; accessToken: string; online: boolean };
 
 export async function placeOrderAction(_prev: CheckoutState, fd: FormData): Promise<CheckoutState> {
   let items: unknown = [];
@@ -51,6 +51,6 @@ export async function placeOrderAction(_prev: CheckoutState, fd: FormData): Prom
     // Stock just dropped: refresh the cached shop pages so "Only N left" tags are current.
     updateTag(CATALOGUE_TAG);
   }
-  if (result.paymentMethod === "razorpay" && result.accessToken) return { status: "payment", orderNumber: result.orderNumber, accessToken: result.accessToken };
+  if (result.accessToken) return { status: "placed", orderNumber: result.orderNumber, accessToken: result.accessToken, online: result.paymentMethod === "razorpay" };
   return { status: "success", orderNumber: result.orderNumber, subtotal: result.subtotal, currency: result.currency };
 }

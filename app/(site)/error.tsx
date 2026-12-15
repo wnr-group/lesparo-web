@@ -12,10 +12,8 @@ export default function SiteError({ error, reset }: { error: Error & { digest?: 
       <p className="eyebrow">Something went wrong</p>
       <h1 className="mt-4 font-display text-headline font-bold">We couldn’t load this page.</h1>
       <p className="mt-4 text-ink-soft">
-        Please try again. If it keeps happening, call us on{" "}
-        <a href={BUSINESS.phone.href} className="underline">
-          {BUSINESS.phone.display}
-        </a>
+        Please try again. If it keeps happening, email us at{" "}
+        <a href={`mailto:${BUSINESS.email}`} className="underline">{BUSINESS.email}</a>
         .
       </p>
       {error.digest && <p className="mt-2 text-xs text-muted">Reference: {error.digest}</p>}

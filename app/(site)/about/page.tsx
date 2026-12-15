@@ -1,4 +1,4 @@
-import { ArrowRight, ArrowUpRight, Phone } from "lucide-react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -89,7 +89,7 @@ const VISION = ["To be India’s most customer-centric company of leisure wear",
 const RANGES = [
   { name: "Gents", href: "/collections/gents", note: "Shorts, tracks, 3/4th and T-shirts for men.", src: "/collections/gents.jpg", pos: "50% 28%" },
   { name: "Hoodies", href: "/collections/hoodies", note: "Hoodies for cooler days, with and without a zip.", src: "/menu/hoodies.jpg", pos: "50% 20%" },
-  { name: "New styles", href: "/collections/new-styles", note: "The newest styles from LESPARO.", src: "/looks/pattern-tee.jpg", pos: "50% 18%" },
+  { name: "New arrivals", href: "/collections/new-styles", note: "The newest styles from LESPARO.", src: "/looks/pattern-tee.jpg", pos: "50% 18%" },
 ];
 
 /** The quality policy in four short lines; the full wording is one click away, unchanged. */
@@ -295,19 +295,7 @@ export default function AboutPage() {
               {BUSINESS.address.city} – {BUSINESS.address.postcode}, {BUSINESS.address.region}
             </address>
             <p className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm font-semibold">
-              <a href={BUSINESS.phone.href} className="inline-flex items-center gap-2 hover:underline">
-                <Phone className="size-4" aria-hidden /> {BUSINESS.phone.display}
-              </a>
-              <a href={`mailto:${BUSINESS.email}`} className="hover:underline">
-                {BUSINESS.email}
-              </a>
-            </p>
-            <p className="mt-2 text-sm text-muted">
-              Customer care:{" "}
-              <a href={BUSINESS.customerCare.href} className="font-semibold text-ink hover:underline">
-                {BUSINESS.customerCare.display}
-              </a>{" "}
-              ({BUSINESS.customerCare.hours})
+              <a href={`mailto:${BUSINESS.email}`} className="hover:underline">{BUSINESS.email}</a>
             </p>
           </div>
           <div className="flex flex-wrap gap-3 lg:col-span-5 lg:justify-end">

@@ -3,6 +3,7 @@
 import { Lock, Mail, Phone, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useActionState } from "react";
+import { MOBILE_HINT, MOBILE_PATTERN } from "@/lib/validation/contact";
 import { confirmEmailAction, forgotPasswordAction, loginAction, registerAction, resendVerificationAction, resetPasswordAction, type AccountState } from "@/app/(site)/account/actions";
 import { Result, Submit, TextField } from "./bits";
 
@@ -71,7 +72,7 @@ export function RegisterForm() {
       </div>
       <TextField label="Full name" icon={<UserRound />} name="name" autoComplete="name" required state={state} />
       <TextField label="Email" icon={<Mail />} name="email" type="email" autoComplete="email" required state={state} />
-      <TextField label="Mobile number" icon={<Phone />} name="phone" type="tel" autoComplete="tel" inputMode="tel" required state={state} />
+      <TextField label="Mobile number" icon={<Phone />} name="phone" type="tel" maxLength={17} pattern={MOBILE_PATTERN} title={MOBILE_HINT} autoComplete="tel" inputMode="tel" required state={state} />
       <TextField label="Password" icon={<Lock />} name="password" type="password" autoComplete="new-password" required state={state} hint="At least 8 characters, with a letter and a number." />
       <Result state={state} />
       <Submit className="h-13 w-full text-[0.95rem]">Create account</Submit>

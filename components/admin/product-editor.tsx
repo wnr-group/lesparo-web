@@ -7,7 +7,9 @@ import { BUSINESS } from "@/lib/business";
 import { DELIVERY_POINTS, PLACEHOLDER_CARE, PLACEHOLDER_SIZE_NOTE } from "@/lib/catalogue/placeholder-content";
 import { composeSpecs, splitSpecs, type SpecParts } from "@/lib/catalogue/product-specs";
 import { DEFAULT_LOW_STOCK, liveQuantities, stockInfo, stockLabel } from "@/lib/inventory/status";
+import { offeredSizes } from "@/lib/catalogue/size-price";
 import { slugify } from "@/lib/validation/catalogue";
+import { photoKey, startingColours, type ProductColour } from "@/lib/catalogue/product-colours";
 import Link from "next/link";
 import { buttonClass } from "@/components/ui/button";
 import { CardPreview } from "./card-preview";
@@ -31,6 +33,7 @@ export type EditableProduct = {
   quoteEnabled: boolean;
   retailEnabled: boolean;
   price: number | null;
+  priceLarge?: number | null;
   isPublished: boolean;
   isFeatured: boolean;
   seoTitle: string | null;
@@ -158,6 +161,49 @@ function StockFields({ sizes, saved, productId, onChange }: { sizes: string[]; s
   );
 }
 
+/** The colours shoppers can pick, and which saved photos show each one. A photo belongs to one colour at a time. */
+function ColourFields({ colours, images, onChange }: { colours: ProductColour[]; images: { url: string; alt: string }[]; onChange: (next: ProductColour[]) => void }) {
+  const set = (i: number, next: Partial<ProductColour>) => onChange(colours.map((c, j) => (j === i ? { ...c, ...next } : c)));
+  const toggle = (i: number, key: string) =>
+    onChange(colours.map((c, j) => ({ ...c, photos: j !== i ? c.photos.filter((k) => k !== key) : c.photos.includes(key) ? c.photos.filter((k) => k !== key) : [...c.photos, key] })));
+
+  return (
+    <section className="border-t border-line pt-5">
+      <Heading note="Each colour appears beside the sizes. Click the photos that show it; the first one clicked is its picture.">Colour</Heading>
+      <ul className="space-y-3">
+        {colours.map((c, i) => (
+          <li key={i} className="rounded-lg border border-line p-3">
+            <div className="flex items-center gap-2">
+              <input aria-label={`Colour ${i + 1} name`} value={c.name} onChange={(e) => set(i, { name: e.target.value })} placeholder="Navy Blue" maxLength={40} className="field h-9 min-w-0 flex-1 py-0 text-sm" />
+              <button type="button" onClick={() => onChange(colours.filter((_, j) => j !== i))} className="px-2 text-muted hover:text-danger" aria-label={`Remove colour ${c.name || i + 1}`}>
+                <X className="size-4" aria-hidden />
+              </button>
+            </div>
+            {images.length > 0 && (
+              <div className="mt-2 flex flex-wrap gap-2">
+                {images.map((img, n) => {
+                  const key = photoKey(img.url);
+                  const order = c.photos.indexOf(key);
+                  return (
+                    <button key={img.url} type="button" onClick={() => toggle(i, key)} aria-pressed={order >= 0} aria-label={`Photo ${n + 1} shows ${c.name || "this colour"}`} className={`relative h-16 w-12 overflow-hidden rounded-md border-2 bg-[#eceef5] ${order >= 0 ? "border-indigo" : "border-transparent opacity-45 hover:opacity-100"}`}>
+                      <Image src={img.url} alt="" fill sizes="48px" className="object-cover" />
+                      {order === 0 && <span className="absolute inset-x-0 bottom-0 bg-indigo text-[0.55rem] font-semibold text-white">Picture</span>}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+      <button type="button" onClick={() => onChange([...colours, { name: "", photos: [] }])} className="mt-3 inline-flex items-center gap-1 text-sm text-indigo hover:underline">
+        <Plus className="size-4" aria-hidden /> Add colour
+      </button>
+      {!images.length && <p className="mt-2 text-xs text-muted">Once the product has saved photos, you can choose which ones show each colour.</p>}
+    </section>
+  );
+}
+
 /** New products: choose photos and see them laid out like the product page gallery, with the first as the main photo. */
 function PhotoPicker({ urls, onPick }: { urls: string[]; onPick: (files: File[]) => void }) {
   return (
@@ -211,6 +257,7 @@ export function ProductEditor({
   const [sizes, setSizes] = useState(p.sizes.join(", "));
   const [quote, setQuote] = useState(p.quoteEnabled);
   const [price, setPrice] = useState(p.price?.toString() ?? "");
+  const [priceLarge, setPriceLarge] = useState(p.priceLarge?.toString() ?? "");
   const [fabric, setFabric] = useState(p.fabric ?? "");
   const [packing, setPacking] = useState(p.packing ?? "");
   const [description, setDescription] = useState(p.description ?? "");
@@ -230,7 +277,7 @@ export function ProductEditor({
     [features[i], features[i + by]] = [features[i + by], features[i]];
     change({ features });
   };
-  const sizeList = sizes.split(",").map((s) => s.trim().toUpperCase()).filter(Boolean);
+  const sizeList = offeredSizes(sizes.split(",").map((s) => s.trim().toUpperCase()).filter(Boolean), Number(priceLarge) || null);
   const uses = [...new Set(parts.suitable.split(",").map((s) => s.trim()).filter(Boolean))];
   const categoryName = categories.find((c) => c.id === categoryId)?.label.split(" › ").pop();
 
@@ -357,6 +404,12 @@ export function ProductEditor({
                     <span className="text-xs text-muted">per piece</span>
                   </div>
                   <FieldError name="price" />
+                  <div className="mt-4">
+                    <L htmlFor="priceLarge">Price for 3XL, 4XL and 5XL (₹)</L>
+                    <input id="priceLarge" name="priceLarge" inputMode="decimal" value={priceLarge} onChange={(e) => setPriceLarge(e.target.value)} placeholder="Same as above" className="field h-10 w-40 py-0" />
+                    <FieldError name="priceLarge" />
+                    <p className="mt-1 text-xs text-muted">Filling this in also sells 3XL, 4XL and 5XL; there is no need to type them under Size.</p>
+                  </div>
                 </div>
               )}
             </section>
@@ -368,6 +421,8 @@ export function ProductEditor({
               <input id="sizes" name="sizes" value={sizes} onChange={(e) => setSizes(e.target.value)} placeholder="M, L, XL, 2XL" className="field h-10 py-0" />
               <p className="mt-1 text-xs text-muted">Separate sizes with commas.</p>
             </section>
+
+            <ColourFields colours={parts.colours ?? startingColours(p.slug)} images={images} onChange={(colours) => change({ colours })} />
 
             <StockFields key={JSON.stringify([p.trackInventory, p.lowStockThreshold, p.stock])} sizes={sizeList} saved={p} productId={productId} onChange={setStockDraft} />
 
@@ -448,7 +503,7 @@ export function ProductEditor({
               </Fold>
               <Fold title="Questions?">
                 <p className="text-sm text-ink-soft">
-                  The same on every product: call {BUSINESS.phone.display} or customer care {BUSINESS.customerCare.display}.
+                  The same on every product: email us at {BUSINESS.email}.
                 </p>
               </Fold>
             </div>

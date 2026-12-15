@@ -7,6 +7,7 @@ import { useActionState, useEffect, useRef, useSyncExternalStore } from "react";
 import type { CheckoutState } from "@/app/(site)/checkout/actions";
 import { ButtonLink } from "@/components/ui/button";
 import { formatPrice } from "@/lib/format";
+import { MOBILE_HINT, MOBILE_PATTERN, PIN_HINT, PIN_PATTERN } from "@/lib/validation/contact";
 import { useCart } from "./cart";
 
 function Field({ id, label, error, children }: { id: string; label: string; error?: string; children: React.ReactNode }) {
@@ -58,19 +59,19 @@ export function CheckoutForm({ action, onlinePayments = false, prefill = {} }: {
       cleared.current = true;
       cart.clear();
     }
-    // Online payment: the order is saved; the status page takes the payment and shows its real state.
-    if (state.status === "payment" && !pushed.current) {
+    // The order is saved; its confirmation page shows the details and, for online orders, takes the payment.
+    if (state.status === "placed" && !pushed.current) {
       pushed.current = true;
       router.push(`/checkout/status?o=${encodeURIComponent(state.orderNumber)}&t=${encodeURIComponent(state.accessToken)}`);
     }
     if (state.status !== "idle") statusRef.current?.focus();
   });
 
-  if (state.status === "payment")
+  if (state.status === "placed")
     return (
       <div ref={statusRef} tabIndex={-1} role="status" className="mt-10 flex max-w-xl items-center gap-3 border border-line bg-paper p-8 outline-none">
         <Loader2 className="size-5 animate-spin" aria-hidden />
-        <p className="font-semibold">Order saved. Taking you to secure payment…</p>
+        <p className="font-semibold">Order saved. {state.online ? "Taking you to secure payment…" : "Opening your confirmation…"}</p>
       </div>
     );
 
@@ -125,8 +126,8 @@ export function CheckoutForm({ action, onlinePayments = false, prefill = {} }: {
           <Field id="customerName" label="Full name" error={f.customerName}>
             <input id="customerName" name="customerName" defaultValue={prefill.customerName} autoComplete="name" required className={input} />
           </Field>
-          <Field id="phone" label="Phone" error={f.phone}>
-            <input id="phone" name="phone" type="tel" defaultValue={prefill.phone} autoComplete="tel" required className={input} />
+          <Field id="phone" label="Mobile number" error={f.phone}>
+            <input id="phone" name="phone" type="tel" inputMode="tel" maxLength={17} pattern={MOBILE_PATTERN} title={MOBILE_HINT} placeholder="98765 43210" defaultValue={prefill.phone} autoComplete="tel" required className={input} />
           </Field>
           <div className="sm:col-span-2">
             <Field id="email" label="Email" error={f.email}>
@@ -148,8 +149,20 @@ export function CheckoutForm({ action, onlinePayments = false, prefill = {} }: {
             <input id="state" name="state" defaultValue={prefill.state} autoComplete="address-level1" required className={input} />
           </Field>
           <Field id="postcode" label="PIN code" error={f.postcode}>
-            <input id="postcode" name="postcode" defaultValue={prefill.postcode} inputMode="numeric" autoComplete="postal-code" required className={input} />
+            <input id="postcode" name="postcode" defaultValue={prefill.postcode} inputMode="numeric" maxLength={7} pattern={PIN_PATTERN} title={PIN_HINT} placeholder="638001" autoComplete="postal-code" required className={input} />
           </Field>
+        </fieldset>
+        <fieldset>
+          <legend className="mb-4 font-display text-xl font-bold">Billing</legend>
+          <label htmlFor="gstNumber" className="mb-1.5 block text-sm font-medium">
+            GST number <span className="font-normal text-muted">(optional)</span>
+          </label>
+          <input id="gstNumber" name="gstNumber" maxLength={15} pattern="[0-9]{2}[A-Za-z]{5}[0-9]{4}[A-Za-z][1-9A-Za-z][Zz][0-9A-Za-z]" title="15-character GST number, for example 33ABCDE1234F1Z5" placeholder="33ABCDE1234F1Z5" autoComplete="off" aria-invalid={f.gstNumber ? true : undefined} aria-describedby={f.gstNumber ? "gstNumber-error" : undefined} className={`${input} w-full uppercase`} />
+          {f.gstNumber && (
+            <p id="gstNumber-error" className="mt-1.5 text-xs text-danger">
+              {f.gstNumber}
+            </p>
+          )}
         </fieldset>
         <fieldset>
           <legend className="mb-4 font-display text-xl font-bold">Payment</legend>

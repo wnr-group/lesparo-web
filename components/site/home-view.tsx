@@ -12,6 +12,7 @@ import { NewLaunches, ShopByRange, TopCollections } from "@/components/site/home
 import { BuyerFaq, DetailPanels, StudioLooks } from "@/components/site/more-sections";
 import { ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/primitives";
+import { faqItems } from "@/lib/faq";
 import { BUSINESS } from "@/lib/business";
 import type { ProductCard } from "@/lib/catalogue/queries";
 import type { HomeContent } from "@/lib/validation/home-page";
@@ -65,7 +66,7 @@ export function HomeView({ content, launches, published, slide }: { content: Hom
 
       <div data-home="companyFilm">{content.companyFilm.show && <CompanyFilm data={content.companyFilm} />}</div>
 
-      <div data-home="film2">{content.film2.show && <BrandFilm src="/lesparo-video-1.mp4" title="The LESPARO lookbook" />}</div>
+      <div data-home="film2">{content.film2.show && <BrandFilm whole skipFrom={16.2} skipTo={17.5} src="/lesparo-video-1.mp4" title="The LESPARO lookbook" />}</div>
 
       <div data-home="details">{details.show && <DetailPanels data={details} />}</div>
 
@@ -121,7 +122,7 @@ export function HomeView({ content, launches, published, slide }: { content: Hom
 
       <div data-home="looks">{looks.show && <StudioLooks data={looks} />}</div>
 
-      <div data-home="faq">{faq.show && <BuyerFaq data={faq} />}</div>
+      <div data-home="faq">{faq.show && <BuyerFaq data={{ ...faq, items: faqItems(faq.items) }} />}</div>
 
       <div data-home="wholesale">
         {wholesale.show && (
@@ -142,8 +143,8 @@ export function HomeView({ content, launches, published, slide }: { content: Hom
                           {wholesale.buttonLabel} <ArrowRight className="size-4" aria-hidden />
                         </ButtonLink>
                       )}
-                      <a href={BUSINESS.phone.href} className="inline-flex h-13 items-center px-3 text-sm font-medium text-white/80 hover:text-white">
-                        or call {BUSINESS.phone.display}
+                      <a href={`mailto:${BUSINESS.email}`} className="inline-flex h-13 items-center px-3 text-sm font-medium text-white/80 hover:text-white">
+                        or email {BUSINESS.email}
                       </a>
                     </div>
                   </div>

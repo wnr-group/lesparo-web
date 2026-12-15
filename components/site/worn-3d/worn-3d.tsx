@@ -10,7 +10,7 @@ import "./worn-3d.css";
 const Viewer = dynamic(() => import("@/components/site/spotlight-hero/garment-3d-premium"), { ssr: false });
 
 const PIECES = [
-  { id: "tee", name: "Textured polo", photo: "/collections/range.jpg", pos: "50% 22%", poster: "/spotlight/polo-front.jpg", href: "/shop", line: "A raised knit with an open cream collar, banded sleeves and hem." },
+  { id: "tee", name: "Textured polo", photo: "/spotlight/polo-worn-logo.webp", pos: "50% 4%", poster: "/spotlight/polo-front.jpg", href: "/shop", line: "A raised knit with an open cream collar, banded sleeves and hem.", mark: { u: 0.67, v: 0.72, size: 0.055 } },
   { id: "pants", name: "Cargo track pant", photo: "/spotlight/model.jpg", pos: "50% 62%", poster: "/spotlight/front.webp", href: "/collections/gents-tracks", line: "A tapered leg with a drawstring waist and side cargo pockets." },
 ];
 
@@ -45,7 +45,7 @@ const AZ: Record<Side, number> = { front: 0, right: Math.PI / 2, back: Math.PI, 
 /** The points pinned on each 3D garment. */
 const POINTS = {
   tee: [
-    point("brand", "LESPARO brand", "front", 0.7, 0.68, "The LESPARO bird mark on the chest.", ["Bird mark, the brand sign","Placed on the chest","Stands out on the cocoa body"]),
+    point("brand", "LESPARO brand", "front", 0.67, 0.72, "The small LESPARO bird on the chest.", ["Bird mark, the brand sign","Placed on the chest","Stands out on the cocoa body"]),
     point("collar", "Polo collar", "front", 0.64, 0.9, "An open polo collar in cream.", ["Open neckline, no buttons","Cream against the cocoa body","Sits flat"]),
     point("knit", "Textured knit", "front", 0.4, 0.55, "A raised knit that gives the cloth depth.", ["Raised, woven-look texture","Rich cocoa colour","Visible up close"]),
     point("cuff", "Contrast cuff", "right", 0.5, 0.62, "A cream cuff on each short sleeve.", ["Short sleeve","Cream band at the edge","Matches the collar and hem"]),
@@ -97,7 +97,7 @@ export function Worn3D() {
         </div>
         <div className="w3-body">
         <div className="w3-model">
-          <Viewer key={piece.id} src={`/models/${piece.id}.glb`} label={piece.name} poster={piece.poster} controls={false} points={points} activeKey={picked} onPick={pick} view={view} onGrab={() => setView(null)} resetKey={resetKey} />
+          <Viewer key={piece.id} src={`/models/${piece.id}.glb`} label={piece.name} poster={piece.poster} controls={false} points={points} activeKey={picked} onPick={pick} view={view} mark={"mark" in piece ? piece.mark : undefined} onGrab={() => setView(null)} resetKey={resetKey} />
           <button type="button" className="w3-zoom" aria-label="Zoom out" title="Zoom out" onClick={zoomOut}>
             <ZoomOut size={18} aria-hidden />
           </button>

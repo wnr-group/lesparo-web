@@ -1,10 +1,11 @@
 import { z } from "zod";
+import { mobileField, pinField } from "./contact";
 
 const text = (max: number, min = 1, msg = "This field is required.") => z.string().trim().min(min, msg).max(max);
 
 // Trim and lowercase first, then validate, so pasted addresses with stray spaces or capitals are accepted.
 export const emailField = z.string().trim().toLowerCase().max(200, "Enter a valid email address.").pipe(z.email("Enter a valid email address."));
-export const phoneField = text(32, 7, "Enter a phone number.").regex(/^[0-9+()\-\s]{7,}$/, "Use digits only, with an optional country code.");
+export const phoneField = mobileField;
 
 /** bcrypt only reads the first 72 bytes, so longer passwords are refused rather than silently truncated. */
 export const passwordField = z
@@ -38,7 +39,7 @@ export const addressSchema = z.object({
   line: text(300, 5, "Enter the address."),
   city: text(80, 2, "Enter the city."),
   state: text(80, 2, "Enter the state."),
-  postcode: text(12, 4, "Enter the PIN code.").regex(/^[0-9A-Za-z\- ]{4,12}$/, "Enter a valid PIN code."),
+  postcode: pinField,
   isDefault: z.preprocess((v) => v === "on" || v === "true" || v === true, z.boolean()),
 });
 export const MAX_ADDRESSES = 10;

@@ -1,10 +1,11 @@
 "use client";
 
-import { ContactShadows, Environment, Lightformer, useGLTF, useProgress } from "@react-three/drei";
+import { ContactShadows, Environment, Lightformer, useGLTF, useProgress, useTexture } from "@react-three/drei";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { RotateCcw } from "lucide-react";
 import { Component, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Box3, BufferAttribute, Group, MathUtils, Vector3, type BufferGeometry, type Mesh, type MeshStandardMaterial, type Object3D, type PerspectiveCamera } from "three";
+import { DecalGeometry } from "three/examples/jsm/geometries/DecalGeometry.js";
+import { Box3, BufferAttribute, Euler, Group, MathUtils, SRGBColorSpace, Vector3, type BufferGeometry, type Mesh, type MeshStandardMaterial, type Object3D, type PerspectiveCamera } from "three";
 import { useHits, type Hit, type Part, type Point3D, type View3D } from "./garment-3d";
 
 /**
@@ -100,8 +101,39 @@ export function repair(scene: Object3D) {
   });
 }
 
+/** Where the bird mark is printed on the front of a garment: across and up its box, and its height as a share of the garment's. */
+export type Mark = { u: number; v: number; size: number };
+
+/** The LESPARO bird printed onto the cloth, following its surface. */
+function BrandMark({ scene, mark }: { scene: Object3D; mark: Mark }) {
+  const map = useTexture("/lesparo-bird.png", (t) => {
+    t.colorSpace = SRGBColorSpace;
+    t.anisotropy = 8;
+  });
+  const spot = useMemo(() => [{ key: "mark", label: "", side: "front" as const, u: mark.u, v: mark.v }], [mark]);
+  const [hit] = useHits(scene, spot);
+  const patches = useMemo(() => {
+    if (!hit) return [];
+    const box = new Box3().setFromObject(scene);
+    const h = (box.max.y - box.min.y) * mark.size;
+    // Projected straight from the front; shallow enough that it never reaches the back of the garment.
+    const size = new Vector3((h * 1140) / 1464, h, h);
+    const out: BufferGeometry[] = [];
+    scene.traverse((o) => {
+      if ((o as Mesh).isMesh) out.push(new DecalGeometry(o as Mesh, hit.pos, new Euler(), size));
+    });
+    return out;
+  }, [scene, hit, mark]);
+  useEffect(() => () => patches.forEach((g) => g.dispose()), [patches]);
+  return patches.map((g, i) => (
+    <mesh key={i} geometry={g}>
+      <meshStandardMaterial map={map} color="#e6d8bf" roughness={0.9} transparent depthWrite={false} polygonOffset polygonOffsetFactor={-4} />
+    </mesh>
+  ));
+}
+
 /** The garment (or an outfit of several), its numbered points and a hair of float. */
-function Garment({ src, points, onFit, onHits, floatRef, motion }: { src: string | Part[]; points: Point3D[]; onFit: (f: Fit) => void; onHits: (h: Hit[]) => void; floatRef: React.MutableRefObject<number>; motion: boolean }) {
+function Garment({ src, points, mark, onFit, onHits, floatRef, motion }: { src: string | Part[]; points: Point3D[]; mark?: Mark; onFit: (f: Fit) => void; onHits: (h: Hit[]) => void; floatRef: React.MutableRefObject<number>; motion: boolean }) {
   const loaded = useGLTF(typeof src === "string" ? [src] : src.map((p) => p.src));
   const scene = useMemo(() => {
     if (typeof src === "string") {
@@ -142,6 +174,7 @@ function Garment({ src, points, onFit, onHits, floatRef, motion }: { src: string
   return (
     <group ref={group}>
       <primitive object={scene} />
+      {mark && <BrandMark scene={scene} mark={mark} />}
     </group>
   );
 }
@@ -346,7 +379,7 @@ function Loading() {
  * Everything in the scene except the camera. The garment's size is kept in state here, inside the 3D tree, so
  * reporting it never schedules an update on the page's own React tree while the canvas is being torn down.
  */
-function Stage({ src, points, onHits, floatRef, fitRef, motion }: { src: string | Part[]; points: Point3D[]; onHits: (h: Hit[]) => void; floatRef: React.MutableRefObject<number>; fitRef: React.MutableRefObject<Fit | null>; motion: boolean }) {
+function Stage({ src, points, mark, onHits, floatRef, fitRef, motion }: { src: string | Part[]; points: Point3D[]; mark?: Mark; onHits: (h: Hit[]) => void; floatRef: React.MutableRefObject<number>; fitRef: React.MutableRefObject<Fit | null>; motion: boolean }) {
   const [size, setSize] = useState<Fit | null>(null);
   const onFit = useCallback(
     (f: Fit) => {
@@ -357,7 +390,7 @@ function Stage({ src, points, onHits, floatRef, fitRef, motion }: { src: string 
   );
   return (
     <>
-      <Garment src={src} points={points} onFit={onFit} onHits={onHits} floatRef={floatRef} motion={motion} />
+      <Garment src={src} points={points} mark={mark} onFit={onFit} onHits={onHits} floatRef={floatRef} motion={motion} />
       {/* Restrained studio light: a soft key from the upper left, a cool fill, and a rim from behind to lift the edge off the navy. */}
       <ambientLight intensity={1.1} />
       <directionalLight position={[-2.2, 3.5, 3.5]} intensity={1.5} color="#fff3e4" />
@@ -386,6 +419,7 @@ export default function Garment3DPremium({
   label,
   poster,
   points = [],
+  mark,
   activeKey = null,
   onPick = () => {},
   view = null,
@@ -397,6 +431,7 @@ export default function Garment3DPremium({
   label: string;
   poster: string;
   points?: Point3D[];
+  mark?: Mark;
   activeKey?: string | null;
   onPick?: (key: string) => void;
   view?: View3D | null;
@@ -584,7 +619,7 @@ export default function Garment3DPremium({
             }}
           >
             <Suspense fallback={null}>
-              <Stage src={src} points={points} onHits={setHits} floatRef={floatRef} fitRef={fit} motion={!reduced} />
+              <Stage src={src} points={points} mark={mark} onHits={setHits} floatRef={floatRef} fitRef={fit} motion={!reduced} />
             </Suspense>
             <MotionRig fit={fit} apiRef={rig} reduced={reduced} hitsRef={hitsRef} markersRef={markersRef} floatRef={floatRef} />
           </Canvas>
@@ -609,9 +644,14 @@ export default function Garment3DPremium({
           style={{ opacity: 0, pointerEvents: "none" }}
           className="group absolute left-0 top-0 z-20 grid size-11 cursor-pointer place-items-center rounded-full transition-opacity duration-200 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-sun"
         >
+          {mark && h.key === "brand" && h.key === activeKey ? (
+            // Chosen, the point over the printed bird opens into a ring so the mark shows clearly.
+            <span aria-hidden className="size-8 rounded-full border-2 border-sun" />
+          ) : (
           <span aria-hidden className={`grid size-8 place-items-center rounded-full border-2 transition-[transform,background-color,border-color] duration-200 group-hover:scale-110 ${h.key === activeKey ? "border-sun bg-indigo-deep/55" : "border-white bg-indigo-deep/35 group-hover:bg-indigo-deep/60"}`}>
             <span className={`size-2.5 rounded-full transition-colors duration-200 ${h.key === activeKey ? "bg-sun" : "bg-white"}`} />
           </span>
+          )}
         </button>
       ))}
       <Loading />

@@ -2,6 +2,7 @@
 
 import { MapPin, Pencil, Plus, Star, Trash2 } from "lucide-react";
 import { useActionState, useState, useTransition } from "react";
+import { MOBILE_HINT, MOBILE_PATTERN, PIN_HINT, PIN_PATTERN } from "@/lib/validation/contact";
 import { defaultAddressAction, deleteAddressAction, saveAddressAction, type AccountState } from "@/app/(site)/account/actions";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/primitives";
@@ -23,8 +24,8 @@ function AddressForm({ address, onDone }: { address?: AddressView; onDone: () =>
       <div className="grid gap-5 sm:grid-cols-2">
         <TextField label="Address name" name="label" required defaultValue={address?.label ?? "Home"} hint="For example Home or Office." state={state} />
         <TextField label="Recipient name" name="fullName" autoComplete="name" required defaultValue={address?.fullName} state={state} />
-        <TextField label="Mobile number" name="phone" type="tel" autoComplete="tel" required defaultValue={address?.phone} state={state} />
-        <TextField label="PIN code" name="postcode" autoComplete="postal-code" required defaultValue={address?.postcode} state={state} />
+        <TextField label="Mobile number" name="phone" type="tel" autoComplete="tel" inputMode="tel" maxLength={17} pattern={MOBILE_PATTERN} title={MOBILE_HINT} required defaultValue={address?.phone} state={state} />
+        <TextField label="PIN code" name="postcode" autoComplete="postal-code" inputMode="numeric" maxLength={7} pattern={PIN_PATTERN} title={PIN_HINT} required defaultValue={address?.postcode} state={state} />
       </div>
       <TextField label="Address" name="line" autoComplete="street-address" required defaultValue={address?.line} state={state} />
       <div className="grid gap-5 sm:grid-cols-2">
