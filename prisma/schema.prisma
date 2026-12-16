@@ -372,6 +372,13 @@ model RetailOrder {
   status              String            @default("new")
   currency            String            @default("INR")
   subtotal            Float
+  /// India Post delivery charge, before GST. The amount to pay is subtotal + shipping.
+  shipping            Float             @default(0)
+  /// Snapshot of how the delivery charge was worked out, so later tariff changes never touch this order. `shipping` already includes `shipping_tax`.
+  shipping_tax        Float             @default(0)
+  shipping_weight_g   Int?
+  shipping_zone       String?
+  shipping_slab       String?
   created_at          DateTime          @default(now())
   updated_at          DateTime          @updatedAt
   items               RetailOrderItem[]

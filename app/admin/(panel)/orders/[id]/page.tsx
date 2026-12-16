@@ -37,9 +37,17 @@ export default async function OrderPage(props: PageProps<"/admin/orders/[id]">) 
                 </li>
               ))}
             </ul>
-            <p className="mt-3 flex justify-between border-t border-line pt-3 font-bold">
+            <p className="mt-3 flex justify-between border-t border-line pt-3 text-sm">
               <span>Subtotal</span>
               <span className="tabular-nums">{money(order.subtotal, order.currency)}</span>
+            </p>
+            <p className="mt-1 flex justify-between text-sm">
+              <span>Delivery (India Post){order.shipping_zone ? ` · ${order.shipping_zone}, ${order.shipping_weight_g} g, ${order.shipping_slab}` : ""}</span>
+              <span className="tabular-nums">{money(order.shipping, order.currency)}</span>
+            </p>
+            <p className="mt-1 flex justify-between font-bold">
+              <span>Total</span>
+              <span className="tabular-nums">{money(order.subtotal + order.shipping, order.currency)}</span>
             </p>
             <p className="mt-2 text-xs text-muted">Prices are those in force when the order was placed.</p>
           </Panel>

@@ -61,3 +61,17 @@ export function getSizeChart(slug: string, category: string, productSizes: strin
   if (!columns.length) return null;
   return { sizes: columns, rows: rows.map(([label, values]) => ({ label, values: columns.map((s) => values[sizes.indexOf(s)]) })) };
 }
+
+/** Fit comparison from the client's in-store fit board (inches, for a size 34 waist). */
+export const FIT_GUIDE = {
+  fits: ["Slim fit", "Classic fit", "Crop fit"],
+  rows: [
+    { label: "Waist size", values: ['34"', '34"', '34"'] },
+    { label: "Thighs", values: ['25"', '25½"', '25½"'] },
+    { label: "Knees", values: ['16¾"', '17¼"', '17¼"'] },
+    { label: "Bottom opening", values: ['14½"', '15¾"', '13¼"'] },
+  ],
+};
+
+/** The fit board shows trousers, so it goes with the tracks. */
+export const hasFitGuide = (category: string) => category === "gents-tracks";

@@ -82,9 +82,13 @@ export default async function OrderDetailPage(props: PageProps<"/account/orders/
             </li>
           ))}
         </ul>
-        <p className="mt-3 flex justify-between border-t border-line pt-3 font-bold">
+        <p className="mt-3 flex justify-between border-t border-line pt-3 text-sm">
+          <span>Delivery (India Post)</span>
+          <span className="tabular-nums">{formatPrice(order.shipping, order.currency)}</span>
+        </p>
+        <p className="mt-1 flex justify-between font-bold">
           <span>Total</span>
-          <span className="tabular-nums">{formatPrice(order.subtotal, order.currency)}</span>
+          <span className="tabular-nums">{formatPrice(order.subtotal + order.shipping, order.currency)}</span>
         </p>
       </section>
 

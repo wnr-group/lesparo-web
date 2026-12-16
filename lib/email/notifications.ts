@@ -25,6 +25,7 @@ export async function sendOrderPlaced(orderId: string) {
     orderNumber: o.order_number,
     currency: o.currency,
     subtotal: o.subtotal,
+    shipping: o.shipping,
     paymentMethod: PAYMENT_METHODS[o.payment_method as keyof typeof PAYMENT_METHODS] ?? o.payment_method,
     items: o.items.map((i) => ({ name: i.product_name, size: i.size, quantity: i.quantity, unitPrice: i.unit_price })),
     shipTo: `${o.address_line}, ${o.city}, ${o.state} ${o.postcode}`,
@@ -38,7 +39,7 @@ export async function sendOrderPlaced(orderId: string) {
 export async function sendPaymentSuccess(orderId: string) {
   const o = await loadOrder(orderId);
   if (!o) return;
-  const rendered = templates.paymentSuccess({ name: o.customer_name, orderNumber: o.order_number, currency: o.currency, amount: o.subtotal, siteUrl: siteUrl(), statusUrl: accountUrl(o) });
+  const rendered = templates.paymentSuccess({ name: o.customer_name, orderNumber: o.order_number, currency: o.currency, amount: o.subtotal + o.shipping, siteUrl: siteUrl(), statusUrl: accountUrl(o) });
   await sendEmail({ to: o.email, rendered, template: "payment_success", key: `payment_success:${o.id}`, entityId: o.id });
 }
 

@@ -13,7 +13,7 @@ import { orderSchema } from "@/lib/validation/order";
 export type CheckoutState =
   | { status: "idle" }
   | { status: "error"; message: string; fields: Record<string, string> }
-  | { status: "success"; orderNumber: string; subtotal: number; currency: string }
+  | { status: "success"; orderNumber: string; subtotal: number; shipping: number; currency: string }
   /** Order saved: the browser moves on to its confirmation page, which also takes an online payment. */
   | { status: "placed"; orderNumber: string; accessToken: string; online: boolean };
 
@@ -28,7 +28,7 @@ export async function placeOrderAction(_prev: CheckoutState, fd: FormData): Prom
   if (!parsed.success) {
     const fields = fieldErrors(parsed.error);
     // A filled honeypot means a bot: respond as if accepted, store nothing.
-    if (fields.website) return { status: "success", orderNumber: "—", subtotal: 0, currency: "INR" };
+    if (fields.website) return { status: "success", orderNumber: "—", subtotal: 0, shipping: 0, currency: "INR" };
     return { status: "error", message: fields.items ?? "Please check the highlighted fields.", fields };
   }
   const h = await headers();
@@ -52,5 +52,5 @@ export async function placeOrderAction(_prev: CheckoutState, fd: FormData): Prom
     updateTag(CATALOGUE_TAG);
   }
   if (result.accessToken) return { status: "placed", orderNumber: result.orderNumber, accessToken: result.accessToken, online: result.paymentMethod === "razorpay" };
-  return { status: "success", orderNumber: result.orderNumber, subtotal: result.subtotal, currency: result.currency };
+  return { status: "success", orderNumber: result.orderNumber, subtotal: result.subtotal, shipping: result.shipping, currency: result.currency };
 }
