@@ -5,6 +5,7 @@ import { offeredSizes } from "@/lib/catalogue/size-price";
 import { prisma } from "@/lib/db";
 import { publicMediaUrl } from "@/lib/storage";
 import { HOME_PAGE_KEY, readHome, type HomeContent } from "@/lib/validation/home-page";
+import { ABOUT_KEY, CONTACT_KEY, readAbout, readContact, type AboutContent, type ContactContent } from "@/lib/validation/pages";
 import { liveQuantities, stockInfo, type StockInfo } from "@/lib/inventory/status";
 import type { Spec } from "./legacy-description";
 
@@ -169,7 +170,6 @@ export function searchWhere<T extends string>(q: string, fields: T[]) {
     .map((w) => ({ OR: fields.map((f) => ({ [f]: { contains: w, mode: "insensitive" as const } }) as Record<T, { contains: string; mode: "insensitive" }>) }));
 }
 
-export async function listProducts(query: ProductQuery) {
 /** Round-robin across categories, keeping each category's own order. Categories take their turn in the order they first appear. */
 function interleaveByCategory<T extends { category_id: string | null }>(rows: T[]): T[] {
   const groups = new Map<string | null, T[]>();
@@ -181,6 +181,7 @@ function interleaveByCategory<T extends { category_id: string | null }>(rows: T[
   return out;
 }
 
+export async function listProducts(query: ProductQuery) {
   "use cache";
   cacheCatalogue();
   const pageSize = query.pageSize ?? PAGE_SIZE;
@@ -213,9 +214,9 @@ function interleaveByCategory<T extends { category_id: string | null }>(rows: T[
   // While browsing, products with a photo lead. A name or price sort is followed exactly.
   const photosFirst = sort === "featured" || sort === "newest";
   rows.sort((a, b) => (photosFirst ? byPhoto(a, b) : 0) || sorters[sort](a, b));
-
   // Browsing the whole range: take one product from each type in turn, so no type runs on in a block.
   if (photosFirst) rows = interleaveByCategory(rows);
+
   const total = rows.length;
   const from = (page - 1) * pageSize;
   return { products: rows.slice(from, from + pageSize).map(toCard), total, page, pageCount: Math.max(1, Math.ceil(total / pageSize)) };
@@ -311,4 +312,20 @@ export async function getAllPublishedSlugs() {
   ]);
   const iso = (rows: { slug: string; updated_at: Date }[]) => rows.map((r) => ({ slug: r.slug, updated_at: r.updated_at.toISOString() }));
   return { products: iso(products), categories: iso(categories) };
+}
+
+export async function getAboutPage(): Promise<AboutContent> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(CONTENT_TAG);
+  const row = await prisma.siteContent.findUnique({ where: { key: ABOUT_KEY } });
+  return readAbout(row?.data);
+}
+
+export async function getContactPage(): Promise<ContactContent> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(CONTENT_TAG);
+  const row = await prisma.siteContent.findUnique({ where: { key: CONTACT_KEY } });
+  return readContact(row?.data);
 }
