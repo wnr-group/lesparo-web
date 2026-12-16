@@ -6,7 +6,6 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { CartLink } from "./cart";
-import { EnquiryListLink } from "./enquiry-list";
 import { MobileTabBar } from "./mobile-tab-bar";
 import { MegaPanel } from "./nav/mega-panel";
 import { MobileDrawer } from "./nav/mobile-drawer";
@@ -217,7 +216,6 @@ export function SiteNav({ items, logo, account }: Props) {
             </button>
             {account}
             <CartLink className="mr-2 flex size-10 items-center justify-center rounded-full transition-colors hover:bg-linen" />
-            <EnquiryListLink className="ml-2 hidden h-9 items-center gap-2 bg-ink px-4 text-[0.78rem] font-semibold text-white transition-colors hover:bg-indigo sm:inline-flex" />
             <button type="button" onClick={() => setDrawer(true)} className="flex size-10 items-center justify-center rounded-full hover:bg-linen lg:hidden" aria-label="Open menu" aria-haspopup="dialog">
               <Menu className="size-5" strokeWidth={1.6} aria-hidden />
             </button>
