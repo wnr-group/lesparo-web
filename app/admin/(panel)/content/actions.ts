@@ -11,6 +11,7 @@ import { HOME_PAGE_KEY, homeSchema } from "@/lib/validation/home-page";
 export type ActionState = { ok?: boolean; error?: string; fields?: Record<string, string> };
 
 const SECTION_NAMES: Record<string, string> = {
+  announcement: "Announcement bar",
   banner: "Banner",
   explore: "Explore the range",
   shopBy: "Shop by category",

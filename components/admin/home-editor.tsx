@@ -42,7 +42,7 @@ export function HomeEditor({ initial, categories, products }: { initial: HomeCon
     open: open === key,
     onOpen: () => setOpen((o) => (o === key ? "" : key)),
   });
-  const { banner, launches, statement, story, innovations, companyFilm, details, quality, looks, faq, wholesale, quote, footer } = content;
+  const { announcement, banner, launches, statement, story, innovations, companyFilm, details, quality, looks, faq, wholesale, quote, footer } = content;
 
   // What each New launches card shows right now, whether picked or automatic.
   const cards = pickLaunches(products, launches.products);
@@ -122,6 +122,21 @@ export function HomeEditor({ initial, categories, products }: { initial: HomeCon
         </button>
 
         <div ref={list} className="space-y-3">
+          <Section {...section("announcement", "Announcement bar", "The slim strip above the menu, on every page")}>
+            <p className="rounded-lg bg-linen px-3 py-2 text-xs leading-relaxed text-ink-soft">Up to 5 messages. With more than one, they roll one at a time. The link is optional and follows the message. A link address can be a page like /shop, an https:// address or mailto:name@example.com.</p>
+            <Items name="Message" max={5} items={announcement.messages} onChange={(messages) => set("announcement", { messages })} blank={() => ({ text: "", linkLabel: "", href: "" })}>
+              {(m, change) => (
+                <>
+                  <Text label="Message" value={m.text} max={120} onChange={(text) => change({ text })} />
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <Text label="Link text (optional)" value={m.linkLabel} max={40} onChange={(linkLabel) => change({ linkLabel })} />
+                    <Text label="Link address" value={m.href} max={300} placeholder="/shop" onChange={(href) => change({ href })} />
+                  </div>
+                </>
+              )}
+            </Items>
+          </Section>
+
           <Section {...section("banner", "1. Banner", "The large sliding pictures at the top")}>
             <p className="text-xs text-muted">Wide pictures work best (about 2200 × 1228). The phone picture is tall (9:16).</p>
             <Items name="Banner" max={10} items={banner.slides} onChange={(slides) => set("banner", { slides })} onPick={setSlide} blank={() => ({ label: "", title: "", highlight: "", text: "", buttonLabel: "Shop now", buttonLink: "/shop", image: "", imagePhone: "", focus: "50% 50%", alt: "" })}>
