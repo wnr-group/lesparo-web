@@ -8,9 +8,9 @@ export const BUSINESS = {
   displayName: "LESPARO — Abija Exports",
   tagline: "Accomplish Great Things",
   address: {
-    lines: ["5, 5A, 5B, NMS Compound", "Erode Fort"],
+    lines: ["110/6, SVC Prime - Veerappampalayam", "Thindal Post"],
     city: "Erode",
-    postcode: "638001",
+    postcode: "638012",
     region: "Tamil Nadu",
     country: "India",
   },
