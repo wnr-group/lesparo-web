@@ -170,6 +170,17 @@ export function searchWhere<T extends string>(q: string, fields: T[]) {
 }
 
 export async function listProducts(query: ProductQuery) {
+/** Round-robin across categories, keeping each category's own order. Categories take their turn in the order they first appear. */
+function interleaveByCategory<T extends { category_id: string | null }>(rows: T[]): T[] {
+  const groups = new Map<string | null, T[]>();
+  for (const r of rows) groups.set(r.category_id, [...(groups.get(r.category_id) ?? []), r]);
+  if (groups.size < 2) return rows;
+  const lists = [...groups.values()];
+  const out: T[] = [];
+  for (let i = 0; out.length < rows.length; i++) for (const l of lists) if (i < l.length) out.push(l[i]);
+  return out;
+}
+
   "use cache";
   cacheCatalogue();
   const pageSize = query.pageSize ?? PAGE_SIZE;
@@ -203,6 +214,8 @@ export async function listProducts(query: ProductQuery) {
   const photosFirst = sort === "featured" || sort === "newest";
   rows.sort((a, b) => (photosFirst ? byPhoto(a, b) : 0) || sorters[sort](a, b));
 
+  // Browsing the whole range: take one product from each type in turn, so no type runs on in a block.
+  if (photosFirst) rows = interleaveByCategory(rows);
   const total = rows.length;
   const from = (page - 1) * pageSize;
   return { products: rows.slice(from, from + pageSize).map(toCard), total, page, pageCount: Math.max(1, Math.ceil(total / pageSize)) };
