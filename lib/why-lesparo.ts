@@ -16,7 +16,7 @@ export const WHY_FIGURES: Record<"familyYears" | "established" | "showrooms" | "
   familyYears: { value: 40, suffix: "+", unit: "years", label: "Years of family textile experience", verified: true, note: "Family cloth trade in Erode since 1979" },
   established: { value: 2017, label: "LESPARO established", verified: true, note: "LESPARO became its own brand in 2017" },
   showrooms: { value: 5000, suffix: "+", label: "Textile showrooms", verified: true, note: "Figure supplied by the business owner, to be re-confirmed" },
-  states: { value: 3, label: "South Indian states served", verified: true, note: "Tamil Nadu, Kerala and Karnataka" },
+  states: { value: 4, label: "South Indian states served", verified: true, note: "Tamil Nadu, Kerala and Karnataka" },
   capacity: { value: null, unit: "", label: "Annual production capacity", verified: false, note: "Awaiting a verified figure from the business" },
   monthlyCapacity: { value: null, unit: "", label: "Monthly production capacity", verified: false, note: "Awaiting a verified figure from the business" },
 };

@@ -207,7 +207,7 @@ export const DEFAULT_HOME: HomeContent = {
     show: true,
     label: "The LESPARO promise",
     heading: BUSINESS.tagline,
-    points: ["Gents wear", "Textiles from the family trade", "Made in Erode, supplied across three states"],
+    points: ["Gents wear", "Textiles from the family trade", "Made in Erode, supplied across four states"],
     buttonLabel: "Shop the range",
     buttonLink: "/shop",
     image: "/looks/training.jpg",
@@ -221,7 +221,7 @@ export const DEFAULT_HOME: HomeContent = {
     facts: [
       { value: "1979", text: "The family cloth trade begins in Erode" },
       { value: "2017", text: "LESPARO launches as its own brand" },
-      { value: "3 states", text: "Tamil Nadu, Kerala and Karnataka" },
+      { value: "4 states", text: "Tamil Nadu, Kerala and Karnataka" },
     ],
     buttonLabel: "Read our story",
     buttonLink: "/about",
