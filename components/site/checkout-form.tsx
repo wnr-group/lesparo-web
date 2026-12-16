@@ -3,10 +3,11 @@
 import { CheckCircle2, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useActionState, useEffect, useRef, useSyncExternalStore } from "react";
+import { useActionState, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { CheckoutState } from "@/app/(site)/checkout/actions";
 import { ButtonLink } from "@/components/ui/button";
 import { formatPrice } from "@/lib/format";
+import { quoteShipping, ZONE_LABEL } from "@/lib/shipping";
 import { MOBILE_HINT, MOBILE_PATTERN, PIN_HINT, PIN_PATTERN } from "@/lib/validation/contact";
 import { useCart } from "./cart";
 
@@ -48,6 +49,15 @@ export function CheckoutForm({ action, onlinePayments = false, prefill = {} }: {
   const PAYMENTS = onlinePayments ? PAYMENTS_ONLINE : PAYMENTS_OFFLINE;
   const [state, formAction, pending] = useActionState(action, { status: "idle" } as CheckoutState);
   const cart = useCart();
+  const [pin, setPin] = useState(prefill.postcode ?? "");
+  // A display estimate only: the server works the delivery charge out again when the order is placed.
+  const quote = (() => {
+    try {
+      return cart.count > 0 ? quoteShipping(cart.count, pin) : null;
+    } catch {
+      return null;
+    }
+  })();
   const key = useSyncExternalStore(noSubscribe, clientKey, () => "");
   const statusRef = useRef<HTMLDivElement>(null);
   const cleared = useRef(false);
@@ -81,7 +91,7 @@ export function CheckoutForm({ action, onlinePayments = false, prefill = {} }: {
         <CheckCircle2 className="size-8 text-success" aria-hidden />
         <h2 className="mt-4 font-display text-3xl font-bold">Thank you, your order is placed</h2>
         <p className="mt-3 text-ink-soft">
-          Order reference <strong className="font-bold text-ink">{state.orderNumber}</strong> · {formatPrice(state.subtotal, state.currency)}. We will confirm delivery details and payment with you by phone or email.
+          Order reference <strong className="font-bold text-ink">{state.orderNumber}</strong> · {formatPrice(state.subtotal + state.shipping, state.currency)}. We will confirm delivery details and payment with you by phone or email.
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
           <ButtonLink href="/shop">Continue shopping</ButtonLink>
@@ -149,7 +159,7 @@ export function CheckoutForm({ action, onlinePayments = false, prefill = {} }: {
             <input id="state" name="state" defaultValue={prefill.state} autoComplete="address-level1" required className={input} />
           </Field>
           <Field id="postcode" label="PIN code" error={f.postcode}>
-            <input id="postcode" name="postcode" defaultValue={prefill.postcode} inputMode="numeric" maxLength={7} pattern={PIN_PATTERN} title={PIN_HINT} placeholder="638001" autoComplete="postal-code" required className={input} />
+            <input id="postcode" name="postcode" defaultValue={prefill.postcode} onChange={(e) => setPin(e.target.value)} inputMode="numeric" maxLength={7} pattern={PIN_PATTERN} title={PIN_HINT} placeholder="638001" autoComplete="postal-code" required className={input} />
           </Field>
         </fieldset>
         <fieldset>
@@ -202,11 +212,41 @@ export function CheckoutForm({ action, onlinePayments = false, prefill = {} }: {
             </li>
           ))}
         </ul>
-        <p className="mt-4 flex justify-between border-t border-line pt-4 font-bold">
+        <p className="mt-4 flex justify-between border-t border-line pt-4 text-sm">
           <span>Subtotal</span>
           <span className="tabular-nums">{formatPrice(cart.subtotal, currency)}</span>
         </p>
-        <p className="mt-2 text-xs text-muted">Final prices are confirmed from our current price list when your order is placed.</p>
+        <p className="mt-2 flex justify-between text-sm text-muted">
+          <span>Items</span>
+          <span className="tabular-nums">{cart.count}</span>
+        </p>
+        {quote && (
+          <>
+            <p className="mt-2 flex justify-between text-sm text-muted">
+              <span>Shipping weight</span>
+              <span className="tabular-nums">{quote.weightGrams} g</span>
+            </p>
+            <p className="mt-2 flex justify-between text-sm text-muted">
+              <span>Delivery area</span>
+              <span>{ZONE_LABEL[quote.zone]}</span>
+            </p>
+          </>
+        )}
+        <p className="mt-2 flex justify-between text-sm">
+          <span>Delivery (India Post)</span>
+          <span className="tabular-nums">{quote ? formatPrice(quote.charge, currency) : "Enter your PIN code"}</span>
+        </p>
+        {quote && quote.tax > 0 && (
+          <p className="mt-2 flex justify-between text-sm">
+            <span>GST on delivery</span>
+            <span className="tabular-nums">{formatPrice(quote.tax, currency)}</span>
+          </p>
+        )}
+        <p className="mt-3 flex justify-between border-t border-line pt-3 font-bold">
+          <span>Total</span>
+          <span className="tabular-nums">{formatPrice(cart.subtotal + (quote?.total ?? 0), currency)}</span>
+        </p>
+        <p className="mt-2 text-xs text-muted">Final prices and delivery are confirmed from our current price list when your order is placed. Delivery is worked out from your PIN code at 500 g per item.</p>
         <button type="submit" disabled={pending || !key} className="mt-6 inline-flex h-13 w-full items-center justify-center gap-2 rounded-full bg-indigo font-semibold text-white transition-colors hover:bg-indigo-deep disabled:opacity-60">
           {pending && <Loader2 className="size-4 animate-spin" aria-hidden />}
           {pending ? "Placing order…" : "Place order"}

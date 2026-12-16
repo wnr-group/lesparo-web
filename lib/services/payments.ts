@@ -50,7 +50,7 @@ export async function createPaymentSession(orderNumber: string, token: string, c
 
   if (!razorpayOrderId || amount === null) {
     // The amount is rebuilt from the stored line prices, which were read from the database when the order was placed.
-    const computed = orderAmountPaise(order.items);
+    const computed = orderAmountPaise(order.items, order.shipping);
     let created;
     try {
       created = await gw.createOrder({ amount: computed, currency: "INR", receipt: order.order_number, notes: { order_number: order.order_number } });
@@ -245,6 +245,7 @@ export type OrderStatusView = {
   status: string;
   currency: string;
   subtotal: number;
+  shipping: number;
   items: { name: string; size: string | null; quantity: number; unitPrice: number }[];
   delivery: { name: string; address: string; city: string; state: string; postcode: string };
   gstNumber: string | null;
@@ -260,6 +261,7 @@ export async function getOrderStatusView(orderNumber: string, token: string): Pr
     status: order.status,
     currency: order.currency,
     subtotal: order.subtotal,
+    shipping: order.shipping,
     items: order.items.map((i) => ({ name: i.product_name, size: i.size, quantity: i.quantity, unitPrice: i.unit_price })),
     delivery: { name: order.customer_name, address: order.address_line, city: order.city, state: order.state, postcode: order.postcode },
     gstNumber: order.gst_number,

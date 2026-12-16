@@ -40,7 +40,7 @@ export function PaymentStatusPanel({ order, token }: { order: OrderStatusView; t
     return () => clearInterval(t);
   }, [ps, router]);
 
-  const total = formatPrice(order.subtotal, order.currency);
+  const total = formatPrice(order.subtotal + order.shipping, order.currency);
   const summary = (
     <div className="mt-8 border-t border-line pt-6">
       <h2 className="font-display text-lg font-bold">Order summary</h2>
@@ -57,7 +57,11 @@ export function PaymentStatusPanel({ order, token }: { order: OrderStatusView; t
           </li>
         ))}
       </ul>
-      <p className="mt-3 flex justify-between border-t border-line pt-3 font-bold">
+      <p className="mt-3 flex justify-between border-t border-line pt-3 text-sm text-ink-soft">
+        <span>Delivery (India Post)</span>
+        <span className="tabular-nums">{formatPrice(order.shipping, order.currency)}</span>
+      </p>
+      <p className="mt-2 flex justify-between font-bold">
         <span>Total</span>
         <span className="tabular-nums">{total}</span>
       </p>
@@ -159,7 +163,7 @@ export function PaymentStatusPanel({ order, token }: { order: OrderStatusView; t
       </p>
       {summary}
       <div className="mt-6">
-        <RazorpayPay orderNumber={order.orderNumber} token={token} amount={Math.round(order.subtotal * 100)} currency={order.currency} label={failed ? "Try payment again" : "Pay securely"} />
+        <RazorpayPay orderNumber={order.orderNumber} token={token} amount={Math.round((order.subtotal + order.shipping) * 100)} currency={order.currency} label={failed ? "Try payment again" : "Pay securely"} />
       </div>
     </div>
   );

@@ -5,18 +5,19 @@ import { prisma } from "@/lib/db";
 import { OutOfStockError, reserveStock } from "@/lib/inventory/stock";
 import { paymentDeadline } from "@/lib/services/order-lifecycle";
 import { razorpayEnabled } from "@/lib/payments/razorpay";
+import { quoteShipping, ShippingError } from "@/lib/shipping";
 import { hitRateLimit, rateLimitKey } from "@/lib/services/enquiries";
 import type { OrderInput } from "@/lib/validation/order";
 
-export type PlaceOrderResult = { ok: true; orderId?: string; /** False when a repeated submit returned the existing order. */ created?: boolean; orderNumber: string; subtotal: number; currency: string; paymentMethod: string; accessToken: string | null } | { ok: false; message: string };
+export type PlaceOrderResult = { ok: true; orderId?: string; /** False when a repeated submit returned the existing order. */ created?: boolean; orderNumber: string; subtotal: number; shipping: number; currency: string; paymentMethod: string; accessToken: string | null } | { ok: false; message: string };
 
 /**
  * Creates a retail order. Prices, names and availability are read from the database here; nothing the
  * browser sends about money is trusted. Idempotent on idempotencyKey so a double submit places one order.
  */
 export async function placeOrder(input: OrderInput, clientId: string, customerId: string | null = null): Promise<PlaceOrderResult> {
-  const existing = await prisma.retailOrder.findUnique({ where: { idempotency_key: input.idempotencyKey }, select: { order_number: true, subtotal: true, currency: true, payment_method: true, access_token: true } });
-  if (existing) return { ok: true, orderNumber: existing.order_number, subtotal: existing.subtotal, currency: existing.currency, paymentMethod: existing.payment_method, accessToken: existing.access_token };
+  const existing = await prisma.retailOrder.findUnique({ where: { idempotency_key: input.idempotencyKey }, select: { order_number: true, subtotal: true, shipping: true, currency: true, payment_method: true, access_token: true } });
+  if (existing) return { ok: true, orderNumber: existing.order_number, subtotal: existing.subtotal, shipping: existing.shipping, currency: existing.currency, paymentMethod: existing.payment_method, accessToken: existing.access_token };
 
   if (input.paymentMethod === "razorpay" && !razorpayEnabled()) return { ok: false, message: "Online payment is not available right now. Please choose cash on delivery or call us." };
 
@@ -39,6 +40,14 @@ export async function placeOrder(input: OrderInput, clientId: string, customerId
     lines.push({ product_id: p.id, product_name: p.name, size, quantity: item.quantity, unit_price: unitPrice(p.price, p.price_large, size) });
   }
   const subtotal = lines.reduce((n, l) => n + l.unit_price * l.quantity, 0);
+  let quote;
+  try {
+    quote = quoteShipping(lines.reduce((n, l) => n + l.quantity, 0), input.postcode);
+  } catch (err) {
+    if (err instanceof ShippingError) return { ok: false, message: err.message };
+    throw err;
+  }
+  const shipping = quote.total;
   const currency = products[0]?.currency ?? "INR";
   if (input.paymentMethod === "razorpay" && currency !== "INR") return { ok: false, message: "Online payment supports INR orders only." };
   // The buyer's private key to this order's status and payment page.
@@ -68,6 +77,11 @@ export async function placeOrder(input: OrderInput, clientId: string, customerId
         access_token: accessToken,
         currency,
         subtotal,
+        shipping,
+        shipping_tax: quote.tax,
+        shipping_weight_g: quote.weightGrams,
+        shipping_zone: quote.zone,
+        shipping_slab: quote.slab,
         items: { create: lines },
       },
       select: { id: true, order_number: true },
@@ -80,5 +94,5 @@ export async function placeOrder(input: OrderInput, clientId: string, customerId
     if (err instanceof OutOfStockError) return { ok: false, message: err.available > 0 ? `Sorry, only ${err.available} of ${err.productName}${err.size ? ` in size ${err.size}` : ""} left. Please lower the quantity in your cart.` : `Sorry, ${err.productName}${err.size ? ` in size ${err.size}` : ""} is out of stock. Please remove it from your cart.` };
     throw err;
   }
-  return { ok: true, orderId: order.id, created: true, orderNumber: order.order_number, subtotal, currency, paymentMethod: input.paymentMethod, accessToken };
+  return { ok: true, orderId: order.id, created: true, orderNumber: order.order_number, subtotal, shipping, currency, paymentMethod: input.paymentMethod, accessToken };
 }

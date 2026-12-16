@@ -11,8 +11,8 @@ export function toPaise(rupees: number): number {
 }
 
 /** Order total in paise, from the stored line prices: each unit price is rounded to paise before multiplying. */
-export function orderAmountPaise(lines: { unit_price: number; quantity: number }[]): number {
-  const total = lines.reduce((n, l) => n + toPaise(l.unit_price) * l.quantity, 0);
+export function orderAmountPaise(lines: { unit_price: number; quantity: number }[], shipping = 0): number {
+  const total = lines.reduce((n, l) => n + toPaise(l.unit_price) * l.quantity, 0) + (shipping > 0 ? toPaise(shipping) : 0);
   if (!Number.isSafeInteger(total) || total <= 0) throw new Error("Order total is invalid.");
   return total;
 }

@@ -69,7 +69,7 @@ export function CartView() {
           </div>
           <div className="flex justify-between">
             <dt className="text-muted">Delivery</dt>
-            <dd>Confirmed after order</dd>
+            <dd>Worked out at checkout</dd>
           </div>
           <div className="flex justify-between border-t border-line pt-4 text-base font-bold">
             <dt>Subtotal</dt>

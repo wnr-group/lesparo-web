@@ -21,6 +21,12 @@ describe("amounts", () => {
   it("totals an order from per-unit paise", () => {
     expect(orderAmountPaise([{ unit_price: 499, quantity: 2 }, { unit_price: 250.5, quantity: 1 }])).toBe(124850);
   });
+  it("adds delivery to the amount in paise", () => {
+    // 2 x 500 = 1000, plus 57 delivery = 1057 rupees = 105700 paise
+    expect(orderAmountPaise([{ unit_price: 500, quantity: 2 }], 57)).toBe(105700);
+    expect(orderAmountPaise([{ unit_price: 499, quantity: 1 }], 0)).toBe(49900);
+    expect(orderAmountPaise([{ unit_price: 100, quantity: 1 }], 27.5)).toBe(12750);
+  });
   it("rejects an empty order", () => {
     expect(() => orderAmountPaise([])).toThrow();
   });
