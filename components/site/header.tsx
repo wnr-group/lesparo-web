@@ -32,7 +32,7 @@ async function buildNav(): Promise<NavItem[]> {
     ...(withShorts ? link(`${audience}-shorts`, "Shorts") : []),
     ...link(`${audience}-3-4th`, "3/4th pants"),
   ];
-  const newest = (slug: string): NavLink[] => (has(slug) ? [{ label: "New arrivals", href: `/collections/${slug}?sort=newest` }] : []);
+  const newest = (slug: string): NavLink[] => (has(slug) ? [{ label: "New Arrivals", href: `/collections/${slug}?sort=newest` }] : []);
   const col = (title: string, links: NavLink[]): NavColumn[] => (links.length ? [{ title, links }] : []);
 
   const items: NavItem[] = [{ key: "home", label: "Home", href: "/" }];
@@ -46,8 +46,8 @@ async function buildNav(): Promise<NavItem[]> {
       heading: "Shop",
       blurb: "The full LESPARO catalogue: shorts, track pants, 3/4th pants, T-shirts and hoodies.",
       columns: [
-        ...col("Browse", [{ label: "Shop all", href: "/shop" }, { label: "New arrivals", href: "/shop?sort=newest" }]),
-        ...col("Product Category", [...link("gents", "Men’s wear"), ...link("hoodies", "Hoodies"), ...link("new-styles", "New arrivals")]),
+        ...col("Browse", [{ label: "Shop all", href: "/shop" }, { label: "New Arrivals", href: "/shop?sort=newest" }]),
+        ...col("Product Category", [...link("gents", "Men’s wear"), ...link("hoodies", "Hoodies"), ...link("new-styles", "New Arrivals")]),
       ],
       tiles: [{ label: "Shop all", href: "/shop", image: "/menu/men-casual.jpg", pos: "50% 22%" }],
       shape: "portrait",
@@ -71,7 +71,7 @@ async function buildNav(): Promise<NavItem[]> {
     });
 
   // Collections: only ranges that exist as their own category.
-  const collections = [...link("hoodies", "Hoodies"), ...link("new-styles", "New arrivals")];
+  const collections = [...link("hoodies", "Hoodies"), ...link("new-styles", "New Arrivals")];
   if (collections.length)
     items.push({
       key: "collections",
@@ -94,10 +94,10 @@ async function buildNav(): Promise<NavItem[]> {
 export async function Header() {
   const items = await buildNav();
   const logo = (
-    <Link href="/" className="flex shrink-0 items-center gap-2 2xl:ml-10" aria-label="LESPARO home">
+    <Link href="/" className="flex shrink-0 items-center gap-3 sm:gap-6 lg:gap-14 2xl:ml-10" aria-label="LESPARO home">
       {/* Bird and name sit together, the navy name box centred on the bird (the ® above it is why the image is nudged up). The logo is the way home, so the wide-screen menu has no separate Home entry. */}
-      <Image src="/lesparo-logo-bird.png" alt="" width={270} height={350} priority className="h-11 w-auto transition-[height] duration-300 ease-[var(--ease-out-soft)] lg:h-14 [html[data-scrolled]_&]:lg:h-12" />
-      <Image src="/lesparo-wordmark.png" alt="LESPARO" width={700} height={205} priority className="h-7 w-auto -translate-y-[13%] 2xl:h-8" />
+      <Image src="/lesparo-logo-bird-gold.png" alt="" width={317} height={407} priority className="h-9 w-auto sm:h-11 transition-[height] duration-300 ease-[var(--ease-out-soft)] lg:h-14 [html[data-scrolled]_&]:lg:h-12" />
+      <Image src="/lesparo-wordmark-gold.png" alt="LESPARO" width={796} height={239} priority className="h-6 w-auto -translate-y-[13%] sm:h-9 2xl:h-10" />
     </Link>
   );
   return (
