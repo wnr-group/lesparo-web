@@ -23,6 +23,8 @@ const focus = z.string().regex(/^\d{1,3}% \d{1,3}%$/);
 
 const tile = z.object({ name: needed(40), link: linkSchema, image: imageSchema, focus });
 const picture = z.object({ title: needed(60), text: text(240), image: imageSchema, focus });
+/** A link for the announcement bar: a site path, an https address or a mailto, or nothing. */
+const barHref = z.string().trim().max(300).refine((v) => v === "" || (v.startsWith("/") && !v.startsWith("//")) || /^https:\/\/[^\s]+$/.test(v) || /^mailto:[^\s@]+@[^\s@]+$/.test(v), { message: "Use a site path like /shop, an https:// address or mailto:name@example.com." });
 const button = { buttonLabel: text(40), buttonLink: linkSchema };
 /** Empty hides it. Spaces, brackets, dashes and a leading + are allowed. */
 const phone = text(30).regex(/^(\+?[\d\s()-]{6,})?$/, "Enter a phone number using digits.");
@@ -31,6 +33,8 @@ const video = z.union([z.literal(""), z.string().trim().max(500).regex(/^(\/(?!\
 const namedLink = z.object({ label: needed(40), link: linkSchema });
 
 export const homeSchema = z.object({
+  /** The slim strip above the header, on every page. Up to 5 messages roll one at a time. */
+  announcement: z.object({ show: z.boolean(), messages: z.array(z.object({ text: text(120), linkLabel: text(40), href: barHref })).max(5) }),
   banner: z.object({
     show: z.boolean(),
     slides: z
@@ -207,7 +211,7 @@ export const DEFAULT_HOME: HomeContent = {
     show: true,
     label: "The LESPARO promise",
     heading: BUSINESS.tagline,
-    points: ["Gents wear", "Textiles from the family trade", "Made in Erode, supplied across three states"],
+    points: ["Gents wear", "Textiles from the family trade", "Made in Erode, supplied across four states"],
     buttonLabel: "Shop the range",
     buttonLink: "/shop",
     image: "/looks/training.jpg",
@@ -221,7 +225,7 @@ export const DEFAULT_HOME: HomeContent = {
     facts: [
       { value: "1979", text: "The family cloth trade begins in Erode" },
       { value: "2017", text: "LESPARO launches as its own brand" },
-      { value: "3 states", text: "Tamil Nadu, Kerala and Karnataka" },
+      { value: "4 states", text: "Tamil Nadu, Kerala and Karnataka" },
     ],
     buttonLabel: "Read our story",
     buttonLink: "/about",
@@ -313,6 +317,14 @@ export const DEFAULT_HOME: HomeContent = {
       { title: "Specify", text: "Share quantities, sizes, colours and any reference images." },
       { title: "Review", text: "Our sales team reviews your requirement and follows up." },
       { title: "Quotation", text: "Receive pricing and supply details for your order." },
+    ],
+  },
+  announcement: {
+    show: true,
+    messages: [
+      { text: "Men’s wear, now online ·", linkLabel: "shop online", href: "/shop" },
+      { text: "Supplying showrooms across Tamil Nadu, Kerala & Karnataka ·", linkLabel: "Get a wholesale quote", href: "/wholesale#enquire" },
+      { text: "Write to us ·", linkLabel: BUSINESS.email, href: `mailto:${BUSINESS.email}` },
     ],
   },
   quote: { show: true, heading: "Stock LESPARO. Become a business partner.", buttonLabel: "Request a quote", buttonLink: "/wholesale#enquire", callLabel: "Call" },

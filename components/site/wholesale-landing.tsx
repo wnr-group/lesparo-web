@@ -21,7 +21,7 @@ const PARTNERS = [
 
 const PARTNER_FACTS = [
   ["1979", "Making garments in Erode since"],
-  ["3", "States buying from us today"],
+  ["4", "States buying from us today"],
 ];
 
 const STEPS = [

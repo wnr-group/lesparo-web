@@ -956,12 +956,32 @@ details.acc[open]::details-content {
  * The list repeats its first message at the end, so the loop restarts without a jump. Pauses on hover or focus;
  * with reduced motion only the first message shows.
  */
-/* Percentages are of the whole list (three messages plus the repeat), so each step is a quarter. */
+/* One keyframe set per message count (2 to 5): each step moves up by one item of the list, which holds the messages plus the repeat. */
+@keyframes ticker-2 {
+  0%, 42.5% { translate: 0 -0%; }
+  50%, 92.5% { translate: 0 -33.333%; }
+  100% { translate: 0 -66.667%; }
+}
 @keyframes ticker-3 {
-  0%, 28% { translate: 0 0; }
-  33%, 61% { translate: 0 -25%; }
-  66%, 94% { translate: 0 -50%; }
+  0%, 28.33% { translate: 0 -0%; }
+  33.33%, 61.67% { translate: 0 -25%; }
+  66.67%, 95% { translate: 0 -50%; }
   100% { translate: 0 -75%; }
+}
+@keyframes ticker-4 {
+  0%, 21.25% { translate: 0 -0%; }
+  25%, 46.25% { translate: 0 -20%; }
+  50%, 71.25% { translate: 0 -40%; }
+  75%, 96.25% { translate: 0 -60%; }
+  100% { translate: 0 -80%; }
+}
+@keyframes ticker-5 {
+  0%, 17% { translate: 0 -0%; }
+  20%, 37% { translate: 0 -16.667%; }
+  40%, 57% { translate: 0 -33.333%; }
+  60%, 77% { translate: 0 -50%; }
+  80%, 97% { translate: 0 -66.667%; }
+  100% { translate: 0 -83.333%; }
 }
 .ticker {
   height: 1.5rem;
@@ -971,8 +991,17 @@ details.acc[open]::details-content {
   height: 1.5rem;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .ticker > ul {
+  .ticker > ul[data-count="2"] {
+    animation: ticker-2 10s var(--ease-atelier) infinite;
+  }
+  .ticker > ul[data-count="3"] {
     animation: ticker-3 15s var(--ease-atelier) infinite;
+  }
+  .ticker > ul[data-count="4"] {
+    animation: ticker-4 20s var(--ease-atelier) infinite;
+  }
+  .ticker > ul[data-count="5"] {
+    animation: ticker-5 25s var(--ease-atelier) infinite;
   }
   .ticker:hover > ul,
   .ticker:focus-within > ul {

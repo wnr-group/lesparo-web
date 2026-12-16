@@ -23,7 +23,7 @@ export function WhyPreview() {
       big: capacity ? <><CountUp value={capacity.value!} group />{capacity.suffix}</> : <>Erode</>,
       sub: capacity ? capacity.unit || "Manufacturing strength" : "Knitted and woven, made in Erode",
     },
-    { icon: MapPin, tint: "#e6eee4", label: "South India presence", big: <>3 states</>, sub: "Tamil Nadu | Kerala | Karnataka" },
+    { icon: MapPin, tint: "#e6eee4", label: "South India presence", big: <>4 states</>, sub: "Tamil Nadu | Kerala | Karnataka" },
     F.showrooms.verified && F.showrooms.value !== null && { icon: Store, tint: "#ece6f2", label: "Textile showrooms", big: <><CountUp value={F.showrooms.value} group />+</>, sub: "Trusted retail partners" },
   ].filter(Boolean) as { icon: typeof Factory; tint: string; label: string; big: React.ReactNode; sub: string }[];
   return (

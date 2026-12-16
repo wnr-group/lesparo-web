@@ -4,7 +4,6 @@ import clsx from "clsx";
 import { ArrowRight, ChevronDown, UserRound, X } from "lucide-react";
 import Link from "next/link";
 import { useState, type ReactNode, type RefObject } from "react";
-import { EnquiryListLink } from "../enquiry-list";
 import type { NavItem } from "./types";
 
 /**
@@ -73,10 +72,6 @@ export function MobileDrawer({ items, dialogRef, onClose, logo, search }: { item
               </li>
             ))}
           </ul>
-        </div>
-
-        <div className="shrink-0 border-t border-line bg-white px-4 py-4">
-          <EnquiryListLink className="flex h-12 items-center justify-center gap-2 bg-ink text-[0.88rem] font-semibold text-white" />
         </div>
       </div>
     </dialog>
