@@ -14,7 +14,7 @@ async function Shell({ children }: { children: ReactNode }) {
   const me = await requireCustomerPage();
   return (
     <Container className="py-10 lg:py-14">
-      <div className="grid gap-8 lg:grid-cols-[16rem_1fr] lg:gap-14">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-14">
         <PortalNav name={me.name} email={me.email} />
         <div className="min-w-0">{children}</div>
       </div>
