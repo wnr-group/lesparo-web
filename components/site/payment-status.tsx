@@ -113,13 +113,13 @@ export function PaymentStatusPanel({ order, token }: { order: OrderStatusView; t
       </div>
     );
 
-  if (paid || ps === "refunded")
+  if (paid || ps === "refunded" || ps === "partially_refunded" || ps === "refund_due")
     return (
       <div role="status" className={shell}>
         <CheckCircle2 className="size-8 text-success" aria-hidden />
-        <h2 className="mt-4 font-display text-3xl font-bold">{paid ? "Payment received, thank you" : "This order was refunded"}</h2>
+        <h2 className="mt-4 font-display text-3xl font-bold">{paid ? "Payment received, thank you" : ps === "refund_due" ? "Your payment is being refunded" : ps === "partially_refunded" ? "Part of this order was refunded" : "This order was refunded"}</h2>
         <p className="mt-3 text-ink-soft">
-          Order reference <strong className="text-ink">{order.orderNumber}</strong> · {total}. {paid ? "We will confirm delivery details by phone or email." : "The refund returns to your original payment method."}
+          Order reference <strong className="text-ink">{order.orderNumber}</strong> · {total}. {paid ? "We will confirm delivery details by phone or email." : ps === "refund_due" ? "This order was cancelled before your payment arrived, so the full amount is being returned to your original payment method." : "The refund returns to your original payment method."}
         </p>
         {summary}
         {links}

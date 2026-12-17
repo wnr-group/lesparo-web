@@ -46,7 +46,7 @@ export async function sendPaymentSuccess(orderId: string) {
 export async function sendPaymentFailed(orderId: string, paymentId: string) {
   const o = await loadOrder(orderId);
   // A later successful payment makes a failure notice misleading.
-  if (!o || o.payment_status === "paid" || o.payment_status === "refunded") return;
+  if (!o || ["paid", "refund_due", "partially_refunded", "refunded"].includes(o.payment_status)) return;
   const rendered = templates.paymentFailed({ name: o.customer_name, orderNumber: o.order_number, siteUrl: siteUrl(), statusUrl: statusUrl(o) });
   await sendEmail({ to: o.email, rendered, template: "payment_failed", key: `payment_failed:${o.id}:${paymentId}`, entityId: o.id });
 }

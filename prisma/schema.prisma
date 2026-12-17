@@ -361,6 +361,7 @@ model RetailOrder {
   /// Online-payment orders still unpaid at this time are cancelled and their stock released. Null for cash on delivery.
   payment_due_at      DateTime?
   payments            Payment[]
+  refunds             Refund[]
   audits              OrderAudit[]
   /// The signed-in customer who placed the order (null for guest checkout).
   customer_id         String?
@@ -541,4 +542,31 @@ model EmailLog {
 
   @@index([status, updated_at])
   @@map("email_logs")
+}
+
+/// Refunds issued through Razorpay. One row per refund request; an order is only "refunded" once processed refunds cover the amount paid.
+model Refund {
+  id                  String      @id @default(uuid())
+  order_id            String
+  order               RetailOrder @relation(fields: [order_id], references: [id], onDelete: Cascade)
+  razorpay_payment_id String
+  /// Set once Razorpay has accepted the request.
+  razorpay_refund_id  String?     @unique
+  /// Paise.
+  amount              Int
+  currency            String      @default("INR")
+  /// requested (saved, Razorpay not confirmed) | processing (Razorpay pending) | processed (completed) | failed
+  status              String      @default("requested")
+  reason              String?
+  /// Staff email, "system" for automatic recovery, or "razorpay dashboard" for a refund made outside the site.
+  requested_by        String
+  /// Stops a double click or retried request from refunding twice. Also sent to Razorpay as the receipt.
+  idempotency_key     String      @unique
+  error               String?
+  created_at          DateTime    @default(now())
+  updated_at          DateTime    @updatedAt
+  processed_at        DateTime?
+
+  @@index([order_id])
+  @@map("refunds")
 }

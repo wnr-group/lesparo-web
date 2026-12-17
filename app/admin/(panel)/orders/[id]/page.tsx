@@ -5,16 +5,21 @@ import { ActionForm } from "@/components/admin/forms";
 import { formatDate, PageHeader, Panel } from "@/components/admin/ui";
 import { requestDb } from "@/lib/db";
 import { ORDER_STATUSES, ORDER_STATUS_LABELS, PAYMENT_METHODS, PAYMENT_STATUSES } from "@/lib/validation/order";
-import { reconcileOrderAction, updateOrder } from "../actions";
+import { reconcileOrderAction, refundOrderAction, updateOrder } from "../actions";
+import { refundableAmount } from "@/lib/payments/core";
+
+const REFUND_LABEL: Record<string, string> = { requested: "Refund requested", processing: "Refund processing", processed: "Refund completed", failed: "Refund failed" };
 
 const money = (n: number, c: string) => new Intl.NumberFormat("en-IN", { style: "currency", currency: c, maximumFractionDigits: 0 }).format(n);
 
 export default async function OrderPage(props: PageProps<"/admin/orders/[id]">) {
   const { id } = await props.params;
   const db = await requestDb();
-  const order = await db.retailOrder.findUnique({ where: { id }, include: { items: true, payments: { orderBy: { created_at: "asc" } }, audits: { orderBy: { created_at: "desc" }, take: 20 } } });
+  const order = await db.retailOrder.findUnique({ where: { id }, include: { items: true, refunds: { orderBy: { created_at: "asc" } }, payments: { orderBy: { created_at: "asc" } }, audits: { orderBy: { created_at: "desc" }, take: 20 } } });
   if (!order) notFound();
   const online = order.payment_method === "razorpay";
+  // One key per page load: a double click or a resubmit of this form cannot refund twice.
+  const refundKey = crypto.randomUUID();
   const method = PAYMENT_METHODS[order.payment_method as keyof typeof PAYMENT_METHODS] ?? order.payment_method;
 
   return (
@@ -139,6 +144,29 @@ export default async function OrderPage(props: PageProps<"/admin/orders/[id]">) 
                   ))}
                 </ul>
               )}
+              {order.payment_status === "refund_due" && <p className="mt-4 border border-danger/40 bg-paper p-3 text-xs text-danger">Payment was received after this order was cancelled. It must be refunded: an automatic refund is attempted; if it does not complete, use the Refund form below.</p>}
+              {order.refunds.length > 0 && (
+                <ul className="mt-4 divide-y divide-line border-t border-line text-xs">
+                  {order.refunds.map((r) => (
+                    <li key={r.id} className="py-2">
+                      <span className="font-semibold">{REFUND_LABEL[r.status] ?? r.status}</span> · {money(r.amount / 100, r.currency)} · {formatDate(r.created_at, true)}
+                      <span className="block text-muted">by {r.requested_by}{r.reason ? ` · ${r.reason}` : ""}</span>
+                      {r.razorpay_refund_id ? <span className="block break-all font-mono text-muted">{r.razorpay_refund_id}</span> : null}
+                      {r.error ? <span className="block text-danger">{r.error}</span> : null}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {order.razorpay_payment_id && order.razorpay_amount !== null && ["paid", "refund_due", "partially_refunded"].includes(order.payment_status) && refundableAmount(order.razorpay_amount, order.refunds) > 0 && (
+                <div className="mt-4 border-t border-line pt-4">
+                  <p className="mb-2 text-xs text-muted">Refundable now: {money(refundableAmount(order.razorpay_amount, order.refunds) / 100, order.currency)}. The order shows as refunded only when Razorpay reports the refund as completed.</p>
+                  <ActionForm action={refundOrderAction.bind(null, order.id)} submitLabel="Refund through Razorpay" successMessage="Refund requested." className="space-y-2">
+                    <input type="hidden" name="key" value={refundKey} />
+                    <input name="amount" inputMode="decimal" placeholder="Amount in rupees (empty = refund all)" aria-label="Refund amount in rupees" className="field h-10 w-full py-0 text-sm" />
+                    <input name="reason" maxLength={200} placeholder="Reason (optional)" aria-label="Refund reason" className="field h-10 w-full py-0 text-sm" />
+                  </ActionForm>
+                </div>
+              )}
               <div className="mt-4">
                 <ActionForm action={reconcileOrderAction.bind(null, order.id)} submitLabel="Check with Razorpay" successMessage="Checked with Razorpay.">
                   <p className="text-xs text-muted">Re-reads this order&apos;s payments from Razorpay and settles the order the same way the webhook does.</p>
@@ -184,7 +212,7 @@ export default async function OrderPage(props: PageProps<"/admin/orders/[id]">) 
             <input id="trackingUrl" name="trackingUrl" type="url" defaultValue={order.tracking_url ?? ""} maxLength={500} placeholder="https://" className="field h-10 w-full" />
             <p className="mt-2 text-xs text-muted">Add tracking before marking the order Shipped: the customer is emailed once when the status changes.</p>
           </ActionForm>
-          {online && <p className="mt-3 text-xs text-muted">Payment status on online orders is set by Razorpay. Staff can only record a refund after payment.</p>}
+          {online && <p className="mt-3 text-xs text-muted">Payment status on online orders is set by Razorpay. Refund an online order with the Refund form.</p>}
         </Panel>
         {order.audits.length > 0 && (
           <Panel title="Change log">

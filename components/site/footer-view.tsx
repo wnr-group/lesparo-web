@@ -87,13 +87,13 @@ export function FooterView({ quote, footer, collections, preview = false }: { qu
               </div>
             </div>
             {footer.email && (
-              <aside aria-label="Customised T-shirts and track pants" className="relative flex w-full max-w-md shrink-0 items-center gap-4 rounded-3xl bg-indigo-deep py-6 pl-5 pr-6 text-white shadow-[0_18px_40px_-18px_rgb(18_22_76/0.7)] ring-2 ring-sun">
-                <span className="absolute -top-3 right-6 rounded-full bg-sun px-3 py-1 text-[0.68rem] font-extrabold uppercase tracking-wider text-ink">Custom orders</span>
-                <span className="grid size-16 shrink-0 place-items-center rounded-full bg-white">
-                  <Image src="/lesparo-logo-bird.png" alt="" width={44} height={44} className="size-11 object-contain" />
+              <aside aria-label="Customised T-shirts and track pants" className="relative mt-3 flex w-full max-w-md shrink-0 items-center gap-3 rounded-3xl bg-indigo-deep py-5 pl-4 pr-4 sm:gap-4 sm:py-6 sm:pl-5 sm:pr-6 text-white shadow-[0_18px_40px_-18px_rgb(18_22_76/0.7)] ring-2 ring-sun">
+                <span className="absolute -top-3 right-5 rounded-full bg-sun px-3 py-1 text-[0.68rem] font-extrabold uppercase tracking-wider text-ink">Custom orders</span>
+                <span className="grid size-12 shrink-0 place-items-center sm:size-16 rounded-full bg-white">
+                  <Image src="/lesparo-logo-bird.png" alt="" width={44} height={44} className="size-8 object-contain sm:size-11" />
                 </span>
-                <div>
-                  <p className="font-display text-xl font-extrabold uppercase leading-tight tracking-tight">Customised T-shirts &amp; Tracks</p>
+                <div className="min-w-0">
+                  <p className="font-display text-[1.05rem] font-extrabold uppercase leading-tight tracking-tight sm:text-xl">Customised <span className="whitespace-nowrap">T-shirts &amp; Tracks</span></p>
                   <p className="mt-1 text-sm text-white/75">For your team, company, school or event.</p>
                   <a href={`mailto:${footer.email}?subject=${encodeURIComponent("Customised T-shirts and tracks enquiry")}`} className="mt-3 inline-flex h-10 items-center rounded-full bg-sun px-5 text-sm font-bold text-ink transition-colors hover:bg-white">
                     Contact us

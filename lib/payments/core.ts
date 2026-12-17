@@ -37,13 +37,19 @@ export function verifyWebhookSignature(rawBody: string, signature: string, webho
   return safeEqualHex(expected, signature);
 }
 
-export type PaymentStatus = "pending" | "verifying" | "paid" | "failed" | "refunded";
+/** refund_due: money was captured for an order that is cancelled, so it must be refunded. partially_refunded: some, not all, of the payment was refunded. */
+export type PaymentStatus = "pending" | "verifying" | "paid" | "failed" | "refund_due" | "partially_refunded" | "refunded";
+
+/** Statuses where money has been received and the order is no longer waiting for a payment. */
+export const SETTLED_STATUSES = ["paid", "refund_due", "partially_refunded", "refunded"];
 
 /** What we know about a payment from Razorpay (Payment entity), reduced to the fields the decision needs. */
 export type GatewayPayment = { id: string; order_id: string | null; amount: number; currency: string; status: string };
 
 export type OrderForSettlement = {
   payment_status: string;
+  /** The fulfilment status. A captured payment on a cancelled order is not a normal sale. */
+  status?: string;
   razorpay_order_id: string | null;
   razorpay_amount: number | null;
   currency: string;
@@ -53,6 +59,8 @@ export type OrderForSettlement = {
 export type Settlement =
   /** First confirmed capture: mark the order paid. */
   | { action: "mark_paid" }
+  /** Captured, but the order was cancelled (and its stock returned) first. Never a normal paid order: the money must be refunded. */
+  | { action: "captured_after_cancel" }
   /** The order is already paid by this same payment (repeat callback or webhook): change nothing. */
   | { action: "already_paid" }
   /** The order is already paid by a different payment: keep the order, flag the new capture for refund. */
@@ -73,10 +81,10 @@ export function decideSettlement(order: OrderForSettlement, payment: GatewayPaym
   if (order.razorpay_amount === null || payment.amount !== order.razorpay_amount) return { action: "reject", reason: "amount_mismatch" };
   if (payment.currency !== order.currency) return { action: "reject", reason: "currency_mismatch" };
 
-  const settled = order.payment_status === "paid" || order.payment_status === "refunded";
+  const settled = SETTLED_STATUSES.includes(order.payment_status);
   switch (payment.status) {
     case "captured":
-      if (!settled) return { action: "mark_paid" };
+      if (!settled) return order.status === "cancelled" ? { action: "captured_after_cancel" } : { action: "mark_paid" };
       return order.razorpay_payment_id === payment.id ? { action: "already_paid" } : { action: "duplicate_capture" };
     case "authorized":
       return settled ? { action: "ignore" } : { action: "verifying" };
@@ -89,8 +97,10 @@ export function decideSettlement(order: OrderForSettlement, payment: GatewayPaym
 
 /** The order-level status after a payment event, never moving a settled order backwards. */
 export function nextOrderPaymentStatus(current: string, settlement: Settlement): string {
-  if (current === "paid" || current === "refunded") return current;
+  if (SETTLED_STATUSES.includes(current)) return current;
   switch (settlement.action) {
+    case "captured_after_cancel":
+      return "refund_due";
     case "mark_paid":
       return "paid";
     case "verifying":
@@ -117,4 +127,30 @@ export function safeEqualText(a: string | null | undefined, b: string | null | u
   const x = Buffer.from(a);
   const y = Buffer.from(b);
   return x.length === y.length && timingSafeEqual(x, y);
+}
+
+/** Paise that can still be refunded: what was paid, less every refund that is not failed (requested and processing ones count, so two requests cannot both take the same money). */
+export function refundableAmount(paid: number, refunds: { amount: number; status: string }[]): number {
+  return Math.max(0, paid - refunds.filter((r) => r.status !== "failed").reduce((n, r) => n + r.amount, 0));
+}
+
+/** Razorpay refund status to ours: pending is "processing", processed is "processed", failed is "failed". */
+export function refundStatusFrom(razorpayStatus: string): "processing" | "processed" | "failed" {
+  if (razorpayStatus === "processed") return "processed";
+  if (razorpayStatus === "failed") return "failed";
+  return "processing";
+}
+
+const REFUND_RANK: Record<string, number> = { requested: 0, processing: 1, failed: 2, processed: 3 };
+
+/** A refund only moves forward: a late "processing" event never undoes "processed", and a late "failed" never undoes it either. */
+export function mergeRefundStatus(current: string, incoming: string): string {
+  return (REFUND_RANK[incoming] ?? 0) >= (REFUND_RANK[current] ?? 0) ? incoming : current;
+}
+
+/** The order's payment status from what has actually been refunded. Only processed refunds count, never requested ones. */
+export function paymentStatusAfterRefunds(paid: number, processed: number, current: string): string {
+  if (processed >= paid && paid > 0) return "refunded";
+  if (processed > 0) return "partially_refunded";
+  return current;
 }

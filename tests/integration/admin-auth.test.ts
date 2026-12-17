@@ -402,6 +402,7 @@ describe.skipIf(!TEST_DB)("admin authentication (Supabase Auth, real database)",
       ["enquiries", "retryIntegrationJob", () => [U], false],
       ["orders", "updateOrder", () => [U, prev, fd({ status: "shipped", paymentStatus: "paid" })], false],
       ["orders", "reconcileOrderAction", () => [U], false],
+      ["orders", "refundOrderAction", () => [U, prev, fd({ amount: "10", key: "refund-key-0001" })], true],
       ["pricing", "savePrices", () => [prev, fd()], true],
       ["products", "saveProduct", () => [null, prev, fd({ name: "Hacked" })], true],
       ["products", "setArchived", () => [U, true], true],
@@ -466,12 +467,17 @@ describe.skipIf(!TEST_DB)("admin authentication (Supabase Auth, real database)",
     });
 
     it("a refund on a Razorpay order needs an administrator, not just sales", async () => {
-      const { updateOrder } = await import(path("orders"));
+      const { updateOrder, refundOrderAction } = await import(path("orders"));
       const order = await prisma.retailOrder.findFirstOrThrow();
       await prisma.retailOrder.update({ where: { id: order.id }, data: { payment_method: "razorpay", payment_status: "paid" } });
       await signInAs(sales.email);
-      const refused = await updateOrder(order.id, {}, fd({ status: order.status, paymentStatus: "refunded" }));
+      // Sales cannot start a Razorpay refund.
+      const refused = await refundOrderAction(order.id, {}, fd({ amount: "10", key: "refund-key-0002" }));
       expect(refused.error).toMatch(/Administrator access is required/);
+      expect(await prisma.refund.count({ where: { order_id: order.id } })).toBe(0);
+      // Nobody can mark a Razorpay order refunded by typing it: the status only changes when Razorpay reports the refund.
+      const typed = await updateOrder(order.id, {}, fd({ status: order.status, paymentStatus: "refunded" }));
+      expect(typed.error).toMatch(/managed through Razorpay/);
       expect((await prisma.retailOrder.findUniqueOrThrow({ where: { id: order.id } })).payment_status).toBe("paid");
     });
   });

@@ -9,6 +9,7 @@ import { updateTag } from "next/cache";
 import { CATALOGUE_TAG } from "@/lib/catalogue/queries";
 import { notifyOrderStatus } from "@/lib/email/notifications";
 import { reconcileOrder } from "@/lib/services/payments";
+import { requestRefund } from "@/lib/services/refunds";
 import { ORDER_STATUSES, PAYMENT_STATUSES } from "@/lib/validation/order";
 
 export type ActionState = { ok?: boolean; error?: string; fields?: Record<string, string> };
@@ -24,7 +25,7 @@ const schema = z.object({
 
 /**
  * Staff can move an order through fulfilment. Payment status on an online (Razorpay) order is owned by the
- * verified payment flow: staff may only record a refund once it has been paid, and every change is written to the audit log.
+ * verified payment flow and by Razorpay refund reports, and every change is written to the audit log.
  * Anything else about a Razorpay payment is corrected with "Check with Razorpay", which asks Razorpay rather than trusting a typed value.
  */
 export async function updateOrder(id: string, _prev: ActionState, fd: FormData): Promise<ActionState> {
@@ -42,9 +43,8 @@ export async function updateOrder(id: string, _prev: ActionState, fd: FormData):
     // Cancelling returned the order's units to stock. Reopening it would leave a live order with no stock behind it,
     // so a cancelled order stays cancelled: place a new order instead.
     if (order.status === "cancelled" && status !== "cancelled") return { error: "A cancelled order cannot be reopened because its stock was returned. Place a new order instead." };
-    if (order.payment_method === "razorpay" && paymentChanged && !(paymentStatus === "refunded" && order.payment_status === "paid"))
-      return { error: "This payment is managed through Razorpay. Use “Check with Razorpay” to refresh it, or record a refund once an order is paid." };
-    if (paymentChanged && paymentStatus === "refunded" && order.payment_method === "razorpay") await requireAdmin();
+    // Razorpay orders are never marked refunded by typing it: a refund is requested below and the order becomes refunded only when Razorpay reports it processed.
+    if (order.payment_method === "razorpay" && paymentChanged) return { error: "This payment is managed through Razorpay. Use “Check with Razorpay” to refresh it, or the Refund form to refund it." };
 
     const actor = session.email ?? session.userId;
     const cancelling = status === "cancelled" && order.status !== "cancelled";
@@ -82,6 +82,31 @@ export async function reconcileOrderAction(id: string): Promise<ActionState> {
   } catch (err) {
     if (err instanceof AuthorizationError) return { error: err.message };
     console.error("[admin/orders/reconcile]", err);
+    return { error: "Something went wrong. Please try again." };
+  }
+}
+
+const refundSchema = z.object({
+  amount: z.string().trim().regex(/^(\d{1,7}(\.\d{1,2})?)?$/, "Enter the amount in rupees, for example 250 or 250.50, or leave it empty to refund everything.").optional(),
+  reason: optionalText(200),
+  key: z.string().regex(/^[A-Za-z0-9_-]{10,64}$/, "Reload the page and try again."),
+});
+
+/** Refunds an online order through Razorpay (admins only). Empty amount refunds everything still refundable. */
+export async function refundOrderAction(id: string, _prev: ActionState, fd: FormData): Promise<ActionState> {
+  try {
+    const session = await requireAdmin();
+    const orderId = z.uuid().parse(id);
+    const parsed = refundSchema.safeParse(Object.fromEntries(fd.entries()));
+    if (!parsed.success) return { error: parsed.error.issues[0].message };
+    const amountPaise = parsed.data.amount ? Math.round(Number(parsed.data.amount) * 100) : null;
+    const result = await requestRefund({ orderId, amountPaise, reason: parsed.data.reason, actor: session.email ?? session.userId, idempotencyKey: parsed.data.key });
+    if (!result.ok) return { error: result.message };
+    refresh();
+    return { ok: true };
+  } catch (err) {
+    if (err instanceof AuthorizationError) return { error: err.message };
+    console.error("[admin/orders/refund]", err instanceof Error ? err.message : "unknown");
     return { error: "Something went wrong. Please try again." };
   }
 }

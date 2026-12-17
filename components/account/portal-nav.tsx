@@ -17,7 +17,7 @@ const LINKS = [
 export function PortalNav({ name, email }: { name: string; email: string }) {
   const pathname = usePathname();
   return (
-    <nav aria-label="Account" className="lg:sticky lg:top-28 lg:self-start">
+    <nav aria-label="Account" className="min-w-0 lg:sticky lg:top-28 lg:self-start">
       <div className="hidden border-b border-line pb-5 lg:block">
         <p className="truncate font-display text-xl font-bold">{name}</p>
         <p className="truncate text-sm text-muted">{email}</p>
