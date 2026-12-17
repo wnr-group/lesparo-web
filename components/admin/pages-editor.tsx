@@ -141,7 +141,7 @@ export function AboutEditor({ initial }: { initial: AboutContent }) {
         </Items>
       </Section>
 
-      <Section {...section("visit", "7. Visit or call", "The closing block with the address. The address itself is set under Contact page")}>
+      <Section {...section("visit", "7. Visit or call", "The closing block with the addresses. The addresses themselves are set under Contact page")}>
         <Text label="Small label" value={c.visit.label} max={40} onChange={(label) => set("visit", { label })} />
         <div className="grid gap-3 sm:grid-cols-2">
           <Text label="First button" value={c.visit.shopLabel} max={30} onChange={(shopLabel) => set("visit", { shopLabel })} />
@@ -290,11 +290,13 @@ export function ContactEditor({ initial }: { initial: ContactContent }) {
         </Items>
       </Section>
 
-      <Section {...section("visit", "4. Visit", "The address and the map link")}>
+      <Section {...section("visit", "4. Visit", "The two office addresses and the map link")}>
         <Text label="Heading" value={c.visit.heading} max={30} onChange={(heading) => set("visit", { heading })} />
-        <Text label="Name shown above the address" value={c.visit.name} max={80} onChange={(name) => set("visit", { name })} />
-        <Text label="Address, one line each (up to 8)" rows={5} value={c.visit.address.join("\n")} max={600} onChange={(v) => set("visit", { address: v.split("\n").slice(0, 8) })} />
-        <Text label="Map link words" value={c.visit.mapLabel} max={40} onChange={(mapLabel) => set("visit", { mapLabel })} />
+        <Text label="Corporate office: name shown above the address" value={c.visit.name} max={80} onChange={(name) => set("visit", { name })} />
+        <Text label="Corporate office: address, one line each (up to 8)" rows={5} value={c.visit.address.join("\n")} max={600} onChange={(v) => set("visit", { address: v.split("\n").slice(0, 8) })} />
+        <Text label="Admin office: name shown above the address" value={c.visit.adminLabel} max={40} onChange={(adminLabel) => set("visit", { adminLabel })} />
+        <Text label="Admin office: address, one line each (empty hides it)" rows={3} value={c.visit.adminAddress.join("\n")} max={600} onChange={(v) => set("visit", { adminAddress: v.split("\n").slice(0, 8) })} />
+        <Text label="Map link words (opens the corporate office)" value={c.visit.mapLabel} max={40} onChange={(mapLabel) => set("visit", { mapLabel })} />
       </Section>
 
       <Section {...section("bulk", "5. Wholesale note", "The grey strip at the bottom")}>
