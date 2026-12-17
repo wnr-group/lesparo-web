@@ -31,19 +31,19 @@ export function WhyPreview({ content = DEFAULT_WHY }: { content?: WhyContent }) 
   ].filter(Boolean) as { icon: typeof Factory; tint: string; label: string; big: React.ReactNode; sub: string }[];
   return (
     <section aria-labelledby="why-home-heading" className={`${whySans.className} py-16 lg:py-24`} style={{ color: "#16201c", background: "linear-gradient(180deg, #f8f1f3 0%, #fbf6ee 55%, #eef3ec 100%)" }}>
-      <div className="mx-auto grid w-full max-w-page items-center gap-12 px-5 sm:px-8 lg:grid-cols-[1.05fr_1fr] lg:gap-16 lg:px-12">
+      <div className="mx-auto grid w-full max-w-page grid-cols-1 items-center gap-12 px-5 sm:px-8 lg:grid-cols-[1.05fr_1fr] lg:gap-16 lg:px-12">
         <div>
           <p data-reveal="up" className="text-[0.78rem] font-semibold uppercase tracking-[0.28em] text-[#16201c]/70">Why LESPARO</p>
           <h2 id="why-home-heading" data-reveal="mask" className="mt-4 text-[clamp(2.2rem,1.3rem+3.2vw,4rem)] font-semibold leading-[1.04] tracking-[-0.02em]">Why Businesses Choose LESPARO</h2>
           <p data-reveal="up" className="mt-5 max-w-lg text-[1.12rem] leading-[1.75] text-[#16201c]/75">Manufacturing strength. Regional reach. Trusted partnerships.</p>
           <ul className="mt-8 grid gap-3">
             {cards.map((c, k) => (
-              <li key={c.label} data-reveal="up" style={{ background: c.tint, ["--delay" as string]: `${k * 70}ms` }} className="flex items-center gap-5 rounded-3xl px-6 py-5">
+              <li key={c.label} data-reveal="up" style={{ background: c.tint, ["--delay" as string]: `${k * 70}ms` }} className="flex items-center gap-3 rounded-3xl px-4 py-5 sm:gap-5 sm:px-6">
                 <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-white/80 text-[#17302a] shadow-sm">
                   <c.icon className="size-5" aria-hidden />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold uppercase tracking-[0.14em] text-[#16201c]/65">{c.label}</p>
+                  <p className="text-sm font-semibold uppercase tracking-[0.06em] text-[#16201c]/65 sm:tracking-[0.14em]">{c.label}</p>
                   <p className="text-sm text-[#16201c]/60">{c.sub}</p>
                 </div>
                 <p className="text-[clamp(1.8rem,1.4rem+1.4vw,2.6rem)] font-semibold leading-none tracking-tight">{c.big}</p>
