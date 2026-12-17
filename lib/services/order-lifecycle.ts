@@ -13,7 +13,7 @@ export const paymentDeadline = (from = new Date()) => new Date(from.getTime() + 
  *    so a payment that lands during the run is never cancelled, and running this twice returns the units once.
  * Returns the ids it cancelled. The caller refreshes the cached catalogue (server actions use updateTag, routes use revalidateTag).
  */
-export async function expireUnpaidOrders(now = new Date(), limit = 50): Promise<string[]> {
+export async function expireUnpaidOrders(now = new Date(), limit = 50, safeToCancel?: (orderId: string) => Promise<boolean>): Promise<string[]> {
   const due = await prisma.retailOrder.findMany({
     where: { payment_method: "razorpay", status: { not: "cancelled" }, payment_status: { in: ["pending", "failed"] }, payment_due_at: { lt: now } },
     select: { id: true },
@@ -22,6 +22,8 @@ export async function expireUnpaidOrders(now = new Date(), limit = 50): Promise<
   });
   const cancelled: string[] = [];
   for (const { id } of due) {
+    // A buyer may have paid while both the callback and the webhook were lost: the caller can check with the gateway first.
+    if (safeToCancel && !(await safeToCancel(id))) continue;
     const done = await prisma.$transaction(async (tx) => {
       const moved = await tx.retailOrder.updateMany({ where: { id, status: { not: "cancelled" }, payment_status: { in: ["pending", "failed"] } }, data: { status: "cancelled" } });
       if (moved.count !== 1) return false;

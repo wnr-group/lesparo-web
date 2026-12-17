@@ -1,8 +1,9 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { prisma } from "@/lib/db";
-import { decideSettlement, mergePaymentStatus, nextOrderPaymentStatus, orderAmountPaise, safeEqualText, verifyCheckoutSignature, verifyWebhookSignature, type GatewayPayment, type Settlement } from "@/lib/payments/core";
+import { decideSettlement, SETTLED_STATUSES, mergePaymentStatus, nextOrderPaymentStatus, orderAmountPaise, safeEqualText, verifyCheckoutSignature, verifyWebhookSignature, type GatewayPayment, type Settlement } from "@/lib/payments/core";
 import { createGateway, razorpayConfig, type RazorpayGateway } from "@/lib/payments/razorpay";
+import { recordRemoteRefund, refundCapturedAfterCancel, syncOrderRefunds } from "@/lib/services/refunds";
 import { notifyPaymentFailed, notifyPaymentSuccess } from "@/lib/email/notifications";
 import { hitRateLimit, rateLimitKey } from "@/lib/services/enquiries";
 import { paymentDeadline } from "@/lib/services/order-lifecycle";
@@ -96,13 +97,16 @@ export async function createPaymentSession(orderNumber: string, token: string, c
 
 type OrderForApply = Pick<OrderRow, "id" | "payment_status" | "razorpay_order_id" | "razorpay_amount" | "currency" | "razorpay_payment_id">;
 
+/** Payment states in which an order is still waiting for money. */
+const AWAITING = ["pending", "verifying", "failed"];
+
 /** Records the payment attempt and moves the order forward according to decideSettlement. Safe to call any number of times. */
-async function applyPayment(order: OrderForApply, payment: GatewayPayment, extra: { method?: string | null; errorCode?: string | null; errorDescription?: string | null } = {}): Promise<Settlement> {
+async function applyPayment(order: OrderForApply, payment: GatewayPayment, extra: { method?: string | null; errorCode?: string | null; errorDescription?: string | null } = {}, gw: RazorpayGateway | null = gateway()): Promise<Settlement> {
   // Set inside the transaction, acted on only after it commits. The emails are deduplicated per order / payment, so repeats are harmless.
-  let notice = null as "paid" | "failed" | null;
+  let notice = null as "paid" | "failed" | "refund_due" | null;
   const settled = await prisma.$transaction(async (tx) => {
     // Re-read inside the transaction so two concurrent deliveries decide against the same, latest state.
-    const current = await tx.retailOrder.findUnique({ where: { id: order.id }, select: { payment_status: true, razorpay_order_id: true, razorpay_amount: true, currency: true, razorpay_payment_id: true } });
+    const current = await tx.retailOrder.findUnique({ where: { id: order.id }, select: { status: true, payment_status: true, razorpay_order_id: true, razorpay_amount: true, currency: true, razorpay_payment_id: true } });
     if (!current) return { action: "ignore" } as Settlement;
     const settlement = decideSettlement(current, payment);
     if (settlement.action === "reject" && settlement.reason === "order_mismatch") {
@@ -120,9 +124,29 @@ async function applyPayment(order: OrderForApply, payment: GatewayPayment, extra
     });
 
     const next = nextOrderPaymentStatus(current.payment_status, settlement);
+    /** Money arrived for a cancelled order (its stock is already back on sale): flag it for refund, never treat it as a sale. */
+    const flagRefundDue = async () => {
+      const moved = await tx.retailOrder.updateMany({ where: { id: order.id, payment_status: { in: AWAITING } }, data: { payment_status: "refund_due", payment_verified: true, razorpay_payment_id: payment.id, paid_at: new Date() } });
+      if (moved.count !== 1) return;
+      await tx.orderAudit.create({ data: { order_id: order.id, actor: "system", action: "payment_after_cancel", from_value: "cancelled", to_value: `captured ${payment.id}: refund due` } });
+      notice = "refund_due";
+    };
     if (settlement.action === "mark_paid") {
-      await tx.retailOrder.update({ where: { id: order.id }, data: { payment_status: "paid", payment_verified: true, razorpay_payment_id: payment.id, paid_at: new Date() } });
-      notice = "paid";
+      // Conditional on the order not being cancelled and still awaiting payment, so a cancellation that commits first wins at the row
+      // and a payment that commits first stops the cancellation (which has the same kind of condition).
+      const moved = await tx.retailOrder.updateMany({ where: { id: order.id, status: { not: "cancelled" }, payment_status: { in: AWAITING } }, data: { payment_status: "paid", payment_verified: true, razorpay_payment_id: payment.id, paid_at: new Date() } });
+      if (moved.count === 1) notice = "paid";
+      else {
+        const now = await tx.retailOrder.findUnique({ where: { id: order.id }, select: { status: true, payment_status: true, razorpay_payment_id: true } });
+        if (now?.status === "cancelled" && AWAITING.includes(now.payment_status)) await flagRefundDue();
+        // Another payment settled the order first (two captures at the same moment): this one is a duplicate and needs a refund.
+        else if (now && SETTLED_STATUSES.includes(now.payment_status) && now.razorpay_payment_id !== payment.id) {
+          await tx.payment.update({ where: { razorpay_payment_id: payment.id }, data: { duplicate: true } });
+          log("duplicate capture: refund needed", { order: order.id, payment: payment.id });
+        }
+      }
+    } else if (settlement.action === "captured_after_cancel") {
+      await flagRefundDue();
     } else if (next !== current.payment_status) {
       await tx.retailOrder.update({ where: { id: order.id }, data: { payment_status: next } });
     }
@@ -132,6 +156,7 @@ async function applyPayment(order: OrderForApply, payment: GatewayPayment, extra
     return settlement;
   });
   if (notice === "paid") notifyPaymentSuccess(order.id);
+  else if (notice === "refund_due") await refundCapturedAfterCancel(order.id, gw);
   else if (notice === "failed") notifyPaymentFailed(order.id, payment.id);
   return settled;
 }
@@ -170,7 +195,7 @@ export async function verifyCheckoutPayment(input: VerifyInput, clientId: string
     return { ok: true, paymentStatus: "verifying" };
   }
 
-  const settlement = await applyPayment(order, payment);
+  const settlement = await applyPayment(order, payment, {}, gw);
   if (settlement.action === "reject") return { ok: false, status: 400, message: "This payment does not match the order." };
   const fresh = await prisma.retailOrder.findUnique({ where: { id: order.id }, select: { payment_status: true } });
   return { ok: true, paymentStatus: fresh?.payment_status ?? "verifying" };
@@ -184,12 +209,12 @@ export type WebhookResult = { status: number; body: string };
 
 type WebhookPayload = {
   event?: string;
-  payload?: { payment?: { entity?: Record<string, unknown> }; order?: { entity?: Record<string, unknown> } };
+  payload?: { payment?: { entity?: Record<string, unknown> }; refund?: { entity?: Record<string, unknown> }; order?: { entity?: Record<string, unknown> } };
 };
 
 const str = (v: unknown) => (typeof v === "string" ? v : null);
 
-export async function processWebhook(rawBody: string, signature: string, eventIdHeader: string | null): Promise<WebhookResult> {
+export async function processWebhook(rawBody: string, signature: string, eventIdHeader: string | null, gw: RazorpayGateway | null = gateway()): Promise<WebhookResult> {
   const config = razorpayConfig();
   if (!config?.webhookSecret) return { status: 503, body: "webhook not configured" };
   // The signature is checked against the exact bytes received, before any parsing.
@@ -218,6 +243,18 @@ export async function processWebhook(rawBody: string, signature: string, eventId
   }
 
   let outcome = "ignored";
+  const refundEntity = data.payload?.refund?.entity;
+  if (type.startsWith("refund.") && refundEntity) {
+    // refund.created / processed / failed: the refund's own status says what happened, so the event name only decides whether to look.
+    const id = str(refundEntity.id);
+    const paymentId = str(refundEntity.payment_id) ?? razorpayPaymentId;
+    if (id && paymentId && type !== "refund.speed_changed") {
+      const notes = refundEntity.notes && typeof refundEntity.notes === "object" ? (refundEntity.notes as Record<string, unknown>) : null;
+      outcome = `refund:${await recordRemoteRefund({ id, payment_id: paymentId, amount: Number(refundEntity.amount), status: str(refundEntity.status) ?? "", receipt: str(refundEntity.receipt), notes }, "razorpay")}`;
+    }
+    await prisma.paymentEvent.updateMany({ where: { event_id: eventId }, data: { processed_at: new Date(), outcome } });
+    return { status: 200, body: "ok" };
+  }
   const handled = ["payment.captured", "payment.failed", "payment.authorized", "order.paid"];
   if (handled.includes(type) && entity && razorpayPaymentId && razorpayOrderId) {
     const order = await prisma.retailOrder.findUnique({ where: { razorpay_order_id: razorpayOrderId }, select: { id: true, payment_status: true, razorpay_order_id: true, razorpay_amount: true, currency: true, razorpay_payment_id: true } });
@@ -225,7 +262,7 @@ export async function processWebhook(rawBody: string, signature: string, eventId
       outcome = "unknown_order";
     } else {
       const payment: GatewayPayment = { id: razorpayPaymentId, order_id: razorpayOrderId, amount: Number(entity.amount), currency: str(entity.currency) ?? "", status: str(entity.status) ?? "" };
-      const settlement = await applyPayment(order, payment, { method: str(entity.method), errorCode: str(entity.error_code), errorDescription: str(entity.error_description) });
+      const settlement = await applyPayment(order, payment, { method: str(entity.method), errorCode: str(entity.error_code), errorDescription: str(entity.error_description) }, gw);
       outcome = settlement.action === "reject" ? `rejected:${settlement.reason}` : settlement.action;
     }
   }
@@ -284,7 +321,25 @@ export async function reconcileOrder(orderId: string, gw: RazorpayGateway | null
   }
   // Captured payments first, so a paid order is settled before any failed attempt is recorded.
   const sorted = [...payments].sort((a, b) => Number(b.status === "captured") - Number(a.status === "captured"));
-  for (const p of sorted) await applyPayment((await prisma.retailOrder.findUnique({ where: { id: orderId }, select: { id: true, payment_status: true, razorpay_order_id: true, razorpay_amount: true, currency: true, razorpay_payment_id: true } })) ?? order, p);
+  for (const p of sorted) await applyPayment((await prisma.retailOrder.findUnique({ where: { id: orderId }, select: { id: true, payment_status: true, razorpay_order_id: true, razorpay_amount: true, currency: true, razorpay_payment_id: true } })) ?? order, p, {}, gw);
+  // Refunds too: a refund Razorpay finished (or one we never heard back about) is brought in line.
+  await syncOrderRefunds(orderId, gw);
   const after = await prisma.retailOrder.findUnique({ where: { id: orderId }, select: { payment_status: true } });
   return { ok: true, message: `Checked ${payments.length} payment${payments.length === 1 ? "" : "s"} with Razorpay. Payment status: ${after?.payment_status}.` };
+}
+
+// ---------------------------------------------------------------------------
+// 6. Before an unpaid order is cancelled, ask Razorpay whether it was actually paid
+// ---------------------------------------------------------------------------
+
+/**
+ * Passed to expireUnpaidOrders. An order that never reached Razorpay can be cancelled. One that did is first settled from
+ * Razorpay's own records (so a payment whose callback and webhook were both lost still marks the order paid); it is cancelled
+ * only if Razorpay answered, and the cancel itself re-checks that the order is still unpaid.
+ */
+export async function safeToCancelOrder(orderId: string, gw: RazorpayGateway | null = gateway()): Promise<boolean> {
+  const order = await prisma.retailOrder.findUnique({ where: { id: orderId }, select: { razorpay_order_id: true } });
+  if (!order?.razorpay_order_id) return true;
+  const result = await reconcileOrder(orderId, gw);
+  return result.ok;
 }

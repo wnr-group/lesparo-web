@@ -7,6 +7,7 @@ import { getCustomer } from "@/lib/auth/customer";
 import { notifyOrderPlaced } from "@/lib/email/notifications";
 import { fieldErrors } from "@/lib/services/enquiry-form";
 import { expireUnpaidOrders } from "@/lib/services/order-lifecycle";
+import { safeToCancelOrder } from "@/lib/services/payments";
 import { placeOrder } from "@/lib/services/orders";
 import { orderSchema } from "@/lib/validation/order";
 
@@ -36,7 +37,7 @@ export async function placeOrderAction(_prev: CheckoutState, fd: FormData): Prom
   let result;
   try {
     // Unpaid online orders past their deadline give their stock back before this order looks for it.
-    if ((await expireUnpaidOrders()).length) updateTag(CATALOGUE_TAG);
+    if ((await expireUnpaidOrders(new Date(), 50, safeToCancelOrder)).length) updateTag(CATALOGUE_TAG);
     // A signed-in customer's order is attached to their account; guest checkout stays as it was.
     const me = await getCustomer();
     result = await placeOrder(parsed.data, clientId, me?.id ?? null);
