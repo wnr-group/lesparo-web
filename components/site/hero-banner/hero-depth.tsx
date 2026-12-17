@@ -67,6 +67,18 @@ const PHONE_ART: Record<string, "left" | "right"> = {
   "lesparo-fitness-premium": "left",
   "lesparo-brand-thread-bird-big-logo": "left",
 };
+/**
+ * Headline sizes on phones and tablets, in cqw (1% of the banner width), so the words grow and shrink with the screen. Each is
+ * set to stay inside the banner and in the clear space above the people: t the first line, h the second, w the block width in %.
+ */
+const PHONE_TYPE: Record<string, { t: number; h: number; w: number }> = {
+  "lesparo-gym-premium": { t: 15, h: 5, w: 92 },
+  "lesparo-basketball-premium": { t: 13, h: 5, w: 92 },
+  "lesparo-street-premium": { t: 11.5, h: 4.2, w: 92 },
+  "lesparo-casual-premium": { t: 10.5, h: 5, w: 92 },
+  "lesparo-hoodie-premium": { t: 8, h: 8, w: 92 },
+  "lesparo-fitness-premium": { t: 9, h: 4.6, w: 64 },
+};
 /** Drops the full stop at the end of a line, so headlines and tags read cleanly. */
 export const dot = (t: string) => t.replace(/\.+$/, "");
 /** A headline set letter by letter: each letter springs up in turn, then floats gently. Words stay whole, so lines never break mid-word. */
@@ -125,7 +137,7 @@ export function HeroDepth({ slides, hold, look }: { slides: BannerSlide[]; /** A
 
   return (
     <section aria-roledescription="carousel" aria-label="LESPARO campaigns" className="py-3 sm:py-5">
-      <div ref={root} onPointerMove={drift} tabIndex={0} onKeyDown={(e) => { if (e.key === "ArrowRight") go(i + 1); if (e.key === "ArrowLeft") go(i - 1); }} onTouchStart={(e) => (touch.current = e.touches[0].clientX)} onTouchEnd={(e) => { const dx = e.changedTouches[0].clientX - touch.current; if (Math.abs(dx) > 50) go(i + (dx < 0 ? 1 : -1)); }} className={`hd relative mx-auto [container-type:inline-size] aspect-square w-[calc(100%-1.5rem)] overflow-hidden rounded-[1rem] sm:aspect-auto sm:h-[min(43.5rem,calc(100svh-7rem))] sm:min-h-[28rem] sm:w-[calc(100%-2.5rem)] sm:rounded-[2rem]`} style={{ background: "#e9e1d4", ...(look ? ({ "--hd-ink": look.ink, "--hd-text": look.text } as React.CSSProperties) : {}) }}>
+      <div ref={root} onPointerMove={drift} tabIndex={0} onKeyDown={(e) => { if (e.key === "ArrowRight") go(i + 1); if (e.key === "ArrowLeft") go(i - 1); }} onTouchStart={(e) => (touch.current = e.touches[0].clientX)} onTouchEnd={(e) => { const dx = e.changedTouches[0].clientX - touch.current; if (Math.abs(dx) > 50) go(i + (dx < 0 ? 1 : -1)); }} className={`hd relative mx-auto [container-type:inline-size] aspect-square w-[min(100%-1.5rem,max(20rem,100svh-9rem))] overflow-hidden rounded-[1rem] sm:rounded-[2rem] lg:aspect-auto lg:h-[min(43.5rem,calc(100svh-7rem),52vw)] lg:min-h-[28rem] lg:w-[calc(100%-2.5rem)]`} style={{ background: "#e9e1d4", ...(look ? ({ "--hd-ink": look.ink, "--hd-text": look.text } as React.CSSProperties) : {}) }}>
         {slides.map((s, n) => {
           const on = n === i;
           const d = DEPTH[keyOf(s.image)] ?? { tone: s.ink ?? DEFAULT.ink, edge: s.card ?? DEFAULT.card, fs: 5, boxes: [{ part: "both" as const, left: 5, w: 40, align: "left" as const }] };
@@ -147,28 +159,45 @@ export function HeroDepth({ slides, hold, look }: { slides: BannerSlide[]; /** A
                 // The client's artwork, whole. The file has spare soft backdrop above and below, so trimming to the banner shape never reaches the design.
                 <Image src={s.image + BRAND_VERSION} alt={on ? s.alt : ""} fill priority={n === 0} unoptimized sizes="(min-width:1024px) 100vw, 0px" className="hidden object-cover lg:block" />
               ) : (
-                <Image src={s.image} unoptimized={d.full} alt={on ? s.alt : ""} fill priority={n === 0} sizes="(min-width:640px) 100vw, 0px" className="hidden object-cover sm:block" style={{ objectPosition: d.focus ?? s.focus }} />
+                <Image src={s.image} unoptimized={d.full} alt={on ? s.alt : ""} fill priority={n === 0} sizes="(min-width:1024px) 100vw, 0px" className="hidden object-cover lg:block" style={{ objectPosition: d.focus ?? s.focus }} />
               )}
-              <Image src={d.brand ? phoneSrc + BRAND_VERSION : phoneSrc} alt={on ? s.alt : ""} fill priority={n === 0} sizes={d.brand ? "(min-width:1024px) 0px, 100vw" : "(min-width:640px) 0px, 100vw"} className={`${d.brand ? "lg:hidden" : "sm:hidden"} ${s.imagePhone || art ? "object-cover" : "object-contain"}`} />
+              <Image src={d.brand ? phoneSrc + BRAND_VERSION : phoneSrc} alt={on ? s.alt : ""} fill priority={n === 0} sizes="(min-width:1024px) 0px, 100vw" className={`lg:hidden ${s.imagePhone || art ? "object-cover" : "object-contain"}`} />
 
-              {/* Phones: the headline sits on the picture itself, in the clear space above the people. */}
-              {d.boxes.length > 0 && (
-                <div className={`pointer-events-none absolute top-[4%] z-[4] ${d.phoneColumn ? "max-w-[56%]" : "max-w-[72%]"} sm:hidden ${art === "right" ? "right-4 text-right" : "left-4"}`}>
-                  {tag && (
-                    <p className="mb-1.5 font-sans text-[0.68rem] font-extrabold tracking-[0.2em]" style={{ color: pr.phoneFg ?? pr.tag ?? pr.fg, textShadow: "none", ...(lk?.eyebrow && { fontWeight: lk.eyebrow.w, letterSpacing: lk.eyebrow.ls }) }}>
-                      {tag}
+              {/* Phones and tablets: the headline sits on the picture itself, in the clear space above the people. */}
+              {d.boxes.length > 0 && (() => {
+                const size = PHONE_TYPE[keyOf(s.image)] ?? { t: 11, h: 5, w: 80 };
+                const fg = pr.phoneFg ?? pr.fg;
+                // A thin halo in the opposite tone keeps the letters readable over any part of the photograph.
+                const light = /^#(f|e)/i.test(fg);
+                const halo = light ? "0 1px 2px rgb(20 12 8 / 0.75), 0 0 14px rgb(20 12 8 / 0.45)" : "0 1px 2px rgb(255 255 255 / 0.9), 0 0 14px rgb(255 255 255 / 0.7)";
+                const mixed = (text: string, mix?: [{ w: number; c?: string }, { w: number; c?: string }]) =>
+                  mix ? text.split(" ").map((w, k, all) => <span key={k} style={{ fontWeight: mix[k === all.length - 1 && k ? 1 : 0].w > 400 ? 800 : 400, color: mix[k === all.length - 1 && k ? 1 : 0].c }}>{k ? " " : ""}{w}</span>) : text;
+                return (
+                  <div className={`pointer-events-none absolute top-[4%] z-[4] lg:hidden ${art === "right" ? "right-[4%] text-right" : "left-[4%]"}`} style={{ width: `${size.w}%`, textShadow: halo }}>
+                    {tag && (
+                      <p className="mb-[1.6cqw] font-sans font-bold tracking-[0.14em]" style={{ fontSize: "max(0.7rem, 3cqw)", lineHeight: 1.3, color: pr.tag ?? fg }}>
+                        {tag}
+                      </p>
+                    )}
+                    <p role="heading" aria-level={2} style={{ color: fg, fontSize: `${size.t}cqw`, fontFamily: ty.fam, fontWeight: Math.max(ty.w, 400), fontStyle: ty.it ? "italic" : "normal", textTransform: ty.up ? "uppercase" : "none", letterSpacing: ty.ls, lineHeight: 1.08, textWrap: "balance" }}>
+                      {lk?.titleImage ? (
+                        <>
+                          <span className="sr-only">{dot(s.title)}</span>
+                          <img src={lk.titleImage.src} alt="" aria-hidden width={1400} height={Math.round(1400 * lk.titleImage.ratio)} className={art === "right" ? "ml-auto" : ""} style={{ width: "62cqw", height: "auto", marginBottom: "-4cqw" }} />
+                        </>
+                      ) : (
+                        <span className="block">{mixed(dot(s.title), lk?.mixTitle)}</span>
+                      )}
+                      <span className="mt-[1.4cqw] block" style={{ color: pr.hl, fontSize: `${size.h}cqw`, fontFamily: ty.hlFam, fontWeight: Math.max(ty.hlW ?? 500, 500), fontStyle: ty.hlIt ? "italic" : undefined, letterSpacing: `min(${ty.hlLs ?? "0em"}, 0.2em)`, textTransform: lk?.minimal ? "uppercase" : undefined, lineHeight: 1.25 }}>
+                        <span style={strip(pr.strip)}>{mixed(dot(s.highlight), lk?.mixHl)}</span>
+                      </span>
                     </p>
-                  )}
-                  {/* The same lettering as the desktop headline, sized to the phone picture. */}
-                  <p role="heading" aria-level={2} style={{ color: pr.phoneFg ?? pr.fg, fontSize: `${(fs * (d.phoneColumn ? 1.4 : 1.6) * (lk?.minimal ? 1.7 : 1)).toFixed(1)}cqw`, textWrap: "balance", transform: ty.rot ? `rotate(${ty.rot}deg)` : undefined, fontFamily: ty.fam, fontWeight: ty.w, fontStyle: ty.it ? "italic" : "normal", textTransform: ty.up ? "uppercase" : "none", letterSpacing: ty.ls, lineHeight: ty.lh, textShadow: "none" }}>
-                    <span className="block">{dot(s.title)}</span>
-                    <span className="mt-0.5 block" style={{ color: pr.hl, fontWeight: ty.hlW, fontStyle: ty.hlIt ? "italic" : undefined }}><span style={strip(pr.strip)}>{dot(s.highlight)}</span></span>
-                  </p>
-                </div>
-              )}
+                  </div>
+                );
+              })()}
 
               {/* 2. the giant headline, behind the person */}
-              <div className="hd-text pointer-events-none absolute inset-0 z-[4] hidden sm:block" style={{ color: pr.fg }}>
+              <div className="hd-text pointer-events-none absolute inset-0 z-[4] hidden lg:block" style={{ color: pr.fg }}>
                 {d.tagCenter && tag && (
                   <div className="absolute left-0 right-0 top-[5%] text-center font-sans font-bold uppercase tracking-[0.22em]" style={{ fontSize: "max(0.7rem, 1.02cqw)", color: pr.tag ?? pr.fg, textShadow: "none" }}>
                     <span className="hd-rise block" style={{ ["--d" as string]: "0ms" }}>{tag}</span>
@@ -189,7 +218,7 @@ export function HeroDepth({ slides, hold, look }: { slides: BannerSlide[]; /** A
                     {(bx.part === "both" || bx.part === "highlight") && <span className="block" style={{ ["--d" as string]: "420ms", fontFamily: ty.hlFam, fontStyle: ty.hlIt ? "italic" : undefined, fontWeight: ty.hlW, fontSize: ty.hlScale ? `${ty.hlScale}em` : undefined, letterSpacing: ty.hlLs, ...(lk?.minimal && { textTransform: "uppercase" }) }}><span style={{ color: pr.hl, ...strip(pr.strip) }}><Letters text={dot(s.highlight)} mix={lk?.mixHl} /></span></span>}
                     {/* The sentence follows the headline as plain text on the picture: no white card, no button. */}
                     {bi === d.boxes.length - 1 && !d.brand && (
-                      <span className="hd-rise mt-4 block max-w-full font-sans not-italic normal-case" style={{ ["--d" as string]: "600ms", letterSpacing: "normal", lineHeight: 1.4, fontSize: "max(1rem, 1.15cqw)", fontWeight: 500, textShadow: "none", color: lk?.sentenceColor ?? pr.fg, fontFamily: "var(--hd-text, var(--font-sans))", marginLeft: bx.align === "left" ? 0 : "auto", marginRight: bx.align === "right" ? 0 : "auto" }}>
+                      <span className="hd-rise mt-4 block max-w-full font-sans not-italic normal-case" style={{ ["--d" as string]: "600ms", letterSpacing: "normal", lineHeight: 1.4, fontSize: "max(0.8rem, 1.15cqw)", fontWeight: 500, textShadow: "none", color: lk?.sentenceColor ?? pr.fg, fontFamily: "var(--hd-text, var(--font-sans))", marginLeft: bx.align === "left" ? 0 : "auto", marginRight: bx.align === "right" ? 0 : "auto" }}>
                         {dot(s.text)}
                       </span>
                     )}
@@ -198,7 +227,7 @@ export function HeroDepth({ slides, hold, look }: { slides: BannerSlide[]; /** A
               </div>
 
               {/* 3. the person, cut out of the same picture, in front of the letters */}
-              {d.cut && <Image src={`${dir}/depth/${d.cut}.webp`} alt="" aria-hidden fill sizes="(min-width:640px) 100vw, 0px" className="pointer-events-none z-[3] hidden object-cover sm:block" style={{ objectPosition: d.focus ?? s.focus }} />}
+              {d.cut && <Image src={`${dir}/depth/${d.cut}.webp`} alt="" aria-hidden fill sizes="(min-width:1024px) 100vw, 0px" className="pointer-events-none z-[3] hidden object-cover lg:block" style={{ objectPosition: d.focus ?? s.focus }} />}
             </div>
           );
         })}
