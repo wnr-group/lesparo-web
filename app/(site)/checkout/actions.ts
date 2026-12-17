@@ -10,6 +10,7 @@ import { expireUnpaidOrders } from "@/lib/services/order-lifecycle";
 import { safeToCancelOrder } from "@/lib/services/payments";
 import { placeOrder } from "@/lib/services/orders";
 import { orderSchema } from "@/lib/validation/order";
+import { notifyWhatsapp } from "@/lib/whatsapp/notifications";
 
 export type CheckoutState =
   | { status: "idle" }
@@ -49,6 +50,7 @@ export async function placeOrderAction(_prev: CheckoutState, fd: FormData): Prom
   // Confirmation email (deduplicated per order, so a double submit sends one).
   if (result.orderId && result.created) {
     notifyOrderPlaced(result.orderId);
+    notifyWhatsapp("order_placed", result.orderId);
     // Stock just dropped: refresh the cached shop pages so "Only N left" tags are current.
     updateTag(CATALOGUE_TAG);
   }

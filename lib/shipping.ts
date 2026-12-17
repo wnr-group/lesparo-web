@@ -1,5 +1,5 @@
 /**
- * Shipping charge from the India Post Parcel Contractual tariff (rupees).
+ * Shipping charge from the India Post Parcel Contractual tariff (rupees), GST included.
  * Pure and shared: the checkout shows the quote, the server recomputes it when the order is placed and stores the result.
  * The tariff values below are copied from the client's tariff image and must not be changed without a new tariff.
  */
@@ -7,11 +7,7 @@
 /** Every product is packed at 500 g, whatever it is: weight = total quantity x 500 g. */
 export const UNIT_WEIGHT_GRAMS = 500;
 
-/**
- * GST on the shipping charge, in percent. 0 until the client confirms the tax treatment: the tariff note says only
- * "Goods and Services Tax shall be levied as applicable". The tariff values are treated as GST-exclusive, so a rate
- * set here is added on top of them.
- */
+/** GST added on top of the tariff, in percent. It stays 0: the tariff values below already include 18% GST. */
 export const SHIPPING_GST_PERCENT = 0;
 
 export type ShippingZone = "local" | "state" | "metro" | "other";
@@ -20,16 +16,16 @@ export const ZONE_LABEL: Record<ShippingZone, string> = { local: "Local", state:
 
 /** Slab upper limits in grams, then the rate per zone. */
 const SLABS: { upTo: number; label: string; rate: Record<ShippingZone, number> }[] = [
-  { upTo: 500, label: "Up to 500 g", rate: { local: 27, state: 31, metro: 34, other: 35 } },
-  { upTo: 1000, label: "501–1000 g", rate: { local: 31, state: 44, metro: 51, other: 57 } },
-  { upTo: 1500, label: "1001–1500 g", rate: { local: 36, state: 58, metro: 70, other: 80 } },
-  { upTo: 2000, label: "1501–2000 g", rate: { local: 45, state: 80, metro: 100, other: 115 } },
-  { upTo: 3000, label: "2001–3000 g", rate: { local: 57, state: 100, metro: 125, other: 145 } },
-  { upTo: 4000, label: "3001–4000 g", rate: { local: 69, state: 120, metro: 150, other: 175 } },
-  { upTo: 5000, label: "4001–5000 g", rate: { local: 81, state: 140, metro: 175, other: 205 } },
+  { upTo: 500, label: "Up to 500 g", rate: { local: 32, state: 37, metro: 40, other: 41 } },
+  { upTo: 1000, label: "501–1000 g", rate: { local: 37, state: 52, metro: 60, other: 67 } },
+  { upTo: 1500, label: "1001–1500 g", rate: { local: 42, state: 68, metro: 83, other: 94 } },
+  { upTo: 2000, label: "1501–2000 g", rate: { local: 53, state: 94, metro: 118, other: 136 } },
+  { upTo: 3000, label: "2001–3000 g", rate: { local: 67, state: 118, metro: 148, other: 171 } },
+  { upTo: 4000, label: "3001–4000 g", rate: { local: 81, state: 142, metro: 177, other: 207 } },
+  { upTo: 5000, label: "4001–5000 g", rate: { local: 96, state: 165, metro: 207, other: 242 } },
 ];
 /** Added for each further kilogram, or part of one, above 5 kg. */
-const EXTRA_PER_KG: Record<ShippingZone, number> = { local: 15, state: 20, metro: 25, other: 30 };
+const EXTRA_PER_KG: Record<ShippingZone, number> = { local: 18, state: 24, metro: 30, other: 35 };
 
 /**
  * The delivery PIN code decides the zone (the postal service prices by PIN, and the typed state can be misspelt).
@@ -70,7 +66,7 @@ export type ShippingQuote = {
   weightGrams: number;
   zone: ShippingZone;
   slab: string;
-  /** The tariff amount before tax. */
+  /** The tariff amount, GST included. */
   charge: number;
   tax: number;
   /** Charge plus tax: what the buyer pays for delivery. */

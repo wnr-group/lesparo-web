@@ -20,6 +20,7 @@ export default async function OrderPage(props: PageProps<"/admin/orders/[id]">) 
   const online = order.payment_method === "razorpay";
   // One key per page load: a double click or a resubmit of this form cannot refund twice.
   const refundKey = crypto.randomUUID();
+  const whatsapp = order.whatsapp_opt_in ? await db.whatsappLog.findMany({ where: { order_id: order.id }, orderBy: { created_at: "asc" } }) : [];
   const method = PAYMENT_METHODS[order.payment_method as keyof typeof PAYMENT_METHODS] ?? order.payment_method;
 
   return (
@@ -212,6 +213,15 @@ export default async function OrderPage(props: PageProps<"/admin/orders/[id]">) 
             <input id="trackingUrl" name="trackingUrl" type="url" defaultValue={order.tracking_url ?? ""} maxLength={500} placeholder="https://" className="field h-10 w-full" />
             <p className="mt-2 text-xs text-muted">Add tracking before marking the order Shipped: the customer is emailed once when the status changes.</p>
           </ActionForm>
+          <p className="mt-3 text-xs text-muted">
+            {order.whatsapp_opt_in ? "WhatsApp updates: yes. The dispatch message goes once the order is Shipped and both carrier and tracking number are filled in, so check them before saving." : "WhatsApp updates: the customer did not ask for them."}
+          </p>
+          {whatsapp.map((m) => (
+            <p key={m.id} className={`mt-1 text-xs ${m.status === "failed" ? "text-danger" : "text-muted"}`}>
+              {m.template}: {m.status} · {formatDate(m.sent_at ?? m.updated_at, true)}
+              {m.last_error ? ` · ${m.last_error}` : ""}
+            </p>
+          ))}
           {online && <p className="mt-3 text-xs text-muted">Payment status on online orders is set by Razorpay. Refund an online order with the Refund form.</p>}
         </Panel>
         {order.audits.length > 0 && (

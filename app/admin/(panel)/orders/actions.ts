@@ -11,6 +11,7 @@ import { notifyOrderStatus } from "@/lib/email/notifications";
 import { reconcileOrder } from "@/lib/services/payments";
 import { requestRefund } from "@/lib/services/refunds";
 import { ORDER_STATUSES, PAYMENT_STATUSES } from "@/lib/validation/order";
+import { notifyWhatsapp } from "@/lib/whatsapp/notifications";
 
 export type ActionState = { ok?: boolean; error?: string; fields?: Record<string, string> };
 
@@ -58,6 +59,8 @@ export async function updateOrder(id: string, _prev: ActionState, fd: FormData):
     });
     // The customer is told once per status (the email key includes the status), after the change is saved.
     if (status !== order.status) notifyOrderStatus(orderId, status);
+    // On every save while shipped, so tracking added later still goes out. The send log stops a second message.
+    if (status === "shipped") notifyWhatsapp("order_dispatched", orderId);
     // The cancelled order's units are back on sale, so the shop tags update straight away.
     if (cancelling) updateTag(CATALOGUE_TAG);
     refresh();

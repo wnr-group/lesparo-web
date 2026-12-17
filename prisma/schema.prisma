@@ -343,6 +343,8 @@ model RetailOrder {
   notes               String?
   /// GSTIN the buyer chose to give at checkout.
   gst_number          String?
+  /// The buyer ticked "send me order updates on WhatsApp" at checkout.
+  whatsapp_opt_in     Boolean           @default(false)
   /// cod | razorpay | online_pending (legacy: "we will send a payment link")
   payment_method      String            @default("cod")
   /// pending | verifying | paid | failed | refunded
@@ -569,4 +571,24 @@ model Refund {
 
   @@index([order_id])
   @@map("refunds")
+}
+
+/// WhatsApp order updates sent through the provider. One row per message, which stops it being sent twice.
+model WhatsappLog {
+  id              String    @id @default(uuid())
+  idempotency_key String    @unique
+  template        String
+  order_id        String
+  /// sending | sent | failed
+  status          String    @default("sending")
+  attempts        Int       @default(1)
+  provider_id     String?
+  last_error      String?
+  created_at      DateTime  @default(now())
+  sent_at         DateTime?
+  updated_at      DateTime  @updatedAt
+
+  @@index([status, updated_at])
+  @@index([order_id])
+  @@map("whatsapp_logs")
 }

@@ -57,10 +57,7 @@ export function PaymentStatusPanel({ order, token }: { order: OrderStatusView; t
           </li>
         ))}
       </ul>
-      <p className="mt-3 flex justify-between border-t border-line pt-3 text-sm text-ink-soft">
-        <span>Delivery (India Post)</span>
-        <span className="tabular-nums">{formatPrice(order.shipping, order.currency)}</span>
-      </p>
+      <p className="mt-3 border-t border-line pt-3 text-sm text-ink-soft">Shipping charges + GST will be calculated</p>
       <p className="mt-2 flex justify-between font-bold">
         <span>Total</span>
         <span className="tabular-nums">{total}</span>

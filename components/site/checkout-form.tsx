@@ -7,7 +7,7 @@ import { useActionState, useEffect, useRef, useState, useSyncExternalStore } fro
 import type { CheckoutState } from "@/app/(site)/checkout/actions";
 import { ButtonLink } from "@/components/ui/button";
 import { formatPrice } from "@/lib/format";
-import { quoteShipping, ZONE_LABEL } from "@/lib/shipping";
+import { quoteShipping } from "@/lib/shipping";
 import { MOBILE_HINT, MOBILE_PATTERN, PIN_HINT, PIN_PATTERN } from "@/lib/validation/contact";
 import { useCart } from "./cart";
 
@@ -144,6 +144,10 @@ export function CheckoutForm({ action, onlinePayments = false, prefill = {} }: {
               <input id="email" name="email" type="email" defaultValue={prefill.email} autoComplete="email" required className={input} />
             </Field>
           </div>
+          <label className="flex cursor-pointer items-start gap-3 text-sm sm:col-span-2">
+            <input type="checkbox" name="whatsappOptIn" className="mt-0.5 size-4 accent-indigo" />
+            <span>Send me updates about this order on WhatsApp, to the mobile number above.</span>
+          </label>
         </fieldset>
         <fieldset className="grid gap-5 sm:grid-cols-2">
           <legend className="mb-4 font-display text-xl font-bold">Delivery address</legend>
@@ -220,22 +224,7 @@ export function CheckoutForm({ action, onlinePayments = false, prefill = {} }: {
           <span>Items</span>
           <span className="tabular-nums">{cart.count}</span>
         </p>
-        {quote && (
-          <>
-            <p className="mt-2 flex justify-between text-sm text-muted">
-              <span>Shipping weight</span>
-              <span className="tabular-nums">{quote.weightGrams} g</span>
-            </p>
-            <p className="mt-2 flex justify-between text-sm text-muted">
-              <span>Delivery area</span>
-              <span>{ZONE_LABEL[quote.zone]}</span>
-            </p>
-          </>
-        )}
-        <p className="mt-2 flex justify-between text-sm">
-          <span>Delivery (India Post)</span>
-          <span className="tabular-nums">{quote ? formatPrice(quote.charge, currency) : "Enter your PIN code"}</span>
-        </p>
+        <p className="mt-2 text-sm text-muted">Shipping charges + GST will be calculated</p>
         {quote && quote.tax > 0 && (
           <p className="mt-2 flex justify-between text-sm">
             <span>GST on delivery</span>
@@ -246,7 +235,7 @@ export function CheckoutForm({ action, onlinePayments = false, prefill = {} }: {
           <span>Total</span>
           <span className="tabular-nums">{formatPrice(cart.subtotal + (quote?.total ?? 0), currency)}</span>
         </p>
-        <p className="mt-2 text-xs text-muted">Final prices and delivery are confirmed from our current price list when your order is placed. Delivery is worked out from your PIN code at 500 g per item.</p>
+        <p className="mt-2 text-xs text-muted">Final prices and delivery are confirmed from our current price list when your order is placed. The total includes delivery once you enter your PIN code.</p>
         <button type="submit" disabled={pending || !key} className="mt-6 inline-flex h-13 w-full items-center justify-center gap-2 rounded-full bg-indigo font-semibold text-white transition-colors hover:bg-indigo-deep disabled:opacity-60">
           {pending && <Loader2 className="size-4 animate-spin" aria-hidden />}
           {pending ? "Placing order…" : "Place order"}

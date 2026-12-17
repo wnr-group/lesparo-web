@@ -24,6 +24,7 @@
     "db:seed": "npm run catalogue:import && npm run prices:dummy && npm run descriptions:dummy",
     "db:studio": "node --env-file=.env.local ./node_modules/prisma/build/index.js studio",
     "abija:test": "tsx --env-file=.env.local scripts/abija-test-enquiry.ts",
+    "whatsapp:test": "tsx --env-file=.env.local scripts/whatsapp-test.ts",
     "jobs:run": "tsx --conditions=react-server --env-file=.env.local scripts/run-integration-jobs.ts",
     "postinstall": "prisma generate"
   },
