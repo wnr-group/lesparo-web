@@ -72,6 +72,7 @@ export async function placeOrder(input: OrderInput, clientId: string, customerId
         postcode: input.postcode,
         notes: input.notes,
         gst_number: input.gstNumber,
+        whatsapp_opt_in: input.whatsappOptIn === "on",
         payment_method: input.paymentMethod,
         payment_due_at: input.paymentMethod === "razorpay" ? paymentDeadline() : null,
         access_token: accessToken,

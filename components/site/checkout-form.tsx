@@ -144,6 +144,10 @@ export function CheckoutForm({ action, onlinePayments = false, prefill = {} }: {
               <input id="email" name="email" type="email" defaultValue={prefill.email} autoComplete="email" required className={input} />
             </Field>
           </div>
+          <label className="flex cursor-pointer items-start gap-3 text-sm sm:col-span-2">
+            <input type="checkbox" name="whatsappOptIn" className="mt-0.5 size-4 accent-indigo" />
+            <span>Send me updates about this order on WhatsApp, to the mobile number above.</span>
+          </label>
         </fieldset>
         <fieldset className="grid gap-5 sm:grid-cols-2">
           <legend className="mb-4 font-display text-xl font-bold">Delivery address</legend>

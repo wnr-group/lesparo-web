@@ -33,6 +33,10 @@ const schema = z.object({
   RAZORPAY_KEY_ID: optional(z.string().min(1)),
   RAZORPAY_KEY_SECRET: optional(z.string().min(1)),
   RAZORPAY_WEBHOOK_SECRET: optional(z.string().min(1)),
+  // WhatsApp order updates (whatapi.in). Off until all three are set. Server-only.
+  WHATSAPP_API_URL: optional(z.string().min(1)),
+  WHATSAPP_ACCESS_TOKEN: optional(z.string().min(1)),
+  WHATSAPP_PHONE_NUMBER_ID: optional(z.string().min(1)),
 }).superRefine((env, ctx) => {
   if (env.CRM_PROVIDER !== "abija") return;
   for (const name of ["ABIJA_ENQUIRY_API_URL", "ABIJA_ENQUIRY_API_KEY"] as const) {

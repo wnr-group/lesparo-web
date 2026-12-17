@@ -5,6 +5,7 @@ import { decideSettlement, SETTLED_STATUSES, mergePaymentStatus, nextOrderPaymen
 import { createGateway, razorpayConfig, type RazorpayGateway } from "@/lib/payments/razorpay";
 import { recordRemoteRefund, refundCapturedAfterCancel, syncOrderRefunds } from "@/lib/services/refunds";
 import { notifyPaymentFailed, notifyPaymentSuccess } from "@/lib/email/notifications";
+import { notifyWhatsappPaid } from "@/lib/whatsapp/notifications";
 import { hitRateLimit, rateLimitKey } from "@/lib/services/enquiries";
 import { paymentDeadline } from "@/lib/services/order-lifecycle";
 
@@ -155,8 +156,10 @@ async function applyPayment(order: OrderForApply, payment: GatewayPayment, extra
     if (settlement.action === "duplicate_capture") log("duplicate capture: refund needed", { order: order.id, payment: payment.id });
     return settlement;
   });
-  if (notice === "paid") notifyPaymentSuccess(order.id);
-  else if (notice === "refund_due") await refundCapturedAfterCancel(order.id, gw);
+  if (notice === "paid") {
+    notifyPaymentSuccess(order.id);
+    notifyWhatsappPaid(order.id);
+  } else if (notice === "refund_due") await refundCapturedAfterCancel(order.id, gw);
   else if (notice === "failed") notifyPaymentFailed(order.id, payment.id);
   return settled;
 }
@@ -178,7 +181,10 @@ export async function verifyCheckoutPayment(input: VerifyInput, clientId: string
   if (!order || !order.razorpay_order_id || order.razorpay_order_id !== input.razorpayOrderId) return { ok: false, status: 400, message: "This payment does not match the order." };
 
   // Repeat callback for a payment we already settled: report the stored result.
-  if (order.payment_status === "paid" && order.razorpay_payment_id === input.razorpayPaymentId) return { ok: true, paymentStatus: "paid" };
+  if (order.payment_status === "paid" && order.razorpay_payment_id === input.razorpayPaymentId) {
+    notifyWhatsappPaid(order.id);
+    return { ok: true, paymentStatus: "paid" };
+  }
 
   if (!verifyCheckoutSignature(input.razorpayOrderId, input.razorpayPaymentId, input.razorpaySignature, config.keySecret)) {
     log("invalid checkout signature", { order: order.order_number });
@@ -198,6 +204,7 @@ export async function verifyCheckoutPayment(input: VerifyInput, clientId: string
   const settlement = await applyPayment(order, payment, {}, gw);
   if (settlement.action === "reject") return { ok: false, status: 400, message: "This payment does not match the order." };
   const fresh = await prisma.retailOrder.findUnique({ where: { id: order.id }, select: { payment_status: true } });
+  if (fresh?.payment_status === "paid") notifyWhatsappPaid(order.id);
   return { ok: true, paymentStatus: fresh?.payment_status ?? "verifying" };
 }
 

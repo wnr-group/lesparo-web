@@ -34,6 +34,8 @@ export const orderSchema = z.object({
     .transform((v) => v || undefined)
     .optional(),
   notes: z.string().trim().max(500).optional().transform((v) => v || null),
+  /** The checkbox sends "on" when ticked and nothing when not. */
+  whatsappOptIn: z.string().optional(),
   paymentMethod: z.enum(["cod", "razorpay", "online_pending"]),
   /** Honeypot: real visitors never fill this. */
   website: z.string().max(0).optional(),
