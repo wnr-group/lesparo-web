@@ -3,7 +3,6 @@ import type { Metadata } from "next";
 import { CollectionBanner } from "@/components/site/collection-banner";
 import { SplitWords } from "@/components/site/split-words";
 import { ButtonLink } from "@/components/ui/button";
-import { BUSINESS } from "@/lib/business";
 import { getContactPage } from "@/lib/catalogue/queries";
 import { telHref } from "@/lib/validation/pages";
 
@@ -92,20 +91,22 @@ export default async function ContactPage() {
             <h2 className="mt-3 font-display text-lg font-bold uppercase tracking-tight">{c.visit.heading}</h2>
             <address className="mt-3 text-[0.95rem] not-italic leading-relaxed text-ink-soft">
               <span className="font-semibold text-ink">{c.visit.name}</span>
-              {c.visit.address.map((l) => (
+              {c.visit.address.filter(Boolean).map((l) => (
                 <span key={l} className="block">
                   {l}
                 </span>
               ))}
             </address>
-            <address className="mt-4 text-[0.95rem] not-italic leading-relaxed text-ink-soft">
-              <span className="font-semibold text-ink">Admin</span>
-              {BUSINESS.adminAddress.map((l) => (
-                <span key={l} className="block">
-                  {l}
-                </span>
-              ))}
-            </address>
+            {c.visit.adminAddress.some(Boolean) && (
+              <address className="mt-4 text-[0.95rem] not-italic leading-relaxed text-ink-soft">
+                <span className="font-semibold text-ink">{c.visit.adminLabel}</span>
+                {c.visit.adminAddress.filter(Boolean).map((l) => (
+                  <span key={l} className="block">
+                    {l}
+                  </span>
+                ))}
+              </address>
+            )}
             <a href={mapHref} target="_blank" rel="noopener noreferrer" className="group mt-4 inline-flex items-center gap-1 text-sm font-semibold">
               <span className="hline">{c.visit.mapLabel}</span>
               <ArrowUpRight className="size-3.5 transition-transform duration-300 group-hover:rotate-45" aria-hidden />

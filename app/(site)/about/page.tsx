@@ -11,7 +11,7 @@ import { SplitWords } from "@/components/site/split-words";
 import { VisionFrame } from "@/components/site/vision-frame";
 import { ButtonLink } from "@/components/ui/button";
 import { BUSINESS } from "@/lib/business";
-import { getAboutPage } from "@/lib/catalogue/queries";
+import { getAboutPage, getContactPage } from "@/lib/catalogue/queries";
 import { DEFAULT_ABOUT } from "@/lib/validation/pages";
 import "./about.css";
 
@@ -49,7 +49,7 @@ const RANGE_PHOTOS = [
 ];
 
 export default async function AboutPage() {
-  const c = await getAboutPage();
+  const [c, { visit }] = await Promise.all([getAboutPage(), getContactPage()]);
   const history = HISTORY_PHOTOS.map((p, i) => ({ ...DEFAULT_ABOUT.history.items[i], ...c.history.items[i], ...p })).filter((_, i) => c.history.items[i]);
   return (
     <>
@@ -180,10 +180,7 @@ export default async function AboutPage() {
             {/* The registered device mark, unaltered, on a plate that tilts a few degrees toward the pointer. */}
             <Tilt className="relative grid aspect-[4/3] place-items-center overflow-clip bg-white ring-1 ring-line" max={4}>
               <Image src="/lesparo-bird.png" alt="" aria-hidden width={700} height={700} className="pointer-events-none absolute -right-10 top-1/2 h-[130%] w-auto -translate-y-1/2 opacity-[0.06]" />
-              <div role="img" aria-label="The LESPARO registered device mark" className="relative flex w-full max-w-md items-center justify-center gap-6">
-                <Image src="/lesparo-logo-bird.png" alt="" width={270} height={350} className="h-28 w-auto shrink-0 sm:h-36" />
-                <Image src="/lesparo-wordmark.png" alt="" width={700} height={205} className="h-auto w-[62%] min-w-0" />
-              </div>
+              <Image src="/lesparo-logo-v3.png" alt="The LESPARO registered device mark" width={875} height={460} className="relative h-auto w-[78%] max-w-md" />
             </Tilt>
           </div>
           <div className="lg:col-span-6">
@@ -212,12 +209,14 @@ export default async function AboutPage() {
             <p className="eyebrow">{c.visit.label}</p>
             <address className="mt-5 not-italic leading-relaxed text-ink-soft">
               <span className="font-semibold text-ink">{BUSINESS.displayName}</span>
-              <span className="mt-3 block font-semibold text-ink">Admin</span>
-              {BUSINESS.adminAddress.join(", ")}
+              {visit.adminAddress.some(Boolean) && (
+                <>
+                  <span className="mt-3 block font-semibold text-ink">{visit.adminLabel}</span>
+                  {visit.adminAddress.filter(Boolean).join(", ")}
+                </>
+              )}
               <span className="mt-3 block font-semibold text-ink">Corporate Office</span>
-              {BUSINESS.address.lines.join(", ")}
-              <br />
-              {BUSINESS.address.city} – {BUSINESS.address.postcode}, {BUSINESS.address.region}
+              {visit.address.filter(Boolean).join(", ")}
             </address>
             <p className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm font-semibold">
               <a href={`mailto:${BUSINESS.email}`} className="hover:underline">{BUSINESS.email}</a>

@@ -34,7 +34,7 @@ export const contactSchema = z.object({
   banner: z.object({ eyebrow: t(40), heading: t(60), text: t(160) }),
   call: z.object({ heading: t(30), officeLabel: t(40), officePhone: t(30), careLabel: t(40), carePhone: t(30), careHours: t(40) }),
   write: z.object({ heading: t(30), email, timingLabel: t(40), hours: t(40), social: z.array(z.object({ label: t(30), href: linkSchema })).max(5) }),
-  visit: z.object({ heading: t(30), name: t(80), address: z.array(t(100)).max(8), mapLabel: t(40) }),
+  visit: z.object({ heading: t(30), name: t(80), address: z.array(t(100)).max(8), adminLabel: t(40), adminAddress: z.array(t(100)).max(8), mapLabel: t(40) }),
   bulk: z.object({ text: t(300), buttonLabel: t(40), buttonLink: linkSchema }),
 });
 export type ContactContent = z.infer<typeof contactSchema>;
@@ -192,7 +192,7 @@ export const DEFAULT_CONTACT: ContactContent = {
   banner: { eyebrow: "Contact", heading: "Talk to us", text: "Visit, call or write. We’re happy to help." },
   call: { heading: "Call", officeLabel: "Office", officePhone: BUSINESS.phone.display, careLabel: "Customer care", carePhone: BUSINESS.customerCare.display, careHours: BUSINESS.customerCare.hours },
   write: { heading: "Write", email: BUSINESS.email, timingLabel: "Contact timing", hours: BUSINESS.contactHours, social: BUSINESS.social.map((s) => ({ label: s.label, href: s.href })) },
-  visit: { heading: "Visit", name: `${BUSINESS.displayName} (Corporate Office)`, address: formattedAddress(), mapLabel: "Open in Google Maps" },
+  visit: { heading: "Visit", name: `${BUSINESS.displayName} (Corporate Office)`, address: formattedAddress(), adminLabel: "Admin", adminAddress: [...BUSINESS.adminAddress], mapLabel: "Open in Google Maps" },
   bulk: { text: "For bulk orders and quotations, the wholesale enquiry form reaches our sales team directly and gives you a reference number.", buttonLabel: "Send a wholesale enquiry", buttonLink: "/wholesale#enquire" },
 };
 

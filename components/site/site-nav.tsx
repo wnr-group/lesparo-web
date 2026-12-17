@@ -20,7 +20,7 @@ function isActive(pathname: string, href: string) {
   return path === "/" ? pathname === "/" : pathname === path || pathname.startsWith(path + "/");
 }
 
-const itemClass = "relative inline-flex h-full items-center whitespace-nowrap px-1.5 text-[0.78rem] font-bold uppercase tracking-[0.05em] text-ink transition-colors hover:text-indigo xl:px-2.5 xl:text-[0.82rem] 2xl:px-3.5 2xl:text-[0.9rem] 2xl:tracking-[0.07em] min-[1700px]:px-5 min-[1700px]:text-[0.95rem] aria-[current=page]:text-indigo";
+const itemClass = "relative inline-flex h-full items-center whitespace-nowrap px-1.5 text-[clamp(0.78rem,0.35rem+0.68vw,0.95rem)] font-bold uppercase tracking-[0.05em] text-ink transition-colors hover:text-indigo aria-[current=page]:text-indigo";
 
 function SearchBar({ onClose, inline = false }: { onClose?: () => void; inline?: boolean }) {
   const router = useRouter();
@@ -170,11 +170,11 @@ export function SiteNav({ items, logo, account }: Props) {
     <>
       <div ref={wrapRef} className="relative" onMouseLeave={() => hide()} onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setMenu(null)}>
         {/* One slim row: brand | destinations | tools. */}
-        <div className="mx-auto grid h-16 max-w-none grid-cols-[1fr_auto] items-center gap-6 px-4 transition-[height] duration-300 ease-[var(--ease-out-soft)] sm:px-6 lg:h-[4.25rem] lg:grid-cols-[auto_1fr_auto] lg:px-8 2xl:px-10 [html[data-scrolled]_&]:lg:h-14">
+        <div className="mx-auto grid h-16 max-w-none grid-cols-[1fr_auto] items-center gap-2 px-4 lg:gap-6 transition-[height] duration-300 ease-[var(--ease-out-soft)] sm:px-6 lg:h-[4.25rem] lg:grid-cols-[auto_1fr_auto] lg:px-8 2xl:px-10 [html[data-scrolled]_&]:lg:h-14">
           {logo}
 
-          <nav aria-label="Main" className="hidden h-full justify-self-center lg:block">
-            <ul className="flex h-full items-center">
+          <nav aria-label="Main" className="hidden h-full w-full min-w-0 max-w-[80rem] justify-self-center lg:block">
+            <ul className="flex h-full w-full items-center justify-evenly">
               {items.filter((item) => item.key !== "home").map((item) => {
                 const active = isActive(pathname, item.href) || !!item.panel?.columns.some((c) => c.links.some((l) => isActive(pathname, l.href) && l.href !== "/shop"));
                 return (
@@ -209,13 +209,13 @@ export function SiteNav({ items, logo, account }: Props) {
               onClick={() => setSearch((s) => !s)}
               aria-expanded={search}
               aria-controls="header-search"
-              className="flex size-10 items-center justify-center rounded-full transition-colors hover:bg-linen 2xl:hidden"
+              className="flex size-10 items-center justify-center rounded-full transition-colors hover:bg-linen max-[359px]:hidden 2xl:hidden"
               aria-label="Search products"
             >
               {search ? <X className="size-5" strokeWidth={1.6} aria-hidden /> : <Search className="size-5" strokeWidth={1.6} aria-hidden />}
             </button>
             {account}
-            <CartLink className="mr-2 flex size-10 items-center justify-center rounded-full transition-colors hover:bg-linen" />
+            <CartLink className="flex sm:mr-2 size-10 items-center justify-center rounded-full transition-colors hover:bg-linen" />
             <button type="button" onClick={() => setDrawer(true)} className="flex size-10 items-center justify-center rounded-full hover:bg-linen lg:hidden" aria-label="Open menu" aria-haspopup="dialog">
               <Menu className="size-5" strokeWidth={1.6} aria-hidden />
             </button>
