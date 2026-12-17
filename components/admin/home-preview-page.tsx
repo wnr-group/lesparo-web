@@ -6,9 +6,10 @@ import { HomeView } from "@/components/site/home-view";
 import { pickLaunches } from "@/lib/catalogue/launches";
 import type { ProductCard } from "@/lib/catalogue/queries";
 import type { HomeContent } from "@/lib/validation/home-page";
+import type { WhyContent } from "@/lib/validation/pages";
 
 /** What runs inside the admin's preview frame: the home page, redrawn from each draft the editor sends. */
-export function HomePreviewPage({ saved, products, published, collections }: { saved: HomeContent; products: ProductCard[]; published: string[]; collections: FooterCollection[] }) {
+export function HomePreviewPage({ saved, products, published, collections, why }: { why: WhyContent; saved: HomeContent; products: ProductCard[]; published: string[]; collections: FooterCollection[] }) {
   const [draft, setDraft] = useState<{ content: HomeContent; section: string; slide?: number }>({ content: saved, section: "" });
 
   useEffect(() => {
@@ -45,7 +46,7 @@ export function HomePreviewPage({ saved, products, published, collections }: { s
       <style>{`:root[data-reveal-on] [data-reveal], :root[data-reveal-on] [data-reveal] > *, :root[data-reveal-on] [data-reveal] .sw-word { opacity: 1 !important; transform: none !important; translate: none !important; clip-path: none !important; }
       /* The saved footer from the site layout gives way to the one drawn from the draft. */
       [data-site-footer="live"] { display: none; }`}</style>
-      <HomeView content={draft.content} launches={launches} published={published} slide={draft.section === "banner" ? draft.slide : undefined} />
+      <HomeView why={why} content={draft.content} launches={launches} published={published} slide={draft.section === "banner" ? draft.slide : undefined} />
       <FooterView preview quote={draft.content.quote} footer={draft.content.footer} collections={collections} />
     </>
   );

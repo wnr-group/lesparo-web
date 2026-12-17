@@ -5,7 +5,7 @@ import { offeredSizes } from "@/lib/catalogue/size-price";
 import { prisma } from "@/lib/db";
 import { publicMediaUrl } from "@/lib/storage";
 import { HOME_PAGE_KEY, readHome, type HomeContent } from "@/lib/validation/home-page";
-import { ABOUT_KEY, CONTACT_KEY, readAbout, readContact, type AboutContent, type ContactContent } from "@/lib/validation/pages";
+import { ABOUT_KEY, CONTACT_KEY, readAbout, readContact, readWhy, WHY_KEY, type AboutContent, type ContactContent, type WhyContent } from "@/lib/validation/pages";
 import { liveQuantities, stockInfo, type StockInfo } from "@/lib/inventory/status";
 import type { Spec } from "./legacy-description";
 
@@ -320,6 +320,14 @@ export async function getAboutPage(): Promise<AboutContent> {
   cacheTag(CONTENT_TAG);
   const row = await prisma.siteContent.findUnique({ where: { key: ABOUT_KEY } });
   return readAbout(row?.data);
+}
+
+export async function getWhyPage(): Promise<WhyContent> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(CONTENT_TAG);
+  const row = await prisma.siteContent.findUnique({ where: { key: WHY_KEY } });
+  return readWhy(row?.data);
 }
 
 export async function getContactPage(): Promise<ContactContent> {

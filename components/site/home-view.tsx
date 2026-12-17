@@ -17,6 +17,7 @@ import { faqItems } from "@/lib/faq";
 import { BUSINESS } from "@/lib/business";
 import type { ProductCard } from "@/lib/catalogue/queries";
 import type { HomeContent } from "@/lib/validation/home-page";
+import type { WhyContent } from "@/lib/validation/pages";
 
 const QUALITY_ICONS = [ShieldCheck, RefreshCw, BadgeCheck];
 
@@ -32,7 +33,7 @@ export function liveTiles<T extends { link: string; image: string }>(tiles: T[],
  * The home page, top to bottom, drawn from the admin's content. The website and the admin preview both use it, so what is
  * previewed is what customers get.
  */
-export function HomeView({ content, launches, published, slide }: { content: HomeContent; launches: ProductCard[]; published: string[]; /** Preview only: hold the banner on this slide. */ slide?: number }) {
+export function HomeView({ content, launches, published, why, slide }: { content: HomeContent; launches: ProductCard[]; published: string[]; why?: WhyContent; /** Preview only: hold the banner on this slide. */ slide?: number }) {
   const { banner, explore, shopBy, statement, story, details, quality, looks, faq, wholesale } = content;
   return (
     <>
@@ -58,7 +59,7 @@ export function HomeView({ content, launches, published, slide }: { content: Hom
       <PunchLine>Rooted in Erode. Worn across South India.</PunchLine>
 
       <div data-home="why">
-        <WhyPreview />
+        <WhyPreview content={why} />
       </div>
 
       <div data-home="innovations">{content.innovations.show && <Innovations data={content.innovations} />}</div>
