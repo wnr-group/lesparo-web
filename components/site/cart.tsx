@@ -206,35 +206,3 @@ export function RetailPurchase({ product }: { product: BuyableProduct }) {
     </div>
   );
 }
-
-/** Compact card action: adds straight to the cart; a product with several sizes opens its page at the size picker, since an item cannot be added without one. */
-export function QuickAddButton({ product, iconOnly = false }: { product: BuyableProduct; iconOnly?: boolean }) {
-  const cart = useCart();
-  const [done, setDone] = useState(false);
-  const cls = iconOnly
-    ? "grid size-9 place-items-center rounded-full bg-white text-ink shadow-[0_6px_16px_-6px_rgb(18_22_76/0.45)] ring-1 ring-line transition-colors hover:bg-indigo hover:text-white"
-    : "inline-flex h-9 w-full items-center justify-center gap-2 rounded-full bg-indigo px-3 text-[0.78rem] font-semibold text-white shadow-[0_8px_20px_-8px_rgb(18_22_76/0.45)] transition-colors hover:bg-indigo-deep";
-  if (product.sizes.length > 1)
-    return (
-      <Link href={`/products/${product.slug}#buy`} className={cls} aria-label={iconOnly ? `Add ${product.name} to cart: pick a size` : undefined} title={iconOnly ? "Add to cart" : undefined}>
-        <ShoppingBag className="size-4" aria-hidden />
-        {!iconOnly && " Add to cart"}
-      </Link>
-    );
-  return (
-    <button
-      type="button"
-      className={cls}
-      aria-label={iconOnly ? `Add ${product.name} to cart` : undefined}
-      title={iconOnly ? "Add to cart" : undefined}
-      onClick={() => {
-        cart.add({ productId: product.id, slug: product.slug, name: product.name, image: product.image, size: product.sizes[0] ?? null, price: unitPrice(product.price, product.priceLarge, product.sizes[0] ?? null), currency: product.currency, quantity: 1 });
-        setDone(true);
-        window.setTimeout(() => setDone(false), 1800);
-      }}
-    >
-      {done ? <Check className="size-4" aria-hidden /> : <ShoppingBag className="size-4" aria-hidden />}
-      {!iconOnly && (done ? "Added" : "Add to cart")}
-    </button>
-  );
-}

@@ -55,7 +55,7 @@ export const DEFAULT_ABOUT: AboutContent = {
   ],
   vision: {
     label: "Vision",
-    text: "Our vision is to build India’s most dependable customer centric apparel company, measured by repeat trust, comfort & dignified style for all situations",
+    text: "Our vision is to build India’s most dependable\ncustomer centric apparel company,\nmeasured by repeat trust, comfort & dignified\nstyle for all situations",
     measuresLabel: "Measured by",
     measures: ["Repeat trust", "Comfort", "Dignified style"],
   },
