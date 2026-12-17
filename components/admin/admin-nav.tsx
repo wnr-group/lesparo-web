@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import { FolderTree, Home, Info, Inbox, Phone, LayoutDashboard, Package, Boxes, ShoppingBag, Store, Tag, Users, type LucideIcon } from "lucide-react";
+import { FolderTree, Home, Info, Star, Inbox, Phone, LayoutDashboard, Package, Boxes, ShoppingBag, Store, Tag, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import type { Audience } from "@/lib/services/buyers";
@@ -38,6 +38,7 @@ const GROUPS: { title?: string; audience?: Audience; links: NavLink[] }[] = [
       { href: "/admin/categories", label: "Categories", icon: FolderTree },
       { href: "/admin/content", label: "Homepage", icon: Home },
       { href: "/admin/pages/about", label: "About page", icon: Info },
+      { href: "/admin/pages/why", label: "Why LESPARO page", icon: Star },
       { href: "/admin/pages/contact", label: "Contact page", icon: Phone },
     ],
   },

@@ -5,7 +5,7 @@ import type { z } from "zod";
 import { AuthorizationError, requireAdmin } from "@/lib/auth/staff";
 import { CONTENT_TAG } from "@/lib/catalogue/queries";
 import { prisma } from "@/lib/db";
-import { ABOUT_KEY, aboutSchema, CONTACT_KEY, contactSchema } from "@/lib/validation/pages";
+import { ABOUT_KEY, aboutSchema, CONTACT_KEY, contactSchema, WHY_KEY, whySchema } from "@/lib/validation/pages";
 
 export type ActionState = { ok?: boolean; error?: string; fields?: Record<string, string> };
 
@@ -44,4 +44,5 @@ async function save(key: string, schema: z.ZodType, fd: FormData): Promise<Actio
 }
 
 export const saveAboutPage = async (_prev: ActionState, fd: FormData) => save(ABOUT_KEY, aboutSchema, fd);
+export const saveWhyPage = async (_prev: ActionState, fd: FormData) => save(WHY_KEY, whySchema, fd);
 export const saveContactPage = async (_prev: ActionState, fd: FormData) => save(CONTACT_KEY, contactSchema, fd);

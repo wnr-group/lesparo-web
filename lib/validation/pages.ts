@@ -1,14 +1,16 @@
 import { z } from "zod";
 import { BUSINESS, formattedAddress } from "@/lib/business";
 import { linkSchema } from "@/lib/validation/content";
+import { WHY_CATEGORIES } from "@/lib/why-lesparo";
 
 /**
- * The words on the About and Contact pages, edited in the admin under "About page" and "Contact page".
+ * The words on the About, Why LESPARO and Contact pages, edited in the admin under "About page", "Why LESPARO page" and "Contact page".
  * Each is stored as JSON in site_content. Pictures and films stay in the page code; lists keep their order and photos by position.
  * Every default below is what the page said before it became editable, so nothing changes until someone edits it.
  */
 export const ABOUT_KEY = "about_page";
 export const CONTACT_KEY = "contact_page";
+export const WHY_KEY = "why_page";
 
 const t = (max: number) => z.string().trim().max(max, `Keep this under ${max} characters.`);
 const seo = z.object({ title: t(70), description: t(220) });
@@ -36,6 +38,78 @@ export const contactSchema = z.object({
   bulk: z.object({ text: t(300), buttonLabel: t(40), buttonLink: linkSchema }),
 });
 export type ContactContent = z.infer<typeof contactSchema>;
+
+const block = z.object({ eyebrow: t(60), heading: t(100), text: t(500), quote: t(200) });
+export const whySchema = z.object({
+  seo,
+  hero: block.extend({ buttonLabel: t(40) }),
+  production: block.extend({ cards: z.array(z.object({ title: t(60), value: t(12), suffix: t(6), unit: t(20), note: t(200) })).max(3) }),
+  reach: block.extend({ states: z.array(z.object({ title: t(40), text: t(200) })).max(3) }),
+  showrooms: block.extend({ count: t(12), suffix: t(6) }),
+  range: block.extend({ items: z.array(z.object({ name: t(40), note: t(80) })).max(5) }),
+  cta: z.object({ eyebrow: t(60), heading: t(100), text: t(400), primaryLabel: t(40), partnerLabel: t(40), enquiryLabel: t(40) }),
+});
+export type WhyContent = z.infer<typeof whySchema>;
+
+export const DEFAULT_WHY: WhyContent = {
+  seo: {
+    title: "Why choose LESPARO",
+    description: "More than garments, a partner in your growth. LESPARO (Abija Exports, Erode) supplies textile showrooms across Tamil Nadu, Kerala and Karnataka with knitted and woven apparel.",
+  },
+  hero: {
+    eyebrow: "Why choose LESPARO",
+    heading: "More Than Garments. A Partner in Your Growth.",
+    text: "From manufacturing to market delivery, LESPARO brings together textile experience, diverse apparel collections and dependable supply to support retail businesses.",
+    quote: "Built on textile experience. Driven by quality. Ready for your showroom.",
+    buttonLabel: "Discover our strengths",
+  },
+  production: {
+    eyebrow: "01 · Production capacity",
+    heading: "Built to Produce. Ready to Deliver.",
+    text: "With manufacturing experience and dedicated production capabilities, LESPARO focuses on delivering diverse garment collections to meet the needs of retail businesses.",
+    quote: "Made in volume. Finished with care.",
+    // A figure left empty is not shown: nothing unconfirmed is presented as fact.
+    cards: [
+      { title: "Annual production capacity", value: "", suffix: "", unit: "", note: "Our annual capacity figure will be shown here once it is confirmed." },
+      { title: "Monthly production capacity", value: "", suffix: "", unit: "", note: "Our monthly capacity figure will be shown here once it is confirmed." },
+      { title: "Manufacturing experience", value: "40", suffix: "+", unit: "years", note: "Years of family textile experience behind every LESPARO garment." },
+    ],
+  },
+  reach: {
+    eyebrow: "02 · Product availability",
+    heading: "Closer to Retailers. Across South India.",
+    text: "LESPARO supplies textile showrooms across Tamil Nadu, Kerala and Karnataka, helping retail businesses access diverse apparel collections.",
+    quote: "Your shelf stays full, close to home.",
+    states: [
+      { title: "Tamil Nadu", text: "Our home state. The office and production base are in Erode." },
+      { title: "Kerala", text: "Textile showrooms across Kerala are supplied from Erode." },
+      { title: "Karnataka", text: "Textile showrooms across Karnataka are supplied from Erode." },
+    ],
+  },
+  showrooms: {
+    eyebrow: "03 · Textile showrooms",
+    heading: "Trusted by 5,000+ Textile Showrooms.",
+    text: "Every partnership represents trust, consistency and shared growth. LESPARO is proud to serve textile showrooms and support their everyday apparel business needs.",
+    quote: "Happy showrooms, season after season.",
+    count: "5000",
+    suffix: "+",
+  },
+  range: {
+    eyebrow: "04 · Product variety",
+    heading: "One Partner. Multiple Collections.",
+    text: "From everyday casualwear to essential textile products, LESPARO offers collections for different customer segments and retail requirements.",
+    quote: "One partner to call. Many collections to sell.",
+    items: WHY_CATEGORIES.map((c) => ({ name: c.name, note: c.note })),
+  },
+  cta: {
+    eyebrow: "07 · Business partnership",
+    heading: "Let’s Grow Your Business Together.",
+    text: "Looking for a dependable garment manufacturing and wholesale supply partner? Connect with LESPARO and explore business opportunities.",
+    primaryLabel: "Explore B2B Sales",
+    partnerLabel: "Become a Business Partner",
+    enquiryLabel: "Send Wholesale Enquiry",
+  },
+};
 
 export const DEFAULT_ABOUT: AboutContent = {
   seo: {
@@ -135,6 +209,7 @@ function readSections<T extends z.ZodObject>(schema: T, fallback: z.infer<T>, da
 }
 export const readAbout = (data: unknown) => readSections(aboutSchema, DEFAULT_ABOUT, data);
 export const readContact = (data: unknown) => readSections(contactSchema, DEFAULT_CONTACT, data);
+export const readWhy = (data: unknown) => readSections(whySchema, DEFAULT_WHY, data);
 
 /** A phone number as shown ("86087 46046") to a tel: link. Ten digits are Indian mobile numbers. */
 export function telHref(shown: string) {

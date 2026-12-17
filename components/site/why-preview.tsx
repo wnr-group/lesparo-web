@@ -3,28 +3,31 @@ import Image from "next/image";
 import Link from "next/link";
 import { CountUp } from "@/components/site/count-up";
 import { whySans } from "@/components/site/why-font";
-import { WHY_FIGURES, whyImage } from "@/lib/why-lesparo";
+import { DEFAULT_WHY, type WhyContent } from "@/lib/validation/pages";
+import { whyImage } from "@/lib/why-lesparo";
 
 /**
  * The home page preview of the Why choose LESPARO page, in the same soft pastel manner: a pale ground, a bold heading, three
- * highlight cards with a small icon and a dark rounded button to the full page. Only verified figures show (lib/why-lesparo.ts);
- * if production capacity is not confirmed yet, that card says what is known (knitted and woven, made in Erode) instead of a number.
+ * highlight cards with a small icon and a dark rounded button to the full page. Figures come from the Why LESPARO page's content;
+ * if no production capacity has been entered, that card says what is known (knitted and woven, made in Erode) instead of a number.
  */
 const DARK = "#17302a";
 
-export function WhyPreview() {
-  const F = WHY_FIGURES;
-  const capacity = F.capacity.verified && F.capacity.value !== null ? F.capacity : null;
+const Count = ({ value }: { value: string }) => (/^\d+$/.test(value.replace(/,/g, "")) ? <CountUp value={Number(value.replace(/,/g, ""))} group /> : <>{value}</>);
+
+export function WhyPreview({ content = DEFAULT_WHY }: { content?: WhyContent }) {
+  const capacity = content.production.cards[0]?.value ? content.production.cards[0] : null;
+  const { count, suffix } = content.showrooms;
   const cards = [
     {
       icon: Factory,
       tint: "#f6e6dc",
       label: "Production capacity",
-      big: capacity ? <><CountUp value={capacity.value!} group />{capacity.suffix}</> : <>Erode</>,
+      big: capacity ? <><Count value={capacity.value} />{capacity.suffix}</> : <>Erode</>,
       sub: capacity ? capacity.unit || "Manufacturing strength" : "Knitted and woven, made in Erode",
     },
     { icon: MapPin, tint: "#e6eee4", label: "South India presence", big: <>4 states</>, sub: "Tamil Nadu | Kerala | Karnataka" },
-    F.showrooms.verified && F.showrooms.value !== null && { icon: Store, tint: "#ece6f2", label: "Textile showrooms", big: <><CountUp value={F.showrooms.value} group />+</>, sub: "Trusted retail partners" },
+    count !== "" && { icon: Store, tint: "#ece6f2", label: "Textile showrooms", big: <><Count value={count} />{suffix}</>, sub: "Trusted retail partners" },
   ].filter(Boolean) as { icon: typeof Factory; tint: string; label: string; big: React.ReactNode; sub: string }[];
   return (
     <section aria-labelledby="why-home-heading" className={`${whySans.className} py-16 lg:py-24`} style={{ color: "#16201c", background: "linear-gradient(180deg, #f8f1f3 0%, #fbf6ee 55%, #eef3ec 100%)" }}>

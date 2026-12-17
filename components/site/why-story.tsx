@@ -5,22 +5,20 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { CountUp } from "@/components/site/count-up";
 import { whySans } from "@/components/site/why-font";
-import { WHY_CATEGORIES, WHY_FIGURES, whyImage, type Figure } from "@/lib/why-lesparo";
+import type { WhyContent } from "@/lib/validation/pages";
+import { WHY_CATEGORIES, whyImage } from "@/lib/why-lesparo";
 
 /**
  * Why choose LESPARO, in the calm "Why choose us" manner of a wellness-brand page: a soft pastel ground, a small spaced eyebrow, a bold
  * geometric heading, a short paragraph, a pull-quote in a pale box with a dark rule, a dark rounded button, and numbered cards with a
  * small icon on the right. Seven parts for textile showroom owners: capacity, South India, 5,000+ showrooms, the range, heritage,
- * quality and partnership. Key figures come from lib/why-lesparo.ts: a figure with no verified value is not shown to visitors (a dashed
- * marker shows while developing). Garment photographs are LESPARO's own; the yarn and history pictures are stock illustrations and are
+ * quality and partnership. The words and figures are edited in the admin under "Why LESPARO page": a figure left empty is not shown. Garment photographs are LESPARO's own; the yarn and history pictures are stock illustrations and are
  * captioned so. No certifications, testimonials, showroom names or delivery times are claimed.
  */
 const DARK = "#17302a";
 const INKTEXT = "#16201c";
 const TINTS = ["#f6e6dc", "#e6eee4", "#ece6f2", "#f3ead9"];
 const shell = "mx-auto w-full max-w-page px-5 sm:px-8 lg:px-12";
-const dev = process.env.NODE_ENV !== "production";
-const shown = (f: Figure) => f.verified && f.value !== null;
 
 function Eyebrow({ children }: { children: string }) {
   return (
@@ -81,16 +79,18 @@ function NumCard({ n, icon: Icon, title, text, tint, big }: { n: number; icon: L
   );
 }
 
-/** A figure set large inside a card, or (while developing) a dashed marker when it is not yet confirmed. */
-function Figure_({ f }: { f: Figure }) {
-  if (!shown(f)) {
-    return dev ? <p className="rounded-xl border border-dashed border-[#16201c]/30 px-4 py-3 text-sm text-[#16201c]/55">To be confirmed. Set it in lib/why-lesparo.ts (development view only).</p> : null;
-  }
+/** A figure: a plain number counts up, anything else ("12 lakh") shows as written. */
+function Count({ value }: { value: string }) {
+  const digits = value.replace(/,/g, "");
+  return /^\d+$/.test(digits) ? <CountUp value={Number(digits)} group /> : <>{value}</>;
+}
+
+function Figure({ value, suffix, unit }: { value: string; suffix: string; unit: string }) {
   return (
     <p className="text-[clamp(2.6rem,2rem+2vw,3.8rem)] font-semibold leading-none tracking-tight">
-      <CountUp value={f.value!} group />
-      {f.suffix}
-      {f.unit && <span className="ml-2 text-base font-medium opacity-60">{f.unit}</span>}
+      <Count value={value} />
+      {suffix}
+      {unit && <span className="ml-2 text-base font-medium opacity-60">{unit}</span>}
     </p>
   );
 }
@@ -103,9 +103,11 @@ function Photo({ src, alt, pos, className = "", sizes = "(min-width:1024px) 45vw
   );
 }
 
-export function WhyStory({ published }: { published: string[] }) {
-  const F = WHY_FIGURES;
-  const gallery = WHY_CATEGORIES.filter((c) => published.includes(c.slug));
+const CARD_ICONS = [Factory, CalendarDays, History];
+
+export function WhyStory({ content, published }: { content: WhyContent; published: string[] }) {
+  const { hero, production, reach, showrooms, range, cta } = content;
+  const gallery = WHY_CATEGORIES.map((c, i) => ({ ...c, ...range.items[i] })).filter((c) => published.includes(c.slug));
   const span = ["lg:col-span-5 lg:row-span-2", "lg:col-span-4", "lg:col-span-3", "lg:col-span-3", "lg:col-span-4", "lg:col-span-5"];
   return (
     <div className={`${whySans.className} overflow-clip`} style={{ color: INKTEXT, background: "linear-gradient(180deg, #f8f1f3 0%, #fbf6ee 22%, #eef3ec 52%, #f6eee6 78%, #f1ecf5 100%)" }}>
@@ -113,15 +115,15 @@ export function WhyStory({ published }: { published: string[] }) {
       <section aria-labelledby="why-heading" className="py-14 lg:py-24">
         <div className={`${shell} grid items-center gap-12 lg:grid-cols-[1.1fr_1fr] lg:gap-16`}>
           <div>
-            <Eyebrow>Why choose LESPARO</Eyebrow>
+            <Eyebrow>{hero.eyebrow}</Eyebrow>
             <Heading id="why-heading" as="h1">
-              More Than Garments. A Partner in Your Growth.
+              {hero.heading}
             </Heading>
-            <Lead>From manufacturing to market delivery, LESPARO brings together textile experience, diverse apparel collections and dependable supply to support retail businesses.</Lead>
-            <Quote>Built on textile experience. Driven by quality. Ready for your showroom.</Quote>
+            <Lead>{hero.text}</Lead>
+            {hero.quote && <Quote>{hero.quote}</Quote>}
             <div data-reveal="up" className="mt-9">
               <DarkButton href="#production">
-                Discover our strengths <ArrowRight className="size-4" aria-hidden />
+                {hero.buttonLabel} <ArrowRight className="size-4" aria-hidden />
               </DarkButton>
             </div>
           </div>
@@ -139,15 +141,16 @@ export function WhyStory({ published }: { published: string[] }) {
       <section id="production" aria-labelledby="production-heading" className="scroll-mt-24 py-14 lg:py-24">
         <div className={`${shell} grid items-center gap-12 lg:grid-cols-[1.05fr_1fr] lg:gap-16`}>
           <div>
-            <Eyebrow>01 · Production capacity</Eyebrow>
-            <Heading id="production-heading">Built to Produce. Ready to Deliver.</Heading>
-            <Lead>With manufacturing experience and dedicated production capabilities, LESPARO focuses on delivering diverse garment collections to meet the needs of retail businesses.</Lead>
-            <Quote>Made in volume. Finished with care.</Quote>
+            <Eyebrow>{production.eyebrow}</Eyebrow>
+            <Heading id="production-heading">{production.heading}</Heading>
+            <Lead>{production.text}</Lead>
+            {production.quote && <Quote>{production.quote}</Quote>}
           </div>
           <ol className="grid gap-4">
-            <NumCard n={1} icon={Factory} title="Annual production capacity" tint={TINTS[0]} big={<Figure_ f={F.capacity} />} text={shown(F.capacity) ? undefined : "Our annual capacity figure will be shown here once it is confirmed."} />
-            <NumCard n={2} icon={CalendarDays} title="Monthly production capacity" tint={TINTS[1]} big={<Figure_ f={F.monthlyCapacity} />} text={shown(F.monthlyCapacity) ? undefined : "Our monthly capacity figure will be shown here once it is confirmed."} />
-            <NumCard n={3} icon={History} title="Manufacturing experience" tint={TINTS[2]} big={<Figure_ f={F.familyYears} />} text="Years of family textile experience behind every LESPARO garment." />
+            {/* The two capacity cards show their note only until a figure is entered. */}
+            {production.cards.map((c, k) => (
+              <NumCard key={k} n={k + 1} icon={CARD_ICONS[k] ?? Factory} title={c.title} tint={TINTS[k]} big={c.value ? <Figure value={c.value} suffix={c.suffix} unit={c.unit} /> : undefined} text={k === 2 || !c.value ? c.note : undefined} />
+            ))}
           </ol>
         </div>
       </section>
@@ -157,32 +160,33 @@ export function WhyStory({ published }: { published: string[] }) {
         <div className={shell}>
           <div className="grid items-end gap-6 lg:grid-cols-[1.1fr_1fr]">
             <div>
-              <Eyebrow>02 · Product availability</Eyebrow>
-              <Heading id="reach-heading">Closer to Retailers. Across South India.</Heading>
+              <Eyebrow>{reach.eyebrow}</Eyebrow>
+              <Heading id="reach-heading">{reach.heading}</Heading>
             </div>
-            <Lead>LESPARO supplies textile showrooms across Tamil Nadu, Kerala and Karnataka, helping retail businesses access diverse apparel collections.</Lead>
+            <Lead>{reach.text}</Lead>
           </div>
           <ol className="mt-10 grid gap-4 md:grid-cols-3">
-            <NumCard n={1} icon={MapPin} title="Tamil Nadu" tint={TINTS[0]} text="Our home state. The office and production base are in Erode." />
-            <NumCard n={2} icon={MapPin} title="Kerala" tint={TINTS[1]} text="Textile showrooms across Kerala are supplied from Erode." />
-            <NumCard n={3} icon={MapPin} title="Karnataka" tint={TINTS[2]} text="Textile showrooms across Karnataka are supplied from Erode." />
+            {reach.states.map((st, k) => (
+              <NumCard key={k} n={k + 1} icon={MapPin} title={st.title} tint={TINTS[k]} text={st.text} />
+            ))}
           </ol>
-          <Quote>Your shelf stays full, close to home.</Quote>
+          {reach.quote && <Quote>{reach.quote}</Quote>}
         </div>
       </section>
 
       {/* 03 five thousand showrooms */}
-      {shown(F.showrooms) && (
+      {showrooms.count && (
         <section aria-labelledby="showrooms-heading" className="py-14 lg:py-24">
           <div className={`${shell} grid items-center gap-12 lg:grid-cols-[1.05fr_1fr] lg:gap-16`}>
             <div>
-              <Eyebrow>03 · Textile showrooms</Eyebrow>
-              <Heading id="showrooms-heading">Trusted by 5,000+ Textile Showrooms.</Heading>
+              <Eyebrow>{showrooms.eyebrow}</Eyebrow>
+              <Heading id="showrooms-heading">{showrooms.heading}</Heading>
               <p aria-hidden className="mt-6 text-[clamp(5rem,2.5rem+11vw,11rem)] font-semibold leading-[0.88] tracking-[-0.04em]" style={{ color: DARK }}>
-                <CountUp value={F.showrooms.value!} group />+
+                <Count value={showrooms.count} />
+                {showrooms.suffix}
               </p>
-              <Lead>Every partnership represents trust, consistency and shared growth. LESPARO is proud to serve textile showrooms and support their everyday apparel business needs.</Lead>
-            <Quote>Happy showrooms, season after season.</Quote>
+              <Lead>{showrooms.text}</Lead>
+            {showrooms.quote && <Quote>{showrooms.quote}</Quote>}
             </div>
             <div>
               <Photo src={whyImage("agniq-mens-track")} alt="A man in a white tee and LESPARO track pants" pos="50% 30%" className="aspect-[4/5] shadow-[0_40px_70px_-40px_rgba(23,48,42,0.7)]" />
@@ -196,10 +200,10 @@ export function WhyStory({ published }: { published: string[] }) {
         <div className={shell}>
           <div className="grid items-end gap-6 lg:grid-cols-[1.1fr_1fr]">
             <div>
-              <Eyebrow>04 · Product variety</Eyebrow>
-              <Heading id="range-heading">One Partner. Multiple Collections.</Heading>
+              <Eyebrow>{range.eyebrow}</Eyebrow>
+              <Heading id="range-heading">{range.heading}</Heading>
             </div>
-            <Lead>From everyday casualwear to essential textile products, LESPARO offers collections for different customer segments and retail requirements.</Lead>
+            <Lead>{range.text}</Lead>
           </div>
           <ul data-reveal="stagger" className="mt-12 grid grid-cols-2 gap-4 lg:auto-rows-[15rem] lg:grid-cols-12">
             {gallery.map((c, k) => (
@@ -218,7 +222,7 @@ export function WhyStory({ published }: { published: string[] }) {
               </li>
             ))}
           </ul>
-          <Quote>One partner to call. Many collections to sell.</Quote>
+          {range.quote && <Quote>{range.quote}</Quote>}
         </div>
       </section>
 
@@ -227,20 +231,20 @@ export function WhyStory({ published }: { published: string[] }) {
         <div className={shell}>
           <div className="relative isolate grid items-center overflow-clip rounded-[2.5rem] text-white lg:grid-cols-[1.2fr_1fr]" style={{ background: DARK }}>
             <div className="p-8 sm:p-12 lg:p-16">
-              <p data-reveal="up" className="text-[0.78rem] font-semibold uppercase tracking-[0.28em] text-white/70">07 · Business partnership</p>
+              <p data-reveal="up" className="text-[0.78rem] font-semibold uppercase tracking-[0.28em] text-white/70">{cta.eyebrow}</p>
               <h2 id="cta-heading" data-reveal="mask" className="mt-4 text-[clamp(2.2rem,1.3rem+3.4vw,4.2rem)] font-semibold leading-[1.04] tracking-[-0.02em]">
-                Let&apos;s Grow Your Business Together.
+                {cta.heading}
               </h2>
-              <p data-reveal="up" className="mt-5 max-w-md text-[1.08rem] leading-relaxed text-white/75">Looking for a dependable garment manufacturing and wholesale supply partner? Connect with LESPARO and explore business opportunities.</p>
+              <p data-reveal="up" className="mt-5 max-w-md text-[1.08rem] leading-relaxed text-white/75">{cta.text}</p>
               <div data-reveal="up" className="mt-9 flex flex-wrap gap-3">
                 <Link href="/wholesale" className="inline-flex h-14 items-center gap-3 rounded-2xl bg-white px-7 text-[0.82rem] font-bold uppercase tracking-[0.12em] transition-transform hover:-translate-y-0.5" style={{ color: DARK }}>
-                  Explore B2B Sales <ArrowRight className="size-4" aria-hidden />
+                  {cta.primaryLabel} <ArrowRight className="size-4" aria-hidden />
                 </Link>
                 <Link href="/wholesale#enquire" className="inline-flex h-14 items-center rounded-2xl px-7 text-[0.82rem] font-bold uppercase tracking-[0.12em] ring-1 ring-white/45 transition-colors hover:bg-white/10">
-                  Become a Business Partner
+                  {cta.partnerLabel}
                 </Link>
                 <Link href="/wholesale#enquire" className="inline-flex h-14 items-center rounded-2xl px-7 text-[0.82rem] font-bold uppercase tracking-[0.12em] ring-1 ring-white/45 transition-colors hover:bg-white/10">
-                  Send Wholesale Enquiry
+                  {cta.enquiryLabel}
                 </Link>
               </div>
             </div>

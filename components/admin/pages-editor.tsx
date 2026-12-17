@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { saveAboutPage, saveContactPage } from "@/app/admin/(panel)/pages/actions";
-import type { AboutContent, ContactContent } from "@/lib/validation/pages";
+import { saveAboutPage, saveContactPage, saveWhyPage } from "@/app/admin/(panel)/pages/actions";
+import type { AboutContent, ContactContent, WhyContent } from "@/lib/validation/pages";
 import { ActionForm } from "./forms";
 import { Items, Section, Text } from "./home-editor-fields";
 
@@ -147,6 +147,99 @@ export function AboutEditor({ initial }: { initial: AboutContent }) {
           <Text label="First button" value={c.visit.shopLabel} max={30} onChange={(shopLabel) => set("visit", { shopLabel })} />
           <Text label="Second button" value={c.visit.wholesaleLabel} max={40} onChange={(wholesaleLabel) => set("visit", { wholesaleLabel })} />
         </div>
+      </Section>
+
+      <Section {...section("seo", "Search results", "The page title and description that Google shows")}>
+        <Text label="Page title" value={c.seo.title} max={70} onChange={(title) => set("seo", { title })} />
+        <Text label="Description" rows={3} value={c.seo.description} max={220} onChange={(description) => set("seo", { description })} />
+      </Section>
+    </Shell>
+  );
+}
+
+type Block = { eyebrow: string; heading: string; text: string; quote: string };
+
+/** The four things most sections of the Why page start with. */
+function BlockFields({ value, onChange }: { value: Block; onChange: (change: Partial<Block>) => void }) {
+  return (
+    <>
+      <Text label="Small label" value={value.eyebrow} max={60} onChange={(eyebrow) => onChange({ eyebrow })} />
+      <Text label="Heading" value={value.heading} max={100} onChange={(heading) => onChange({ heading })} />
+      <Text label="Text" rows={3} value={value.text} max={500} onChange={(text) => onChange({ text })} />
+      <Text label="Quote in the pale box (empty hides it)" value={value.quote} max={200} onChange={(quote) => onChange({ quote })} />
+    </>
+  );
+}
+
+export function WhyEditor({ initial }: { initial: WhyContent }) {
+  const [c, setC] = useState(initial);
+  const set = <K extends keyof WhyContent>(key: K, change: Partial<WhyContent[K]>) => setC((x) => ({ ...x, [key]: { ...x[key], ...change } }));
+  const section = useOpen<keyof WhyContent>("hero");
+  return (
+    <Shell action={saveWhyPage} content={c}>
+      <Section {...section("hero", "1. Introduction", "The large heading at the top")}>
+        <BlockFields value={c.hero} onChange={(change) => set("hero", change)} />
+        <Text label="Button words" value={c.hero.buttonLabel} max={40} onChange={(buttonLabel) => set("hero", { buttonLabel })} />
+      </Section>
+
+      <Section {...section("production", "2. Production capacity", "Three cards with figures")}>
+        <BlockFields value={c.production} onChange={(change) => set("production", change)} />
+        <p className="text-xs text-muted">Leave a figure empty until it is confirmed: it is then not shown, and the card shows its note instead. The first figure also appears on the home page.</p>
+        <Fixed name="Card" items={c.production.cards} onChange={(cards) => set("production", { cards })}>
+          {(card, change) => (
+            <>
+              <Text label="Title" value={card.title} max={60} onChange={(title) => change({ title })} />
+              <div className="grid gap-3 sm:grid-cols-3">
+                <Text label="Figure" value={card.value} max={12} onChange={(value) => change({ value })} />
+                <Text label="After the figure (+)" value={card.suffix} max={6} onChange={(suffix) => change({ suffix })} />
+                <Text label="Unit (pieces, years)" value={card.unit} max={20} onChange={(unit) => change({ unit })} />
+              </div>
+              <Text label="Note (on the first two cards, shown only while the figure is empty)" value={card.note} max={200} onChange={(note) => change({ note })} />
+            </>
+          )}
+        </Fixed>
+      </Section>
+
+      <Section {...section("reach", "3. South India", "Three state cards")}>
+        <BlockFields value={c.reach} onChange={(change) => set("reach", change)} />
+        <Fixed name="Card" items={c.reach.states} onChange={(states) => set("reach", { states })}>
+          {(st, change) => (
+            <>
+              <Text label="State" value={st.title} max={40} onChange={(title) => change({ title })} />
+              <Text label="Line under it" value={st.text} max={200} onChange={(text) => change({ text })} />
+            </>
+          )}
+        </Fixed>
+      </Section>
+
+      <Section {...section("showrooms", "4. Showrooms", "The large number. Leave it empty to hide this section")}>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Text label="Number of showrooms" value={c.showrooms.count} max={12} onChange={(count) => set("showrooms", { count })} />
+          <Text label="After the number (+)" value={c.showrooms.suffix} max={6} onChange={(suffix) => set("showrooms", { suffix })} />
+        </div>
+        <p className="text-xs text-muted">The heading below also mentions the number, so change both together.</p>
+        <BlockFields value={c.showrooms} onChange={(change) => set("showrooms", change)} />
+      </Section>
+
+      <Section {...section("range", "5. Product variety", "The collection pictures. A card shows only while its category is published")}>
+        <BlockFields value={c.range} onChange={(change) => set("range", change)} />
+        <Fixed name="Picture" items={c.range.items} onChange={(items) => set("range", { items })}>
+          {(r, change) => (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Text label="Name" value={r.name} max={40} onChange={(name) => change({ name })} />
+              <Text label="Note shown on hover" value={r.note} max={80} onChange={(note) => change({ note })} />
+            </div>
+          )}
+        </Fixed>
+      </Section>
+
+      <Section {...section("cta", "6. Partnership", "The dark block at the bottom")}>
+        <Text label="Small label" value={c.cta.eyebrow} max={60} onChange={(eyebrow) => set("cta", { eyebrow })} />
+        <Text label="Heading" value={c.cta.heading} max={100} onChange={(heading) => set("cta", { heading })} />
+        <Text label="Text" rows={3} value={c.cta.text} max={400} onChange={(text) => set("cta", { text })} />
+        <Text label="First button" value={c.cta.primaryLabel} max={40} onChange={(primaryLabel) => set("cta", { primaryLabel })} />
+        <Text label="Second button" value={c.cta.partnerLabel} max={40} onChange={(partnerLabel) => set("cta", { partnerLabel })} />
+        <Text label="Third button" value={c.cta.enquiryLabel} max={40} onChange={(enquiryLabel) => set("cta", { enquiryLabel })} />
       </Section>
 
       <Section {...section("seo", "Search results", "The page title and description that Google shows")}>
