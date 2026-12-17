@@ -1,4 +1,4 @@
-import { ArrowRight, ArrowUpRight, Check } from "lucide-react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -8,6 +8,7 @@ import { CountUp } from "@/components/site/count-up";
 import { HistoryTabs } from "@/components/site/history-tabs";
 import { Magnetic, Tilt } from "@/components/site/pointer-fx";
 import { SplitWords } from "@/components/site/split-words";
+import { VisionFrame } from "@/components/site/vision-frame";
 import { ButtonLink } from "@/components/ui/button";
 import { BUSINESS } from "@/lib/business";
 import { getAboutPage } from "@/lib/catalogue/queries";
@@ -47,21 +48,6 @@ const RANGE_PHOTOS = [
   { src: "/looks/pattern-tee.jpg", pos: "50% 18%" },
 ];
 
-/** The statement with each measured-by phrase picked out in yellow, matched ignoring case. */
-function highlight(text: string, marks: string[]) {
-  const words = marks.map((m) => m.trim()).filter(Boolean).map((m) => m.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
-  if (!words.length) return text;
-  return text.split(new RegExp(`(${words.join("|")})`, "i")).map((part, i) =>
-    i % 2 ? (
-      <span key={i} className="text-sun-300">
-        {part}
-      </span>
-    ) : (
-      part
-    ),
-  );
-}
-
 export default async function AboutPage() {
   const c = await getAboutPage();
   const history = HISTORY_PHOTOS.map((p, i) => ({ ...DEFAULT_ABOUT.history.items[i], ...c.history.items[i], ...p })).filter((_, i) => c.history.items[i]);
@@ -91,38 +77,7 @@ export default async function AboutPage() {
       <BrandFilm open src="/videos/brand-film.mp4" title="LESPARO: 40 years in every thread" />
 
       {/* ========================================================== vision */}
-      {/* A split panel: brand indigo with the statement on one side, the photograph on the other with a white card of the three points overlapping it. Nothing blurred. */}
-      <section aria-labelledby="vision-heading" className="bg-white px-4 py-12 sm:px-6 lg:px-10 lg:py-20">
-        <div className="mx-auto grid max-w-6xl overflow-hidden rounded-[1.75rem] bg-indigo-deep shadow-[0_34px_70px_-36px_rgb(18_22_76/0.7)] lg:grid-cols-2 lg:rounded-[2.25rem]">
-          <div className="relative flex flex-col justify-center px-7 py-12 text-white sm:px-12 lg:px-14 lg:py-16" style={{ backgroundImage: "repeating-linear-gradient(115deg, rgb(255 255 255 / 0.035) 0 1px, transparent 1px 22px)" }}>
-            <p data-reveal="up" className="flex items-center gap-3 text-xs font-bold uppercase tracking-[0.3em] text-sun">
-              <span aria-hidden className="size-2 rotate-45 bg-sun" />
-              {c.vision.label}
-            </p>
-            <h2 id="vision-heading" data-reveal="up" className="mt-6 font-display text-[clamp(1.4rem,1rem+1.5vw,2.25rem)] font-semibold leading-[1.28] tracking-tight">
-              {highlight(c.vision.text, c.vision.measures)}
-            </h2>
-          </div>
-          <div className="relative min-h-[18rem] sm:min-h-[22rem] lg:min-h-[28rem]">
-            <Image src="/spotlight/tee-detail.jpg" alt="A man in a LESPARO textured T-shirt" fill sizes="(min-width:1024px) 48vw, 100vw" className="object-cover" style={{ objectPosition: "50% 6%" }} />
-            {c.vision.measures.length > 0 && (
-              <div data-reveal="up" className="absolute inset-x-4 bottom-4 rounded-2xl bg-white p-4 shadow-[0_20px_40px_-20px_rgb(0_0_0/0.5)] sm:inset-x-auto sm:bottom-6 sm:left-6 sm:max-w-xs sm:p-5">
-                {c.vision.measuresLabel && <p className="text-[0.68rem] font-bold uppercase tracking-[0.26em] text-muted">{c.vision.measuresLabel}</p>}
-                <ul className="mt-3 space-y-2.5">
-                  {c.vision.measures.map((m, i) => (
-                    <li key={i} className="flex items-center gap-3 font-display text-base font-extrabold tracking-tight">
-                      <span className="grid size-6 shrink-0 place-items-center rounded-full bg-sun text-ink">
-                        <Check className="size-3.5" strokeWidth={3} aria-hidden />
-                      </span>
-                      {m}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </div>
-        </div>
-      </section>
+      <VisionFrame label={c.vision.label} text={c.vision.text} measuresLabel={c.vision.measuresLabel} measures={c.vision.measures} />
 
       {/* ======================================================== history */}
       <section aria-labelledby="history-heading" className="bg-white py-20 lg:py-28">
@@ -257,7 +212,9 @@ export default async function AboutPage() {
             <p className="eyebrow">{c.visit.label}</p>
             <address className="mt-5 not-italic leading-relaxed text-ink-soft">
               <span className="font-semibold text-ink">{BUSINESS.displayName}</span>
-              <br />
+              <span className="mt-3 block font-semibold text-ink">Admin</span>
+              {BUSINESS.adminAddress.join(", ")}
+              <span className="mt-3 block font-semibold text-ink">Corporate Office</span>
               {BUSINESS.address.lines.join(", ")}
               <br />
               {BUSINESS.address.city} – {BUSINESS.address.postcode}, {BUSINESS.address.region}

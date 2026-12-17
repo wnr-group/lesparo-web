@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { HomeContent } from "@/lib/validation/home-page";
+import { OFFICE_HEADINGS } from "@/lib/business";
 
 export type FooterCollection = { id: string; name: string; slug: string };
 
@@ -117,7 +118,7 @@ export function FooterView({ quote, footer, collections, preview = false }: { qu
             {footer.tagline && <p className="mt-6 max-w-xs font-display text-3xl font-bold tracking-tight text-ink">{footer.tagline}</p>}
             <address className="mt-6 text-sm not-italic leading-relaxed">
               {address.map((line, i) => (
-                <span key={i} className="block">
+                <span key={i} className={(OFFICE_HEADINGS as readonly string[]).includes(line.trim()) ? "mt-3 block font-semibold text-ink" : "block"}>
                   {line}
                 </span>
               ))}

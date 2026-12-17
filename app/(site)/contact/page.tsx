@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { CollectionBanner } from "@/components/site/collection-banner";
 import { SplitWords } from "@/components/site/split-words";
 import { ButtonLink } from "@/components/ui/button";
+import { BUSINESS } from "@/lib/business";
 import { getContactPage } from "@/lib/catalogue/queries";
 import { telHref } from "@/lib/validation/pages";
 
@@ -92,6 +93,14 @@ export default async function ContactPage() {
             <address className="mt-3 text-[0.95rem] not-italic leading-relaxed text-ink-soft">
               <span className="font-semibold text-ink">{c.visit.name}</span>
               {c.visit.address.map((l) => (
+                <span key={l} className="block">
+                  {l}
+                </span>
+              ))}
+            </address>
+            <address className="mt-4 text-[0.95rem] not-italic leading-relaxed text-ink-soft">
+              <span className="font-semibold text-ink">Admin</span>
+              {BUSINESS.adminAddress.map((l) => (
                 <span key={l} className="block">
                   {l}
                 </span>

@@ -5,16 +5,15 @@ import type { ProductCard as Product } from "@/lib/catalogue/queries";
 import { deptClass } from "@/lib/departments";
 import { formatPrice } from "@/lib/format";
 import { stockLabel } from "@/lib/inventory/status";
-import { QuickAddButton } from "./cart";
-import { AddToEnquiryButton } from "./enquiry-list";
 import { ImagePlaceholder } from "./image-placeholder";
 import { PhotoPending } from "./photo-pending";
 import { ProductCardPhotos } from "./product-card-photos";
+import { QuickAddButton } from "./quick-add";
 
 /**
  * Catalogue tile in the style of a modern sportswear store: a tall, softly rounded photograph on a grey plate, the second photo on
  * hover, a pill "Add to cart" that rises over the bottom of the photo on hover (always visible on touch screens), a dot per photo,
- * a two-line name and a bold price. The category is a small chip on the photograph; wholesale enquiry is a round button at the top right.
+ * a two-line name and a bold price. The category is a small chip on the photograph.
  * The plate keeps the same view-transition name as the product page gallery, so it morphs across the navigation.
  */
 export function ProductCard({ product, priority = false }: { product: Product; priority?: boolean }) {
@@ -23,7 +22,7 @@ export function ProductCard({ product, priority = false }: { product: Product; p
   // Out of stock: no one-tap add to cart (the order would be refused anyway).
   const retail = product.retailEnabled && product.price !== null;
   const sizes = "(min-width: 1536px) 18vw, (min-width: 1280px) 22vw, (min-width: 640px) 30vw, 46vw";
-  const buyable = retail && product.stock.level !== "out" ? { id: product.id, slug: product.slug, name: product.name, image: primary?.url ?? null, price: product.price!, currency: product.currency, sizes: product.sizes } : null;
+  const buyable = retail && product.stock.level !== "out" ? { id: product.id, slug: product.slug, name: product.name, image: primary?.url ?? null, price: product.price!, priceLarge: product.priceLarge, currency: product.currency, sizes: product.sizes, soldOutSizes: product.soldOutSizes } : null;
   return (
     <article className="group relative flex h-full flex-col">
       <ViewTransition name={`product-${product.id}`} share="morph" default="none">
@@ -43,16 +42,10 @@ export function ProductCard({ product, priority = false }: { product: Product; p
             </span>
           )}
 
-          {product.quoteEnabled && (
-            <div className="absolute right-2.5 top-2.5 z-10 transition-[opacity,transform] duration-300 [@media(hover:hover)]:translate-x-2 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-focus-within:translate-x-0 [@media(hover:hover)]:group-focus-within:opacity-100 [@media(hover:hover)]:group-hover:translate-x-0 [@media(hover:hover)]:group-hover:opacity-100">
-              <AddToEnquiryButton product={{ id: product.id, slug: product.slug, name: product.name }} variant="icon" />
-            </div>
-          )}
-
           {buyable && (
             // Hover or focus on pointer devices; always visible on touch screens, where there is no hover.
             <div className="absolute bottom-3 right-3 z-10 transition-[opacity,transform] duration-300 [@media(hover:hover)]:translate-y-3 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-focus-within:translate-y-0 [@media(hover:hover)]:group-focus-within:opacity-100 [@media(hover:hover)]:group-hover:translate-y-0 [@media(hover:hover)]:group-hover:opacity-100">
-              <QuickAddButton product={buyable} iconOnly />
+              <QuickAddButton product={buyable} />
             </div>
           )}
         </div>
