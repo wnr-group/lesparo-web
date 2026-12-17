@@ -7,16 +7,16 @@ const ZONES: ShippingZone[] = ["local", "state", "metro", "other"];
 
 // quantity -> [local, state, metro, other], from the tariff image.
 const EXPECTED: Record<number, number[]> = {
-  1: [27, 31, 34, 35],
-  2: [31, 44, 51, 57],
-  3: [36, 58, 70, 80],
-  4: [45, 80, 100, 115],
-  5: [57, 100, 125, 145],
-  6: [57, 100, 125, 145],
-  7: [69, 120, 150, 175],
-  8: [69, 120, 150, 175],
-  9: [81, 140, 175, 205],
-  10: [81, 140, 175, 205],
+  1: [32, 37, 40, 41],
+  2: [37, 52, 60, 67],
+  3: [42, 68, 83, 94],
+  4: [53, 94, 118, 136],
+  5: [67, 118, 148, 171],
+  6: [67, 118, 148, 171],
+  7: [81, 142, 177, 207],
+  8: [81, 142, 177, 207],
+  9: [96, 165, 207, 242],
+  10: [96, 165, 207, 242],
 };
 
 describe("tariff by quantity (500 g each)", () => {
@@ -33,31 +33,31 @@ describe("slab boundaries", () => {
   it("picks the slab for exact and just-over weights", () => {
     expect(shippingCharge(500, "local").slab).toBe("Up to 500 g");
     expect(shippingCharge(501, "local").slab).toBe("501–1000 g");
-    expect(shippingCharge(1500, "other").charge).toBe(80);
-    expect(shippingCharge(2000, "other").charge).toBe(115);
-    expect(shippingCharge(2001, "other").charge).toBe(145);
-    expect(shippingCharge(3000, "other").charge).toBe(145);
-    expect(shippingCharge(3500, "metro").charge).toBe(150);
-    expect(shippingCharge(4500, "metro").charge).toBe(175);
-    expect(shippingCharge(5000, "state").charge).toBe(140);
+    expect(shippingCharge(1500, "other").charge).toBe(94);
+    expect(shippingCharge(2000, "other").charge).toBe(136);
+    expect(shippingCharge(2001, "other").charge).toBe(171);
+    expect(shippingCharge(3000, "other").charge).toBe(171);
+    expect(shippingCharge(3500, "metro").charge).toBe(177);
+    expect(shippingCharge(4500, "metro").charge).toBe(207);
+    expect(shippingCharge(5000, "state").charge).toBe(165);
   });
 });
 
 describe("above 5 kg: each extra kilogram or part of one, once", () => {
   it("adds the extra-kg rate per started kilogram", () => {
-    expect(shippingCharge(5001, "other").charge).toBe(205 + 30);
-    expect(shippingCharge(5500, "other").charge).toBe(205 + 30);
-    expect(shippingCharge(6000, "other").charge).toBe(205 + 30);
-    expect(shippingCharge(6500, "other").charge).toBe(205 + 60);
-    expect(shippingCharge(7000, "other").charge).toBe(205 + 60);
-    expect(shippingCharge(6000, "local").charge).toBe(81 + 15);
-    expect(shippingCharge(7000, "state").charge).toBe(140 + 40);
-    expect(shippingCharge(7000, "metro").charge).toBe(175 + 50);
+    expect(shippingCharge(5001, "other").charge).toBe(242 + 35);
+    expect(shippingCharge(5500, "other").charge).toBe(242 + 35);
+    expect(shippingCharge(6000, "other").charge).toBe(242 + 35);
+    expect(shippingCharge(6500, "other").charge).toBe(242 + 70);
+    expect(shippingCharge(7000, "other").charge).toBe(242 + 70);
+    expect(shippingCharge(6000, "local").charge).toBe(96 + 18);
+    expect(shippingCharge(7000, "state").charge).toBe(165 + 48);
+    expect(shippingCharge(7000, "metro").charge).toBe(207 + 60);
   });
   it("quotes 11 and 12 products", () => {
-    expect(quoteShipping(11, "302001").charge).toBe(235);
-    expect(quoteShipping(12, "302001").charge).toBe(235);
-    expect(quoteShipping(13, "302001").charge).toBe(265);
+    expect(quoteShipping(11, "302001").charge).toBe(277);
+    expect(quoteShipping(12, "302001").charge).toBe(277);
+    expect(quoteShipping(13, "302001").charge).toBe(312);
   });
 });
 
@@ -79,9 +79,9 @@ describe("zone from PIN", () => {
 });
 
 describe("tax", () => {
-  it("is zero until a GST rate is configured, and the total equals the charge", () => {
+  it("adds nothing on top, as the tariff already includes GST, and the total equals the charge", () => {
     const q = quoteShipping(2, "302001");
     expect(q.tax).toBe(0);
-    expect(q.total).toBe(57);
+    expect(q.total).toBe(67);
   });
 });
