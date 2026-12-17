@@ -212,7 +212,9 @@ export default async function AboutPage() {
             <p className="eyebrow">{c.visit.label}</p>
             <address className="mt-5 not-italic leading-relaxed text-ink-soft">
               <span className="font-semibold text-ink">{BUSINESS.displayName}</span>
-              <br />
+              <span className="mt-3 block font-semibold text-ink">Admin</span>
+              {BUSINESS.adminAddress.join(", ")}
+              <span className="mt-3 block font-semibold text-ink">Corporate Office</span>
               {BUSINESS.address.lines.join(", ")}
               <br />
               {BUSINESS.address.city} – {BUSINESS.address.postcode}, {BUSINESS.address.region}

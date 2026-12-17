@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { BUSINESS, formattedAddress } from "@/lib/business";
+import { BUSINESS, officeLines } from "@/lib/business";
 import { linkSchema } from "@/lib/validation/content";
 
 /**
@@ -330,7 +330,7 @@ export const DEFAULT_HOME: HomeContent = {
   quote: { show: true, heading: "Stock LESPARO. Become a business partner.", buttonLabel: "Request a quote", buttonLink: "/wholesale#enquire", callLabel: "Call" },
   footer: {
     tagline: BUSINESS.tagline,
-    address: [BUSINESS.displayName, ...formattedAddress()],
+    address: [BUSINESS.displayName, ...officeLines()],
     collectionsHeading: "Collections",
     companyHeading: "Company",
     links: [
