@@ -12,7 +12,7 @@ export function placeholderDescription(p: Pick<ProductDetail, "name" | "category
   return `${p.name} is part of the LESPARO ${kind} range from Abija Exports, Erode. ${PLACEHOLDER_NOTE} For fabric, sizes and bulk pricing, contact us and we will help.`;
 }
 
-export const PLACEHOLDER_FEATURES = ["Everyday comfort fit", "Made in Erode, Tamil Nadu", "Supplied to showrooms across Tamil Nadu, Kerala and Karnataka", "Bulk and wholesale rates on enquiry"];
+export const PLACEHOLDER_FEATURES = ["Everyday comfort fit", "Made in Erode, Tamil Nadu", "Supplied to showrooms across Andhra Pradesh, Tamil Nadu, Kerala and Karnataka", "Bulk and wholesale rates on enquiry"];
 
 export const PLACEHOLDER_CARE = ["Wash separately in cold water the first few times", "Use a mild detergent; avoid bleach", "Dry in the shade", "Warm iron on the reverse side"];
 

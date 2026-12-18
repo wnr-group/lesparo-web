@@ -26,7 +26,7 @@ export function WhyPreview({ content = DEFAULT_WHY }: { content?: WhyContent }) 
       big: capacity ? <><Count value={capacity.value} />{capacity.suffix}</> : <>Erode</>,
       sub: capacity ? capacity.unit || "Manufacturing strength" : "Knitted and woven, made in Erode",
     },
-    { icon: MapPin, tint: "#e6eee4", label: "South India presence", big: <>4 states</>, sub: "Tamil Nadu | Kerala | Karnataka" },
+    { icon: MapPin, tint: "#e6eee4", label: "South India presence", big: <>4 states</>, sub: "Andhra Pradesh | Tamil Nadu | Kerala | Karnataka" },
     count !== "" && { icon: Store, tint: "#ece6f2", label: "Textile showrooms", big: <><Count value={count} />{suffix}</>, sub: "Trusted retail partners" },
   ].filter(Boolean) as { icon: typeof Factory; tint: string; label: string; big: React.ReactNode; sub: string }[];
   return (

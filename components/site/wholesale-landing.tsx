@@ -10,7 +10,7 @@ const BENEFITS = [
   { icon: Truck, title: "Direct from the maker", text: "Garments made in Erode." },
   { icon: Headset, title: "A team you can call", text: "Reach our sales team by phone or email and speak to people who know the range." },
   { icon: ShieldCheck, title: "Quality you can rely on", text: "Quality and replacement policies backed by Abija Exports." },
-  { icon: Building2, title: "Supplying since 1979", text: "Showrooms across Tamil Nadu, Kerala and Karnataka buy from us." },
+  { icon: Building2, title: "Supplying since 1979", text: "Showrooms across Andhra Pradesh, Tamil Nadu, Kerala and Karnataka buy from us." },
 ];
 
 const PARTNERS = [
@@ -85,7 +85,7 @@ export function WholesaleLanding() {
             Your market could be the next home <span className="text-indigo">for LESPARO.</span>
           </h2>
           <p className="mx-auto mt-5 max-w-xl leading-relaxed text-ink-soft">
-            Showrooms across Tamil Nadu, Kerala and Karnataka already stock our garments. Wherever you do business in India, there is room for us to grow together.
+            Showrooms across Andhra Pradesh, Tamil Nadu, Kerala and Karnataka already stock our garments. Wherever you do business in India, there is room for us to grow together.
           </p>
         </div>
 

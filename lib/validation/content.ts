@@ -51,7 +51,7 @@ export const DEFAULT_HOMEPAGE: HomepageContent = {
     eyebrow: "Abija Exports · Erode, Tamil Nadu",
     heading: "Knitted and woven textiles from Erode.",
     subheading:
-      "Gents casual wear from LESPARO, supplied to showrooms across Tamil Nadu, Kerala and Karnataka.",
+      "Gents casual wear from LESPARO, supplied to showrooms across Andhra Pradesh, Tamil Nadu, Kerala and Karnataka.",
     primaryCta: { label: "Explore the collection", href: "/shop" },
     secondaryCta: { label: "Wholesale enquiries", href: "/wholesale" },
     imagePath: null,
