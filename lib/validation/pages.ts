@@ -44,7 +44,7 @@ export const whySchema = z.object({
   seo,
   hero: block.extend({ buttonLabel: t(40) }),
   production: block.extend({ cards: z.array(z.object({ title: t(60), value: t(12), suffix: t(6), unit: t(20), note: t(200) })).max(3) }),
-  reach: block.extend({ states: z.array(z.object({ title: t(40), text: t(200) })).max(3) }),
+  reach: block.extend({ states: z.array(z.object({ title: t(40), text: t(200) })).max(4) }),
   showrooms: block.extend({ count: t(12), suffix: t(6) }),
   range: block.extend({ items: z.array(z.object({ name: t(40), note: t(80) })).max(5) }),
   cta: z.object({ eyebrow: t(60), heading: t(100), text: t(400), primaryLabel: t(40), partnerLabel: t(40), enquiryLabel: t(40) }),
@@ -54,7 +54,7 @@ export type WhyContent = z.infer<typeof whySchema>;
 export const DEFAULT_WHY: WhyContent = {
   seo: {
     title: "Why choose LESPARO",
-    description: "More than garments, a partner in your growth. LESPARO (Abija Exports, Erode) supplies textile showrooms across Tamil Nadu, Kerala and Karnataka with knitted and woven apparel.",
+    description: "More than garments, a partner in your growth. LESPARO (Abija Exports, Erode) supplies textile showrooms across Andhra Pradesh, Tamil Nadu, Kerala and Karnataka with knitted and woven apparel.",
   },
   hero: {
     eyebrow: "Why choose LESPARO",
@@ -78,10 +78,11 @@ export const DEFAULT_WHY: WhyContent = {
   reach: {
     eyebrow: "02 · Product availability",
     heading: "Closer to Retailers. Across South India.",
-    text: "LESPARO supplies textile showrooms across Tamil Nadu, Kerala and Karnataka, helping retail businesses access diverse apparel collections.",
+    text: "LESPARO supplies textile showrooms across Andhra Pradesh, Tamil Nadu, Kerala and Karnataka, helping retail businesses access diverse apparel collections.",
     quote: "Your shelf stays full, close to home.",
     states: [
       { title: "Tamil Nadu", text: "Our home state. The office and production base are in Erode." },
+      { title: "Andhra Pradesh", text: "Textile showrooms across Andhra Pradesh are supplied from Erode." },
       { title: "Kerala", text: "Textile showrooms across Kerala are supplied from Erode." },
       { title: "Karnataka", text: "Textile showrooms across Karnataka are supplied from Erode." },
     ],
@@ -120,11 +121,11 @@ export const DEFAULT_ABOUT: AboutContent = {
     eyebrow: "About LESPARO",
     headingA: "Forty years of textiles",
     headingB: "from Erode.",
-    text: "Built on four decades of hands-on textile experience, LESPARO today supplies textile showrooms across Tamil Nadu, Kerala and Karnataka, with the aim of taking the brand across India.",
+    text: "Built on four decades of hands-on textile experience, LESPARO today supplies textile showrooms across Andhra Pradesh, Tamil Nadu, Kerala and Karnataka, with the aim of taking the brand across India.",
   },
   stats: [
     { value: "1979", label: "Family trade begins" },
-    { value: "4 states", label: "Tamil Nadu, Kerala, Karnataka" },
+    { value: "4 states", label: "Andhra Pradesh, Tamil Nadu, Kerala, Karnataka" },
     { value: "2017", label: "LESPARO launches" },
   ],
   vision: {
@@ -144,7 +145,7 @@ export const DEFAULT_ABOUT: AboutContent = {
       { year: "2017", title: "Abija Exports and LESPARO", body: "After his own market survey, he launches Abija Exports, the unit behind LESPARO: knitted and woven casual wear. Shorts, 3/4th pants and track suits for leisure, sports and ethnic wear.", caption: "Yarn cones on a mill rack" },
       { year: "2020", title: "Building the range", body: "LESPARO keeps building its everyday wear for men, with attention to comfortable fabric, a good fit and neat stitching.", caption: "A T-shirt and track pants in training" },
       { year: "2023", title: "Growing with our showrooms", body: "The brand grows alongside the showrooms that stock it, listening to what their customers ask for and keeping quality at the centre.", caption: "Everyday track pants and T-shirt" },
-      { year: "2026", title: "LESPARO today", body: "LESPARO now brings its men’s wear online: shorts, track pants, 3/4th pants, T-shirts and hoodies. Showrooms across Tamil Nadu, Kerala and Karnataka buy from us, and the road ahead leads to every part of India.", caption: "Men’s casual wear" },
+      { year: "2026", title: "LESPARO today", body: "LESPARO now brings its men’s wear online: shorts, track pants, 3/4th pants, T-shirts and hoodies. Showrooms across Andhra Pradesh, Tamil Nadu, Kerala and Karnataka buy from us, and the road ahead leads to every part of India.", caption: "Men’s casual wear" },
     ],
   },
   ranges: {

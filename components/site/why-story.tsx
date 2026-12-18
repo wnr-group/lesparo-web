@@ -165,7 +165,7 @@ export function WhyStory({ content, published }: { content: WhyContent; publishe
             </div>
             <Lead>{reach.text}</Lead>
           </div>
-          <ol className="mt-10 grid gap-4 md:grid-cols-3">
+          <ol className="mt-10 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
             {reach.states.map((st, k) => (
               <NumCard key={k} n={k + 1} icon={MapPin} title={st.title} tint={TINTS[k]} text={st.text} />
             ))}

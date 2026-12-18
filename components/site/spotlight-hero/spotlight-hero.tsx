@@ -422,7 +422,7 @@ export function SpotlightHero({ eyebrow, heading, subheading, cta, secondary, tu
       {/* Wide screens: fill the sides of the stage with a ghost wordmark and three facts. */}
       <p aria-hidden className="sp-ghost hidden lg:block">LESPARO</p>
       <ul className="sp-side sp-side-l sp-copy hidden lg:flex">
-        {[["Own mill", "Knitting and weaving in Erode"], ["Gents wear and fabrics", "One supplier for the whole range"], ["Showrooms across the south", "Tamil Nadu, Kerala and Karnataka"]].map(([t, d]) => (
+        {[["Own mill", "Knitting and weaving in Erode"], ["Gents wear and fabrics", "One supplier for the whole range"], ["Showrooms across the south", "Andhra Pradesh, Tamil Nadu, Kerala and Karnataka"]].map(([t, d]) => (
           <li key={t}>
             <span className="sp-fact-t">{t}</span>
             <span className="sp-fact-d">{d}</span>

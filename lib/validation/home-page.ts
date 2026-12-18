@@ -225,7 +225,7 @@ export const DEFAULT_HOME: HomeContent = {
     facts: [
       { value: "1979", text: "The family cloth trade begins in Erode" },
       { value: "2017", text: "LESPARO launches as its own brand" },
-      { value: "4 states", text: "Tamil Nadu, Kerala and Karnataka" },
+      { value: "4 states", text: "Andhra Pradesh, Tamil Nadu, Kerala and Karnataka" },
     ],
     buttonLabel: "Read our story",
     buttonLink: "/about",
@@ -300,7 +300,7 @@ export const DEFAULT_HOME: HomeContent = {
     items: [
       { question: "How do I get wholesale prices?", answer: "Wholesale rates are quoted, not listed. Add products to your enquiry list or send a wholesale enquiry with quantities, sizes and colours, and our sales team will come back with a quotation." },
       { question: "Can I buy a single piece online?", answer: "Products that show a retail price can be added to the cart and bought online. Everything else is by enquiry." },
-      { question: "Where do you supply?", answer: "LESPARO supplies textile showrooms across Tamil Nadu, Kerala and Karnataka, from Erode." },
+      { question: "Where do you supply?", answer: "LESPARO supplies textile showrooms across Andhra Pradesh, Tamil Nadu, Kerala and Karnataka, from Erode." },
       { question: "What does the range include?", answer: "Gents shorts, track pants, 3/4ths and hoodies." },
       { question: "How can I reach you?", answer: `Call the office on ${BUSINESS.phone.display}, or customer care on ${BUSINESS.customerCare.display} (${BUSINESS.customerCare.hours}). You can also write to ${BUSINESS.email}.` },
     ],
@@ -309,7 +309,7 @@ export const DEFAULT_HOME: HomeContent = {
     show: true,
     label: "Wholesale",
     heading: "Supplying showrooms, retailers and wholesalers.",
-    text: "LESPARO supplies textile showrooms across Tamil Nadu, Kerala and Karnataka. Tell us what you need (products, quantities, sizes and colours) and our sales team will come back to you with a quotation.",
+    text: "LESPARO supplies textile showrooms across Andhra Pradesh, Tamil Nadu, Kerala and Karnataka. Tell us what you need (products, quantities, sizes and colours) and our sales team will come back to you with a quotation.",
     buttonLabel: "Request a quote",
     buttonLink: "/wholesale#enquire",
     steps: [
@@ -323,7 +323,7 @@ export const DEFAULT_HOME: HomeContent = {
     show: true,
     messages: [
       { text: "Men’s wear, now online ·", linkLabel: "shop online", href: "/shop" },
-      { text: "Supplying showrooms across Tamil Nadu, Kerala & Karnataka ·", linkLabel: "Get a wholesale quote", href: "/wholesale#enquire" },
+      { text: "Supplying showrooms across Andhra Pradesh, Tamil Nadu, Kerala & Karnataka ·", linkLabel: "Get a wholesale quote", href: "/wholesale#enquire" },
       { text: "Write to us ·", linkLabel: BUSINESS.email, href: `mailto:${BUSINESS.email}` },
     ],
   },
