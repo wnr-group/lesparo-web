@@ -21,7 +21,7 @@ import { DELIVERY_POINTS, PLACEHOLDER_CARE, PLACEHOLDER_FEATURES, PLACEHOLDER_SI
 import { highlightSpecs, SPEC_LABELS, specValues } from "@/lib/catalogue/product-specs";
 import { getAllPublishedSlugs, getProductBySlug, getRelatedProducts } from "@/lib/catalogue/queries";
 import { SizeChartTable } from "@/components/site/size-chart-table";
-import { FitGuideTable } from "@/components/site/fit-guide-table";
+import { FitGuideModel } from "@/components/site/fit-guide-model";
 import { getSizeChart, hasFitGuide } from "@/lib/catalogue/size-charts";
 
 export async function generateStaticParams() {
@@ -292,7 +292,7 @@ async function ProductView({ params }: { params: Promise<{ slug: string }> }) {
             </Disclosure>
             <Disclosure title="Size guide" icon={Ruler}>
               {sizeChart && <SizeChartTable chart={sizeChart} unlisted={p.sizes.filter((size) => !sizeChart.sizes.includes(size))} />}
-              {hasFitGuide(p.category?.slug ?? "") && <FitGuideTable />}
+              {hasFitGuide(p.category?.slug ?? "") && <FitGuideModel />}
               {sizeGuide && <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-ink-soft first:mt-0">{p.sizes.length && !sizeChart ? `Sizes: ${p.sizes.join(", ")}. ` : ""}{sizeGuide}</p>}
             </Disclosure>
             <Disclosure title="Delivery, returns & wholesale" icon={Truck}>
