@@ -78,7 +78,8 @@ export function BuyerFaq({ data }: { data: HomeContent["faq"] }) {
   return (
     <section aria-labelledby="faq" className="py-16 lg:py-24">
       <div className="mx-auto grid max-w-page gap-10 px-4 sm:px-6 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20 lg:px-10">
-        <div>
+        {/* Stays beside the list on wide screens, so opening every answer does not leave a blank column. */}
+        <div className="lg:sticky lg:top-32 lg:self-start">
           {data.label && <p data-reveal="up" className="eyebrow">
             {data.label}
           </p>}
