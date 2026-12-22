@@ -20,7 +20,7 @@ function isActive(pathname: string, href: string) {
   return path === "/" ? pathname === "/" : pathname === path || pathname.startsWith(path + "/");
 }
 
-const itemClass = "relative inline-flex h-full items-center whitespace-nowrap px-1.5 text-[clamp(0.78rem,0.35rem+0.68vw,0.95rem)] font-bold uppercase tracking-[0.05em] text-ink transition-colors hover:text-indigo aria-[current=page]:text-indigo";
+const itemClass = "relative inline-flex h-full items-center whitespace-nowrap px-1 text-[0.74rem] font-bold xl:text-[0.8rem] 2xl:text-[0.88rem] uppercase tracking-[0.05em] text-ink transition-colors hover:text-indigo aria-[current=page]:text-indigo";
 
 function SearchBar({ onClose, inline = false }: { onClose?: () => void; inline?: boolean }) {
   const router = useRouter();
@@ -41,7 +41,7 @@ function SearchBar({ onClose, inline = false }: { onClose?: () => void; inline?:
           router.push(q ? `/shop?q=${encodeURIComponent(q)}` : "/shop");
           inputRef.current?.blur();
         }}
-        className="relative mr-1 hidden 2xl:block"
+        className="relative mr-1 hidden xl:block"
       >
         <label htmlFor={id} className="sr-only">
           Search products
@@ -53,7 +53,7 @@ function SearchBar({ onClose, inline = false }: { onClose?: () => void; inline?:
           name="q"
           type="search"
           placeholder="Search shorts, tracks, T-shirts…"
-          className="h-10 w-52 rounded-full border border-transparent bg-paper pl-10 pr-4 text-[0.85rem] transition-[width,background-color,border-color,box-shadow] duration-300 ease-[var(--ease-out-soft)] placeholder:text-muted hover:border-sand focus:w-64 focus:border-indigo focus:bg-white focus:outline-none focus:ring-4 focus:ring-indigo/15"
+          className="h-10 w-40 2xl:w-48 min-[1700px]:w-64 rounded-full border border-transparent bg-paper pl-10 pr-4 text-[0.85rem] transition-[width,background-color,border-color,box-shadow] duration-300 ease-[var(--ease-out-soft)] placeholder:text-muted hover:border-sand focus:w-56 2xl:focus:w-64 focus:border-indigo focus:bg-white focus:outline-none focus:ring-4 focus:ring-indigo/15"
         />
       </form>
     );
@@ -170,11 +170,11 @@ export function SiteNav({ items, logo, account }: Props) {
     <>
       <div ref={wrapRef} className="relative" onMouseLeave={() => hide()} onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setMenu(null)}>
         {/* One slim row: brand | destinations | tools. */}
-        <div className="mx-auto grid h-16 max-w-none grid-cols-[1fr_auto] items-center gap-2 px-4 lg:gap-6 transition-[height] duration-300 ease-[var(--ease-out-soft)] sm:px-6 lg:h-[4.25rem] lg:grid-cols-[auto_1fr_auto] lg:px-8 2xl:px-10 [html[data-scrolled]_&]:lg:h-14">
+        <div className="mx-auto grid h-16 max-w-[95rem] grid-cols-[1fr_auto] items-center gap-2 px-4 sm:px-6 lg:h-[4.25rem] lg:grid-cols-[auto_1fr_auto] lg:gap-3 lg:px-8 xl:gap-5">
           {logo}
 
-          <nav aria-label="Main" className="hidden h-full w-full min-w-0 max-w-[80rem] justify-self-center lg:block">
-            <ul className="flex h-full w-full items-center justify-evenly">
+          <nav aria-label="Main" className="hidden h-full min-w-0 justify-self-start lg:block xl:ml-4">
+            <ul className="flex h-full items-center gap-x-1.5 xl:gap-x-3.5 2xl:gap-x-6">
               {items.filter((item) => item.key !== "home").map((item) => {
                 const active = isActive(pathname, item.href) || !!item.panel?.columns.some((c) => c.links.some((l) => isActive(pathname, l.href) && l.href !== "/shop"));
                 return (
@@ -209,7 +209,7 @@ export function SiteNav({ items, logo, account }: Props) {
               onClick={() => setSearch((s) => !s)}
               aria-expanded={search}
               aria-controls="header-search"
-              className="flex size-10 items-center justify-center rounded-full transition-colors hover:bg-linen max-[359px]:hidden 2xl:hidden"
+              className="flex size-10 items-center justify-center rounded-full transition-colors hover:bg-linen max-[359px]:hidden xl:hidden"
               aria-label="Search products"
             >
               {search ? <X className="size-5" strokeWidth={1.6} aria-hidden /> : <Search className="size-5" strokeWidth={1.6} aria-hidden />}
