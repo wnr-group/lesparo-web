@@ -53,7 +53,7 @@ function SearchBar({ onClose, inline = false }: { onClose?: () => void; inline?:
           name="q"
           type="search"
           placeholder="Search shorts, tracks, T-shirts…"
-          className="h-10 w-40 2xl:w-48 min-[1700px]:w-64 rounded-full border border-transparent bg-paper pl-10 pr-4 text-[0.85rem] transition-[width,background-color,border-color,box-shadow] duration-300 ease-[var(--ease-out-soft)] placeholder:text-muted hover:border-sand focus:w-56 2xl:focus:w-64 focus:border-indigo focus:bg-white focus:outline-none focus:ring-4 focus:ring-indigo/15"
+          className="h-10 w-36 2xl:w-48 min-[1700px]:w-64 rounded-full border border-transparent bg-paper pl-10 pr-4 text-[0.85rem] transition-[width,background-color,border-color,box-shadow] duration-300 ease-[var(--ease-out-soft)] placeholder:text-muted hover:border-sand focus:w-56 2xl:focus:w-64 focus:border-indigo focus:bg-white focus:outline-none focus:ring-4 focus:ring-indigo/15"
         />
       </form>
     );
@@ -170,7 +170,7 @@ export function SiteNav({ items, logo, account }: Props) {
     <>
       <div ref={wrapRef} className="relative" onMouseLeave={() => hide()} onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setMenu(null)}>
         {/* One slim row: brand | destinations | tools. */}
-        <div className="mx-auto grid h-16 max-w-[95rem] grid-cols-[1fr_auto] items-center gap-2 px-4 sm:px-6 lg:h-[4.25rem] lg:grid-cols-[auto_1fr_auto] lg:gap-3 lg:px-8 xl:gap-5">
+        <div className="mx-auto grid h-16 max-w-[95rem] grid-cols-[1fr_auto] items-center gap-2 px-4 sm:px-8 lg:h-[4.25rem] lg:grid-cols-[auto_1fr_auto] lg:gap-3 lg:px-10 xl:gap-5 xl:px-12 2xl:px-16">
           {logo}
 
           <nav aria-label="Main" className="hidden h-full min-w-0 justify-self-start lg:block xl:ml-4">
