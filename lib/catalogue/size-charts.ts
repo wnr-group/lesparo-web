@@ -6,7 +6,7 @@
 const SIZES = ["M", "L", "XL", "2XL", "3XL", "4XL", "5XL"];
 
 type Row = [label: string, values: number[]];
-export type SizeChart = { sizes: string[]; rows: { label: string; values: number[] }[] };
+export type SizeChart = { sizes: string[]; rows: { label: string; values: (number | string)[] }[] };
 
 const WAIST = "Waist (half, relaxed)";
 const HIP = "Hip (half)";

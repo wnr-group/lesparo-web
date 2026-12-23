@@ -7,6 +7,7 @@ import { z } from "zod";
 import { offeredSizes } from "@/lib/catalogue/size-price";
 import { AuthorizationError, requireAdmin } from "@/lib/auth/staff";
 import { CATALOGUE_TAG } from "@/lib/catalogue/queries";
+import { MAX_WEIGHT, readWeights, SHOP_WEIGHT_KEY } from "@/lib/catalogue/shop-weight";
 import { prisma } from "@/lib/db";
 import { applyStock, readStockForm, StockConflict, TRANSACTION } from "@/lib/inventory/stock";
 import { fieldErrors } from "@/lib/services/enquiry-form";
@@ -87,7 +88,9 @@ export async function saveProduct(id: string | null, _prev: ActionState, fd: For
     if (!id) {
       const result = await prepareImages(imageFiles(fd));
       if ("error" in result) return { error: result.error };
-      prepared = result.images;
+      // The photo picked as main goes first, which also marks it Primary.
+      const main = Number(fd.get("mainImage")) || 0;
+      prepared = [...result.images.slice(main, main + 1), ...result.images.filter((_, i) => i !== main)];
     }
     const row = {
       name: p.name,
@@ -105,7 +108,6 @@ export async function saveProduct(id: string | null, _prev: ActionState, fd: For
       // The field is only on the form while retail is on; a hidden one must not clear the saved price.
       ...(fd.has("priceLarge") && { price_large: p.priceLarge }),
       is_published: p.isPublished,
-      is_featured: p.isFeatured,
       seo_title: p.seoTitle,
       seo_description: p.seoDescription,
     };
@@ -125,6 +127,29 @@ export async function saveProduct(id: string | null, _prev: ActionState, fd: For
   }
   if (newId) redirect(`/admin/products/${newId}?created=1`);
   return { ok: true };
+}
+
+/** Sets how far forward products sit on the shop pages; 0 is the normal place. */
+export async function setShopWeight(ids: string[], weight: number): Promise<ActionState> {
+  try {
+    const session = await requireAdmin();
+    const pids = z.array(z.uuid()).min(1).max(2000).parse(ids);
+    const value = z.number().min(0).max(MAX_WEIGHT).parse(weight);
+    const weights = readWeights((await prisma.siteContent.findUnique({ where: { key: SHOP_WEIGHT_KEY } }))?.data);
+    for (const pid of pids) {
+      if (value) weights[pid] = value;
+      else delete weights[pid];
+    }
+    await prisma.siteContent.upsert({
+      where: { key: SHOP_WEIGHT_KEY },
+      create: { key: SHOP_WEIGHT_KEY, data: { weights }, updated_by: session.userId },
+      update: { data: { weights }, updated_by: session.userId },
+    });
+    done();
+    return { ok: true };
+  } catch (err) {
+    return failure(err);
+  }
 }
 
 export async function setArchived(id: string, archived: boolean): Promise<ActionState> {

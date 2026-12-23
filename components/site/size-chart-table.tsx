@@ -11,21 +11,21 @@ export function SizeChartTable({ chart, unlisted }: { chart: SizeChart; /** Size
               <th scope="col" className="px-3 py-2.5 text-left font-semibold">
                 Size
               </th>
-              {chart.sizes.map((s) => (
-                <th key={s} scope="col" className="px-2.5 py-2.5 font-semibold">
+              {chart.sizes.map((s, i) => (
+                <th key={i} scope="col" className="px-2.5 py-2.5 font-semibold">
                   {s}
                 </th>
               ))}
             </tr>
           </thead>
           <tbody>
-            {chart.rows.map((r) => (
-              <tr key={r.label} className="border-t border-line even:bg-indigo-50">
+            {chart.rows.map((r, n) => (
+              <tr key={n} className="border-t border-line even:bg-indigo-50">
                 <th scope="row" className="px-3 py-2.5 text-left font-medium text-ink">
                   {r.label}
                 </th>
                 {r.values.map((v, i) => (
-                  <td key={chart.sizes[i]} className="px-2.5 py-2.5 tabular-nums text-ink-soft">
+                  <td key={i} className="px-2.5 py-2.5 tabular-nums text-ink-soft">
                     {v}
                   </td>
                 ))}
