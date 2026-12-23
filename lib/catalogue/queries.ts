@@ -1,3 +1,4 @@
+import { coloursFor, photoKey } from "./product-colours";
 import "server-only";
 import type { Prisma } from "@prisma/client";
 import { cacheLife, cacheTag } from "next/cache";
@@ -41,6 +42,8 @@ export type ProductCard = {
   currency: string;
   category: { name: string; slug: string } | null;
   images: ProductImage[];
+  /** Colours of the product, each with its first photo, for choosing one from a product card. */
+  colours?: { name: string; image: string | null }[];
   /** Low / out-of-stock state; level is "untracked" for products whose stock is not managed. */
   stock: StockInfo;
   /** Sizes with nothing left (only for products with tracked stock). */
@@ -89,7 +92,10 @@ export function jsonStrings(v: Prisma.JsonValue): string[] {
 }
 
 function toCard(row: CardRow): ProductCard {
+  const images = row.images.map((i) => ({ url: publicMediaUrl(i.storage_path)!, alt: i.alt_text || row.name, width: i.width, height: i.height }));
+  const colours = coloursFor(row.slug, (Array.isArray(row.specs) ? row.specs : []) as Spec[]).map((c) => ({ name: c.name, image: images.find((i) => photoKey(i.url) === c.photos[0])?.url ?? null }));
   return {
+    colours,
     id: row.id,
     name: row.name,
     slug: row.slug,
@@ -103,7 +109,7 @@ function toCard(row: CardRow): ProductCard {
     priceLarge: row.price_large,
     currency: row.currency,
     category: row.category,
-    images: row.images.map((i) => ({ url: publicMediaUrl(i.storage_path)!, alt: i.alt_text || row.name, width: i.width, height: i.height })),
+    images,
     stock: stockInfo(row.track_inventory, row.low_stock_threshold, liveQuantities(offeredSizes(jsonStrings(row.sizes), row.price_large), row.stock)),
     soldOutSizes: row.track_inventory ? offeredSizes(jsonStrings(row.sizes), row.price_large).filter((z) => !(row.stock.find((r) => r.size === z)?.quantity ?? 0)) : [],
   };

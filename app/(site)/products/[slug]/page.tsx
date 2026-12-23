@@ -197,7 +197,7 @@ async function ProductView({ params }: { params: Promise<{ slug: string }> }) {
 
           {retail && (
             <div className="mt-6 border-t border-line pt-5">
-              <RetailPurchase product={{ id: p.id, slug: p.slug, name: p.name, image: p.images[0]?.url ?? null, price: p.price!, priceLarge: p.priceLarge, currency: p.currency, sizes: p.sizes, soldOutSizes: p.soldOutSizes }} />
+              <RetailPurchase photos={p.images} product={{ id: p.id, slug: p.slug, name: p.name, image: p.images[0]?.url ?? null, price: p.price!, priceLarge: p.priceLarge, currency: p.currency, sizes: p.sizes, soldOutSizes: p.soldOutSizes }} />
             </div>
           )}
 

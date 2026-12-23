@@ -4,16 +4,18 @@ import clsx from "clsx";
 import { Check, Minus, Plus, ShoppingBag } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { photoKey } from "@/lib/catalogue/product-colours";
 import { unitPrice } from "@/lib/catalogue/size-price";
 import { formatPrice } from "@/lib/format";
 import { useId, useState, useSyncExternalStore } from "react";
+import { useChosenColour } from "./product-colours";
 
 /**
  * The retail (B2C) cart. Wholesale buyers use the enquiry list instead (enquiry-list.tsx); the two are
  * deliberately separate. Stored only in this browser. Prices kept here are for display: checkout
  * re-reads every price from the database, so editing localStorage cannot change what is charged.
  */
-export type CartLine = { productId: string; slug: string; name: string; image: string | null; size: string | null; price: number; currency: string; quantity: number };
+export type CartLine = { productId: string; slug: string; name: string; image: string | null; size: string | null; colour?: string; price: number; currency: string; quantity: number };
 
 const KEY = "lesparo.cart.v1";
 export const MAX_QTY = 20;
@@ -21,7 +23,8 @@ const listeners = new Set<() => void>();
 let snapshot: CartLine[] = [];
 let loaded = false;
 
-const sameLine = (a: Pick<CartLine, "productId" | "size">, b: Pick<CartLine, "productId" | "size">) => a.productId === b.productId && a.size === b.size;
+type LineKey = Pick<CartLine, "productId" | "size" | "colour">;
+const sameLine = (a: LineKey, b: LineKey) => a.productId === b.productId && a.size === b.size && a.colour === b.colour;
 
 function read(): CartLine[] {
   if (!loaded) {
@@ -81,9 +84,9 @@ export function useCart() {
       if (i < 0) write([...current, { ...line, quantity: Math.min(MAX_QTY, line.quantity) }].slice(0, 30));
       else write(current.map((l, j) => (j === i ? { ...l, quantity: Math.min(MAX_QTY, l.quantity + line.quantity), price: line.price } : l)));
     },
-    setQuantity: (line: Pick<CartLine, "productId" | "size">, quantity: number) =>
+    setQuantity: (line: LineKey, quantity: number) =>
       write(read().map((l) => (sameLine(l, line) ? { ...l, quantity: Math.max(1, Math.min(MAX_QTY, quantity)) } : l))),
-    remove: (line: Pick<CartLine, "productId" | "size">) => write(read().filter((l) => !sameLine(l, line))),
+    remove: (line: LineKey) => write(read().filter((l) => !sameLine(l, line))),
     clear: () => write([]),
   };
 }
@@ -103,11 +106,12 @@ export function CartLink({ className }: { className?: string }) {
   );
 }
 
-export type BuyableProduct = { id: string; slug: string; name: string; image: string | null; price: number; priceLarge?: number | null; currency: string; sizes: string[]; /** Sizes with no stock left; shown but not selectable. */ soldOutSizes?: string[] };
+export type BuyableProduct = { id: string; slug: string; name: string; image: string | null; price: number; priceLarge?: number | null; currency: string; sizes: string[]; /** Sizes with no stock left; shown but not selectable. */ soldOutSizes?: string[]; colours?: { name: string; image: string | null }[] };
 
 /** Product page purchase box: size, quantity, Add to cart and Buy now. */
-export function RetailPurchase({ product }: { product: BuyableProduct }) {
+export function RetailPurchase({ product, photos = [] }: { product: BuyableProduct; /** All the product's photos, to show the chosen colour's picture in the cart. */ photos?: { url: string }[] }) {
   const cart = useCart();
+  const colour = useChosenColour();
   const router = useRouter();
   const uid = useId();
   const [size, setSize] = useState<string | null>(product.sizes.length === 1 && !product.soldOutSizes?.includes(product.sizes[0]) ? product.sizes[0] : null);
@@ -121,7 +125,7 @@ export function RetailPurchase({ product }: { product: BuyableProduct }) {
       return null;
     }
     setError("");
-    return { productId: product.id, slug: product.slug, name: product.name, image: product.image, size, price: unitPrice(product.price, product.priceLarge, size), currency: product.currency, quantity };
+    return { productId: product.id, slug: product.slug, name: product.name, image: photos.find((i) => photoKey(i.url) === colour?.photos[0])?.url ?? product.image, size, colour: colour?.name, price: unitPrice(product.price, product.priceLarge, size), currency: product.currency, quantity };
   };
 
   return (
@@ -132,7 +136,7 @@ export function RetailPurchase({ product }: { product: BuyableProduct }) {
             <span>
               Size <span className="text-danger">*</span>
             </span>
-            {size && <span className="text-muted">{size}</span>}
+            {(size || colour) && <span className="text-indigo-deep">{[colour?.name, size].filter(Boolean).join("  |  ")}</span>}
           </legend>
           <div className="mt-3 flex flex-wrap gap-2">
             {product.sizes.map((s) => {

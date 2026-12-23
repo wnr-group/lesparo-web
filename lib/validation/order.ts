@@ -14,6 +14,7 @@ const text = (max: number, min = 1, msg = "This field is required.") => z.string
 export const orderItemSchema = z.object({
   productId: z.uuid(),
   size: z.string().trim().max(20).nullable().optional(),
+  colour: z.string().trim().max(60).nullable().optional(),
   quantity: z.coerce.number().int().min(1, "Quantity must be at least 1.").max(20, "Up to 20 per item. For larger quantities please enquire for wholesale."),
 });
 

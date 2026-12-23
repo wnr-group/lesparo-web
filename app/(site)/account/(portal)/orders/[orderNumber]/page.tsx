@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Check } from "lucide-react";
 import { notFound } from "next/navigation";
 import { OrderStatusBadge, PaymentStatusBadge, dateOnly } from "@/components/account/status";
+import { VariantLine } from "@/components/site/variant-line";
+import { splitItemName } from "@/lib/catalogue/product-colours";
 import { ButtonLink } from "@/components/ui/button";
 import { requireCustomerPage } from "@/lib/auth/customer";
 import { formatPrice } from "@/lib/format";
@@ -72,9 +74,9 @@ export default async function OrderDetailPage(props: PageProps<"/account/orders/
           {order.items.map((i) => (
             <li key={i.id} className="flex justify-between gap-4 py-3">
               <span>
-                {i.product_name}
-                <span className="block text-xs text-muted">
-                  {i.size ? `Size ${i.size} · ` : ""}
+                {splitItemName(i.product_name).name}
+                      <VariantLine colour={splitItemName(i.product_name).colour} size={i.size} />
+                      <span className="block text-xs text-muted">
                   {formatPrice(i.unit_price, order.currency)} × {i.quantity}
                 </span>
               </span>

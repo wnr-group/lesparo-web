@@ -1,5 +1,6 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
+import { coloursFor, itemName } from "@/lib/catalogue/product-colours";
 import { offeredSizes, unitPrice } from "@/lib/catalogue/size-price";
 import { prisma } from "@/lib/db";
 import { OutOfStockError, reserveStock } from "@/lib/inventory/stock";
@@ -26,7 +27,7 @@ export async function placeOrder(input: OrderInput, clientId: string, customerId
   const ids = [...new Set(input.items.map((i) => i.productId))];
   const products = await prisma.product.findMany({
     where: { id: { in: ids }, is_published: true, archived_at: null, retail_enabled: true, price: { not: null } },
-    select: { id: true, name: true, price: true, price_large: true, currency: true, sizes: true },
+    select: { id: true, name: true, price: true, price_large: true, currency: true, sizes: true, slug: true, specs: true },
   });
   const byId = new Map(products.map((p) => [p.id, p]));
 
@@ -37,7 +38,11 @@ export async function placeOrder(input: OrderInput, clientId: string, customerId
     const sizes = offeredSizes(Array.isArray(p.sizes) ? (p.sizes as string[]) : [], p.price_large);
     const size = item.size || null;
     if (sizes.length && (!size || !sizes.includes(size))) return { ok: false, message: `Please choose a valid size for ${p.name}.` };
-    lines.push({ product_id: p.id, product_name: p.name, size, quantity: item.quantity, unit_price: unitPrice(p.price, p.price_large, size) });
+    const colour = item.colour || null;
+    const colours = coloursFor(p.slug, (Array.isArray(p.specs) ? p.specs : []) as { label: string; value: string }[]);
+    if (colour && !colours.some((c) => c.name === colour)) return { ok: false, message: `That colour of ${p.name} is no longer available. Please add it to your cart again.` };
+    // The colour is kept with the product name, so it shows wherever the order is listed (order pages, admin, emails).
+    lines.push({ product_id: p.id, product_name: itemName(p.name, colour), size, quantity: item.quantity, unit_price: unitPrice(p.price, p.price_large, size) });
   }
   const subtotal = lines.reduce((n, l) => n + l.unit_price * l.quantity, 0);
   let quote;

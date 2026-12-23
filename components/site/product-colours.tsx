@@ -21,6 +21,12 @@ export function ColourProvider({ colours, children }: { colours: ProductColour[]
   return <ColourContext value={{ colours, selected, select }}>{children}</ColourContext>;
 }
 
+/** The colour picked on this product page, if the product has colours. */
+export function useChosenColour(): ProductColour | undefined {
+  const { colours, selected } = useContext(ColourContext);
+  return colours[selected];
+}
+
 /** The product gallery, showing the chosen colour's photos. A product without colours shows all of them. */
 export function ColourGallery(props: ComponentProps<typeof ProductGallery>) {
   const { colours, selected } = useContext(ColourContext);
@@ -42,7 +48,7 @@ export function ColourPicker({ images }: { images: ProductImage[] }) {
     <fieldset className="mt-6 border-t border-line pt-5">
       <legend className="sr-only">Colour</legend>
       <p aria-hidden className="text-base font-semibold text-indigo-deep">
-        Colour: <span className="font-medium text-ink">{colours[selected]?.name}</span>
+        Colour: <span className="font-bold text-ink">{colours[selected]?.name}</span>
       </p>
       <div className="mt-3 flex flex-wrap gap-3">
         {swatches.map((s) => (

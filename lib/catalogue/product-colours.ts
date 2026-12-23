@@ -459,3 +459,10 @@ export const PRODUCT_COLOURS: Record<string, ProductColour[]> = {
     { name: "Coffee Brown", photos: ["17aabd91-fb2c-4351-8c01-ebbd626385f6.jpg", "356ed61d-070c-401e-9fb5-0ad523715695.jpg"] },
   ],
 };
+
+/** The name an order item is saved under, with the chosen colour, and the way back to its two parts. */
+export const itemName = (name: string, colour?: string | null) => (colour ? `${name} (Colour: ${colour})` : name);
+export function splitItemName(saved: string): { name: string; colour?: string } {
+  const m = saved.match(/^(.*) \(Colour: (.+)\)$/);
+  return m ? { name: m[1], colour: m[2] } : { name: saved };
+}

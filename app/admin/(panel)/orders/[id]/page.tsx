@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AUDIENCE, AudienceTag } from "@/components/admin/audience";
+import { VariantLine } from "@/components/site/variant-line";
+import { splitItemName } from "@/lib/catalogue/product-colours";
 import { ActionForm } from "@/components/admin/forms";
 import { formatDate, PageHeader, Panel } from "@/components/admin/ui";
 import { requestDb } from "@/lib/db";
@@ -33,9 +35,9 @@ export default async function OrderPage(props: PageProps<"/admin/orders/[id]">) 
               {order.items.map((i) => (
                 <li key={i.id} className="flex justify-between gap-4 py-3">
                   <span>
-                    {i.product_name}
-                    <span className="block text-xs text-muted">
-                      {i.size ? `Size ${i.size} · ` : ""}
+                    {splitItemName(i.product_name).name}
+                      <VariantLine colour={splitItemName(i.product_name).colour} size={i.size} />
+                      <span className="block text-xs text-muted">
                       {money(i.unit_price, order.currency)} × {i.quantity}
                     </span>
                   </span>
