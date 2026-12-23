@@ -211,7 +211,7 @@ async function ProductView({ params }: { params: Promise<{ slug: string }> }) {
           </div>
 
           {p.quoteEnabled && (
-            <section aria-labelledby="wholesale-heading" className="mt-6 border-t border-line pt-5" id={retail ? undefined : "buy"}>
+            <section aria-labelledby="wholesale-heading" className="border-t border-line pt-5" id={retail ? undefined : "buy"}>
               <h2 id="wholesale-heading" className="flex scroll-mt-28 items-center gap-2 text-base font-semibold text-indigo-deep">
                 <Store className="size-[1.15rem]" aria-hidden /> Wholesale &amp; bulk
               </h2>
