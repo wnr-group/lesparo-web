@@ -29,7 +29,7 @@ export default async function PricingPage(props: PageProps<"/admin/pricing">) {
   const [products, count] = await Promise.all([
     db.product.findMany({
       where,
-      select: { id: true, name: true, slug: true, price: true, currency: true, retail_enabled: true, quote_enabled: true, is_published: true, category: { select: { name: true } }, images: { orderBy: { display_order: "asc" }, take: 1, select: { storage_path: true } } },
+      select: { id: true, name: true, slug: true, price: true, currency: true, retail_enabled: true, quote_enabled: true, is_published: true, category: { select: { name: true } }, images: { orderBy: [{ is_primary: "desc" }, { display_order: "asc" }], take: 1, select: { storage_path: true } } },
       orderBy: [{ category_id: "asc" }, { name: "asc" }],
       skip: (page - 1) * PAGE_SIZE,
       take: PAGE_SIZE,

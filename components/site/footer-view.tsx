@@ -17,6 +17,8 @@ const HEADING = "text-sm font-extrabold uppercase tracking-[0.12em] text-ink";
 const STRONG = "link-draw font-semibold text-ink";
 /** The company's GST registration number. */
 const GSTIN = "33AQUPS4068G1ZB";
+/** The website of WnR Groups, who built this site. While empty, the credit shows as plain text. */
+const WNR_URL: string = "https://www.wnradvisory.com/";
 
 const LOGO = "aspect-[875/460] h-28 w-auto max-w-full object-contain [filter:drop-shadow(1px_0_0_#ffe9b0)_drop-shadow(-1px_0_0_#ffe9b0)_drop-shadow(0_1px_0_#ffe9b0)_drop-shadow(0_-1px_0_#ffe9b0)_drop-shadow(0_10px_10px_rgb(110_40_0/0.4))]";
 
@@ -202,11 +204,21 @@ export function FooterView({ quote, footer, collections, preview = false }: { qu
             </ul>
           </div>
         </div>
-        {footer.trademark && (
-          <div className="border-t border-ink/20">
-            <p className="mx-auto max-w-page px-4 py-6 text-xs text-ink sm:px-6 lg:px-10">{footer.trademark}</p>
+        <div className="border-t border-ink/20">
+          <div className="mx-auto flex max-w-page flex-wrap items-center justify-between gap-x-8 gap-y-2 px-4 py-6 text-xs text-ink sm:px-6 lg:px-10">
+            {footer.trademark && <p>{footer.trademark}</p>}
+            <p className="ml-auto">
+              Powered by{" "}
+              {WNR_URL ? (
+                <a href={WNR_URL} target="_blank" rel="noopener noreferrer" className={STRONG}>
+                  WnR Groups
+                </a>
+              ) : (
+                <span className="font-semibold">WnR Groups</span>
+              )}
+            </p>
           </div>
-        )}
+        </div>
       </div>
     </footer>
   );

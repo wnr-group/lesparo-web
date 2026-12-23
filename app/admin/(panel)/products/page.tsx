@@ -3,16 +3,19 @@ import Image from "next/image";
 import Link from "next/link";
 import { offeredSizes } from "@/lib/catalogue/size-price";
 import { ActionButton } from "@/components/admin/forms";
+import { BulkWeight } from "@/components/admin/bulk-weight";
+import { ShopWeight } from "@/components/admin/shop-weight";
 import { PageHeader, Pagination, Table } from "@/components/admin/ui";
 import { buttonClass } from "@/components/ui/button";
 import { Badge, EmptyState } from "@/components/ui/primitives";
 import type { Prisma } from "@prisma/client";
 import { getStaffSession } from "@/lib/auth/staff";
-import { jsonStrings, sanitiseSearch } from "@/lib/catalogue/queries";
+import { jsonStrings, listProducts, sanitiseSearch } from "@/lib/catalogue/queries";
+import { MAX_WEIGHT, readWeights, SHOP_WEIGHT_KEY } from "@/lib/catalogue/shop-weight";
 import { liveQuantities, stockInfo } from "@/lib/inventory/status";
 import { requestDb } from "@/lib/db";
 import { publicMediaUrl } from "@/lib/storage";
-import { deleteProduct } from "./actions";
+import { deleteProduct, setShopWeight } from "./actions";
 import { categoryOptions } from "./shared";
 
 const PAGE_SIZE = 30;
@@ -32,6 +35,16 @@ function StockCell({ id, track, threshold, sizes, stock }: { id: string; track: 
         </>
       )}
     </Link>
+  );
+}
+
+/** Only admins get the bulk bar; others see the table alone. */
+function Bulk({ enabled, matching, children }: { enabled: boolean; matching: string[]; children: React.ReactNode }) {
+  if (!enabled) return children;
+  return (
+    <BulkWeight matching={matching} max={MAX_WEIGHT} action={setShopWeight}>
+      {children}
+    </BulkWeight>
   );
 }
 
@@ -57,21 +70,27 @@ export default async function AdminProductsPage(props: PageProps<"/admin/product
     ...(category && { category_id: category }),
   };
 
-  const [data, count] = await Promise.all([
-    db.product.findMany({
-      where,
-      select: {
-        id: true, name: true, slug: true, fabric: true, sizes: true, price_large: true, track_inventory: true, low_stock_threshold: true, stock: { select: { size: true, quantity: true } }, is_published: true, is_featured: true, archived_at: true, quote_enabled: true, retail_enabled: true,
-        category: { select: { name: true } },
-        images: { select: { storage_path: true, is_primary: true }, orderBy: { display_order: "asc" } },
-      },
-      // Published products first, then drafts; the most recently changed first within each.
-      orderBy: [{ is_published: "desc" }, { updated_at: "desc" }],
-      skip: (page - 1) * PAGE_SIZE,
-      take: PAGE_SIZE,
-    }),
-    db.product.count({ where }),
+  // The table follows the Shop all page: published products as the shop shows them, then the rest, most recently changed first.
+  const [shop, matching, saved] = await Promise.all([
+    listProducts({ sort: "featured", pageSize: 2000 }),
+    db.product.findMany({ where, select: { id: true }, orderBy: { updated_at: "desc" } }),
+    db.siteContent.findUnique({ where: { key: SHOP_WEIGHT_KEY }, select: { data: true } }),
   ]);
+  const weights = readWeights(saved?.data);
+  const positions = new Map(shop.products.map((p, i) => [p.id, i + 1]));
+  const rank = (id: string) => positions.get(id) ?? Number.MAX_SAFE_INTEGER;
+  const count = matching.length;
+  const ordered = matching.map((m) => m.id).sort((a, b) => rank(a) - rank(b));
+  const ids = ordered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const rows = await db.product.findMany({
+    where: { id: { in: ids } },
+    select: {
+      id: true, name: true, slug: true, fabric: true, sizes: true, price_large: true, track_inventory: true, low_stock_threshold: true, stock: { select: { size: true, quantity: true } }, is_published: true, archived_at: true, quote_enabled: true, retail_enabled: true,
+      category: { select: { name: true } },
+      images: { select: { storage_path: true, is_primary: true }, orderBy: { display_order: "asc" } },
+    },
+  });
+  const data = rows.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
   const href = (p: number) => {
     const params = new URLSearchParams();
     if (q) params.set("q", q);
@@ -85,7 +104,7 @@ export default async function AdminProductsPage(props: PageProps<"/admin/product
     <>
       <PageHeader
         title="Products"
-        description={`${count} matching`}
+        description={`${count} matching. New products show first on the shop. To keep a product above them, give it a higher priority number.`}
         actions={
           <Link href="/admin/products/new" className={buttonClass("primary", "sm")}>
             Add product
@@ -135,11 +154,20 @@ export default async function AdminProductsPage(props: PageProps<"/admin/product
       </form>
 
       {data.length ? (
-        <Table head={["", "Product", "Category", "Fabric", "Ordering", "Quantity", "Status", ""]}>
+        <Bulk key={href(page)} enabled={isAdmin} matching={ordered}>
+        <Table head={[...(isAdmin ? [""] : []), "Priority", "", "Product", "Category", "Fabric", "Ordering", "Quantity", "Status", ""]}>
           {data.map((p) => {
             const img = p.images.find((i) => i.is_primary) ?? p.images[0];
             return (
               <tr key={p.id} className="hover:bg-ivory">
+                {isAdmin && (
+                  <td className="w-10 px-4 py-2">
+                    <input type="checkbox" name="pick" value={p.id} aria-label={`Select ${p.name}`} className="size-4 accent-indigo" />
+                  </td>
+                )}
+                <td className="w-24 px-4 py-2">
+                  {isAdmin ? <ShopWeight name={p.name} weight={weights[p.id] ?? 0} max={MAX_WEIGHT} action={setShopWeight.bind(null, [p.id])} /> : <span className="tabular-nums">{weights[p.id] ?? 0}</span>}
+                </td>
                 <td className="w-14 px-4 py-2">
                   <div className="relative aspect-[513/655] w-10 bg-plate ring-1 ring-line">
                     {img && <Image src={publicMediaUrl(img.storage_path)!} alt="" fill sizes="40px" className="object-contain" />}
@@ -159,7 +187,6 @@ export default async function AdminProductsPage(props: PageProps<"/admin/product
                 </td>
                 <td className="space-x-1 px-4 py-2">
                   {p.archived_at ? <Badge>Archived</Badge> : p.is_published ? <Badge tone="success">Published</Badge> : <Badge tone="warning">Draft</Badge>}
-                  {p.is_featured && <Badge tone="brass">Featured</Badge>}
                 </td>
                 <td className="px-4 py-2 text-right">
                   {isAdmin && (
@@ -170,6 +197,7 @@ export default async function AdminProductsPage(props: PageProps<"/admin/product
             );
           })}
         </Table>
+        </Bulk>
       ) : (
         <EmptyState title="No products match">
           <Link href="/admin/products" className="underline">

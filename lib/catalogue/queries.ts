@@ -8,6 +8,7 @@ import { HOME_PAGE_KEY, readHome, type HomeContent } from "@/lib/validation/home
 import { ABOUT_KEY, CONTACT_KEY, readAbout, readContact, readWhy, WHY_KEY, type AboutContent, type ContactContent, type WhyContent } from "@/lib/validation/pages";
 import { liveQuantities, stockInfo, type StockInfo } from "@/lib/inventory/status";
 import type { Spec } from "./legacy-description";
+import { byWeight, readWeights, SHOP_WEIGHT_KEY } from "./shop-weight";
 
 /** Every catalogue read is tagged; admin mutations call updateTag(CATALOGUE_TAG), and scripts that write directly show after the cache expires. */
 export const CATALOGUE_TAG = "catalogue";
@@ -69,7 +70,8 @@ export type CategoryNode = Category & { children: CategoryNode[] };
 
 const CARD_INCLUDE = {
   category: { select: { name: true, slug: true } },
-  images: { orderBy: { display_order: "asc" }, select: { storage_path: true, alt_text: true, width: true, height: true } },
+  // The photo marked Primary in the admin leads, on the card and on the product page.
+  images: { orderBy: [{ is_primary: "desc" }, { display_order: "asc" }], select: { storage_path: true, alt_text: true, width: true, height: true } },
   stock: { select: { size: true, quantity: true } },
 } satisfies Prisma.ProductInclude;
 
@@ -209,13 +211,13 @@ export async function listProducts(query: ProductQuery) {
     "name-desc": (a, b) => b.name.localeCompare(a.name) || byId(a, b),
     "price-asc": (a, b) => (a.price ?? Number.MAX_SAFE_INTEGER) - (b.price ?? Number.MAX_SAFE_INTEGER) || byId(a, b),
     "price-desc": (a, b) => (b.price ?? -1) - (a.price ?? -1) || byId(a, b),
-    featured: (a, b) => Number(b.is_featured) - Number(a.is_featured) || (a.legacy_id ?? Infinity) - (b.legacy_id ?? Infinity) || byId(a, b),
+    featured: byWeight(sort === "featured" ? readWeights((await prisma.siteContent.findUnique({ where: { key: SHOP_WEIGHT_KEY } }))?.data) : {}),
   };
   // While browsing, products with a photo lead. A name or price sort is followed exactly.
-  const photosFirst = sort === "featured" || sort === "newest";
-  rows.sort((a, b) => (photosFirst ? byPhoto(a, b) : 0) || sorters[sort](a, b));
-  // Browsing the whole range: take one product from each type in turn, so no type runs on in a block.
-  if (photosFirst) rows = interleaveByCategory(rows);
+  // "Featured" is the weightage set in the admin, which handles photos itself.
+  rows.sort((a, b) => (sort === "newest" ? byPhoto(a, b) : 0) || sorters[sort](a, b));
+  // Newest: take one product from each type in turn, so no type runs on in a block.
+  if (sort === "newest") rows = interleaveByCategory(rows);
 
   const total = rows.length;
   const from = (page - 1) * pageSize;

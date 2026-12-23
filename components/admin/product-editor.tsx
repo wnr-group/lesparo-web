@@ -9,11 +9,13 @@ import { composeSpecs, splitSpecs, type SpecParts } from "@/lib/catalogue/produc
 import { DEFAULT_LOW_STOCK, liveQuantities, stockInfo, stockLabel } from "@/lib/inventory/status";
 import { offeredSizes } from "@/lib/catalogue/size-price";
 import { slugify } from "@/lib/validation/catalogue";
+import { getSizeChart } from "@/lib/catalogue/size-charts";
 import { photoKey, startingColours, type ProductColour } from "@/lib/catalogue/product-colours";
 import Link from "next/link";
 import { buttonClass } from "@/components/ui/button";
 import { CardPreview } from "./card-preview";
 import { FilePicker } from "./file-picker";
+import { SizeChartFields } from "./size-chart-fields";
 import { ActionButton, ActionForm, FieldError } from "./forms";
 import { ProductPagePreview, type PagePreview } from "./product-page-preview";
 
@@ -35,7 +37,6 @@ export type EditableProduct = {
   price: number | null;
   priceLarge?: number | null;
   isPublished: boolean;
-  isFeatured: boolean;
   seoTitle: string | null;
   seoDescription: string | null;
   trackInventory: boolean;
@@ -57,7 +58,6 @@ const EMPTY: EditableProduct = {
   retailEnabled: false,
   price: null,
   isPublished: false,
-  isFeatured: false,
   seoTitle: null,
   seoDescription: null,
   trackInventory: false,
@@ -204,18 +204,19 @@ function ColourFields({ colours, images, onChange }: { colours: ProductColour[];
   );
 }
 
-/** New products: choose photos and see them laid out like the product page gallery, with the first as the main photo. */
-function PhotoPicker({ urls, onPick }: { urls: string[]; onPick: (files: File[]) => void }) {
+/** New products: choose photos and click the one that should be the main photo, shown on the product card. */
+function PhotoPicker({ urls, main, onMain, onPick }: { urls: string[]; main: number; onMain: (i: number) => void; onPick: (files: File[]) => void }) {
   return (
     <div>
       <h3 className="mb-2 text-sm font-medium">Photos</h3>
+      <input type="hidden" name="mainImage" value={main} />
       <div className="flex flex-wrap items-start gap-3">
         {urls.map((u, i) => (
-          <div key={u} className="relative aspect-[3/4] w-20 overflow-hidden rounded-lg bg-[#eceef5] ring-1 ring-line">
+          <button key={u} type="button" onClick={() => onMain(i)} aria-pressed={i === main} title="Make this the main photo" className={`relative aspect-[3/4] w-20 overflow-hidden rounded-lg bg-[#eceef5] ${i === main ? "ring-2 ring-indigo" : "ring-1 ring-line"}`}>
             {/* eslint-disable-next-line @next/next/no-img-element -- a local preview of a file not uploaded yet */}
             <img src={u} alt={`Photo ${i + 1}`} className="size-full object-cover" />
-            {i === 0 && <span className="absolute inset-x-0 bottom-0 bg-indigo-deep/90 py-0.5 text-center text-[0.6rem] font-semibold uppercase tracking-wider text-white">Main</span>}
-          </div>
+            {i === main && <span className="absolute inset-x-0 bottom-0 bg-indigo-deep/90 py-0.5 text-center text-[0.6rem] font-semibold uppercase tracking-wider text-white">Primary</span>}
+          </button>
         ))}
         <label htmlFor="new-images" className="grid aspect-[3/4] w-28 cursor-pointer place-items-center rounded-lg border border-dashed border-sand bg-[#eceef5] px-2 text-center text-xs text-ink-soft has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-indigo">
           <span>
@@ -225,7 +226,7 @@ function PhotoPicker({ urls, onPick }: { urls: string[]; onPick: (files: File[])
           <input id="new-images" name="images" type="file" multiple accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => onPick([...(e.target.files ?? [])])} />
         </label>
       </div>
-      <p className="mt-2 text-xs text-muted">JPG, PNG or WebP, up to 10 MB each, up to 12. The first is the main photo; you can reorder them after saving.</p>
+      <p className="mt-2 text-xs text-muted">JPG, PNG or WebP, up to 10 MB each, up to 12. Click a photo to make it Primary: it shows first on the product card. You can reorder them after saving.</p>
     </div>
   );
 }
@@ -240,7 +241,7 @@ export function ProductEditor({
 }: {
   action: (state: ActionState, fd: FormData) => Promise<ActionState>;
   product: EditableProduct | null;
-  categories: { id: string; label: string; visible: boolean }[];
+  categories: { id: string; slug: string; label: string; visible: boolean }[];
   isNew: boolean;
   /** The saved product, for the link to its stock history. */
   productId?: string;
@@ -264,6 +265,7 @@ export function ProductEditor({
   const [sku, setSku] = useState(p.sku ?? "");
   const [stockDraft, setStockDraft] = useState<StockDraft>({ track: p.trackInventory, threshold: String(p.lowStockThreshold), counts: {} });
   const [photos, setPhotos] = useState<string[]>([]);
+  const [mainPhoto, setMainPhoto] = useState(0);
   const [view, setView] = useState<"page" | "card">("page");
   const large = useRef<HTMLDialogElement>(null);
   useEffect(() => () => photos.forEach((u) => URL.revokeObjectURL(u)), [photos]);
@@ -281,7 +283,8 @@ export function ProductEditor({
   const uses = [...new Set(parts.suitable.split(",").map((s) => s.trim()).filter(Boolean))];
   const categoryName = categories.find((c) => c.id === categoryId)?.label.split(" › ").pop();
 
-  const shownImages = isNew ? photos.map((url, i) => ({ url, alt: `Photo ${i + 1}` })) : images;
+  const standardChart = getSizeChart(slug, categories.find((c) => c.id === categoryId)?.slug ?? "", sizeList);
+  const shownImages = isNew ? [...photos.slice(mainPhoto, mainPhoto + 1), ...photos.filter((_, i) => i !== mainPhoto)].map((url, i) => ({ url, alt: `Photo ${i + 1}` })) : images;
   // The tag the shop would show for these numbers.
   const stockText = stockLabel(
     stockInfo(
@@ -306,6 +309,10 @@ export function ProductEditor({
     description,
     care: parts.care.split("\n").map((l) => l.trim()).filter(Boolean),
     sizeGuide: parts.sizeGuide,
+    sizeChart: parts.sizeChart === undefined ? standardChart : parts.sizeChart,
+    origin: parts.origin ?? "",
+    type: parts.type ?? "",
+    delivery: parts.delivery ?? {},
     features: parts.features,
     sku,
   };
@@ -353,7 +360,7 @@ export function ProductEditor({
           <FieldError name="categoryId" />
         </div>
 
-        {isNew && <PhotoPicker urls={photos} onPick={(files) => setPhotos(files.map((f) => URL.createObjectURL(f)))} />}
+        {isNew && <PhotoPicker urls={photos} main={mainPhoto} onMain={setMainPhoto} onPick={(files) => (setMainPhoto(0), setPhotos(files.map((f) => URL.createObjectURL(f))))} />}
 
         <div>
           <div className="min-w-0 space-y-6">
@@ -441,16 +448,18 @@ export function ProductEditor({
             <section className="border-t border-line pt-5">
               <Heading note="Greyed lines fill in by themselves.">Key highlights</Heading>
               <div className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
-                {[
-                  ["Country of origin", "India"],
-                  ["Product type", categoryName ?? "From the category"],
-                  ["Sizes", sizeList.join(", ") || "From the sizes above"],
-                ].map(([label, value]) => (
-                  <div key={label}>
-                    <p className="mb-1 text-xs text-muted">{label}</p>
-                    <p className="flex min-h-10 items-center rounded-lg bg-linen px-3 py-1.5 text-sm text-ink-soft">{value}</p>
-                  </div>
-                ))}
+                <div>
+                  <L htmlFor="origin">Country of origin</L>
+                  <input id="origin" value={parts.origin ?? ""} maxLength={60} onChange={(e) => change({ origin: e.target.value })} placeholder="India" className="field h-10 py-0" />
+                </div>
+                <div>
+                  <L htmlFor="productType">Product type</L>
+                  <input id="productType" value={parts.type ?? ""} maxLength={80} onChange={(e) => change({ type: e.target.value })} placeholder={categoryName ?? "From the category"} className="field h-10 py-0" />
+                </div>
+                <div>
+                  <p className="mb-1 text-xs text-muted">Sizes</p>
+                  <p className="flex min-h-10 items-center rounded-lg bg-linen px-3 py-1.5 text-sm text-ink-soft">{sizeList.join(", ") || "From the sizes above"}</p>
+                </div>
                 <div>
                   <L htmlFor="fabric">Fabric</L>
                   <input id="fabric" name="fabric" value={fabric} onChange={(e) => setFabric(e.target.value)} placeholder="Cotton single jersey" className="field h-10 py-0" />
@@ -488,18 +497,22 @@ export function ProductEditor({
                 <p className="mt-1 text-xs text-muted">One per line. Left empty, the page shows the standard lines in grey.</p>
               </Fold>
               <Fold title="Size guide" open>
-                <textarea aria-label="Size guide" rows={3} value={parts.sizeGuide} onChange={(e) => change({ sizeGuide: e.target.value })} placeholder={PLACEHOLDER_SIZE_NOTE} className="field text-sm" />
+                <SizeChartFields saved={parts.sizeChart} standard={standardChart} sizes={sizeList} onChange={(sizeChart) => change({ sizeChart })} />
+                <label htmlFor="sizeGuide" className="mb-1 mt-4 block text-xs text-muted">
+                  Note under the chart
+                </label>
+                <textarea id="sizeGuide" rows={3} value={parts.sizeGuide} onChange={(e) => change({ sizeGuide: e.target.value })} placeholder={standardChart ? "Optional" : PLACEHOLDER_SIZE_NOTE} className="field text-sm" />
               </Fold>
               <Fold title="Delivery, returns & wholesale">
-                <p className="mb-2 text-xs text-muted">The same on every product.</p>
-                <dl className="space-y-2 text-sm">
+                <p className="mb-2 text-xs text-muted">Left empty, the page shows the standard text in grey. What you type here is for this product only.</p>
+                <div className="space-y-3">
                   {DELIVERY_POINTS.map((d) => (
-                    <div key={d.title}>
-                      <dt className="font-semibold">{d.title}</dt>
-                      <dd className="text-ink-soft">{d.body}</dd>
-                    </div>
+                    <label key={d.title} className="block text-sm">
+                      <span className="mb-1 block font-semibold">{d.title}</span>
+                      <textarea rows={2} maxLength={1000} value={parts.delivery?.[d.title] ?? ""} onChange={(e) => change({ delivery: { ...parts.delivery, [d.title]: e.target.value } })} placeholder={d.body} className="field text-sm" />
+                    </label>
                   ))}
-                </dl>
+                </div>
               </Fold>
               <Fold title="Questions?">
                 <p className="text-sm text-ink-soft">
@@ -547,9 +560,6 @@ export function ProductEditor({
           <legend className="px-1 text-sm font-medium">Visibility</legend>
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" name="isPublished" defaultChecked={p.isPublished} className="accent-indigo" /> Published on the website
-          </label>
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" name="isFeatured" defaultChecked={p.isFeatured} className="accent-indigo" /> Featured (sorted first)
           </label>
         </fieldset>
 

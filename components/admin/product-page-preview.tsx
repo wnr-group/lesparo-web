@@ -6,8 +6,10 @@ import { useState } from "react";
 import { featureIcons } from "@/components/site/feature-icons";
 import { suitableIcons } from "@/components/site/suitable-icons";
 import { BUSINESS } from "@/lib/business";
-import { DELIVERY_POINTS, PLACEHOLDER_CARE, PLACEHOLDER_FEATURES, PLACEHOLDER_SIZE_NOTE, placeholderDescription } from "@/lib/catalogue/placeholder-content";
-import type { Feature } from "@/lib/catalogue/product-specs";
+import { PLACEHOLDER_CARE, PLACEHOLDER_FEATURES, PLACEHOLDER_SIZE_NOTE, placeholderDescription } from "@/lib/catalogue/placeholder-content";
+import { SizeChartTable } from "@/components/site/size-chart-table";
+import { deliveryPoints, type Feature } from "@/lib/catalogue/product-specs";
+import type { SizeChart } from "@/lib/catalogue/size-charts";
 import { formatPrice } from "@/lib/format";
 
 export type PagePreview = {
@@ -25,6 +27,10 @@ export type PagePreview = {
   description: string;
   care: string[];
   sizeGuide: string;
+  sizeChart: SizeChart | null;
+  origin: string;
+  type: string;
+  delivery: Record<string, string>;
   features: Feature[];
   sku: string;
   /** "Only 3 left" or "Out of stock", when the shop would show it. */
@@ -66,8 +72,8 @@ export function ProductPagePreview({ data, wide = false }: { data: PagePreview; 
   const retail = data.retail && Number.isFinite(price);
   const features = data.features.filter((f) => f.title.trim() || f.text.trim());
   const highlights = [
-    { label: "Country of origin", value: "India" },
-    { label: "Product type", value: data.categoryName ?? "Garment" },
+    { label: "Country of origin", value: data.origin.trim() || "India" },
+    { label: "Product type", value: data.type.trim() || (data.categoryName ?? "Garment") },
     { label: "Fabric", value: data.fabric.trim() },
     { label: "Sizes", value: data.sizes.join(", ") },
     { label: "Packing", value: data.packing.trim() },
@@ -234,14 +240,17 @@ export function ProductPagePreview({ data, wide = false }: { data: PagePreview; 
               </ul>
             </Fold>
             <Fold title="Size guide">
-              <p className="whitespace-pre-line">
-                {data.sizes.length ? `Sizes: ${data.sizes.join(", ")}. ` : ""}
-                {data.sizeGuide.trim() || PLACEHOLDER_SIZE_NOTE}
-              </p>
+              {data.sizeChart && <SizeChartTable chart={data.sizeChart} unlisted={data.sizes.filter((size) => !data.sizeChart!.sizes.includes(size))} />}
+              {(data.sizeGuide.trim() || !data.sizeChart) && (
+                <p className="mt-2 whitespace-pre-line first:mt-0">
+                  {!data.sizeChart && data.sizes.length ? `Sizes: ${data.sizes.join(", ")}. ` : ""}
+                  {data.sizeGuide.trim() || PLACEHOLDER_SIZE_NOTE}
+                </p>
+              )}
             </Fold>
             <Fold title="Delivery, returns & wholesale">
               <dl className="space-y-2">
-                {DELIVERY_POINTS.map((d) => (
+                {deliveryPoints(data.delivery).map((d) => (
                   <div key={d.title}>
                     <dt className="font-semibold text-ink">{d.title}</dt>
                     <dd>{d.body}</dd>

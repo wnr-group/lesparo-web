@@ -27,3 +27,18 @@ describe("product details in the admin form", () => {
     expect(productSchema.safeParse(input).success).toBe(false);
   });
 });
+
+describe("size chart, origin and delivery wording", () => {
+  it("keeps a product's own values through a save", () => {
+    const parts = { ...splitSpecs([]), origin: "Bangladesh", delivery: { Delivery: "Ships in 2 days" }, sizeChart: { sizes: ["M", "L"], rows: [{ label: "Chest", values: [20, ""] }] } };
+    const again = splitSpecs(composeSpecs(parts));
+    expect(again.origin).toBe("Bangladesh");
+    expect(again.delivery).toEqual({ Delivery: "Ships in 2 days" });
+    expect(again.sizeChart).toEqual({ sizes: ["M", "L"], rows: [{ label: "Chest", values: ["20", ""] }] });
+    expect(again.others).toEqual([]);
+  });
+  it("tells a hidden chart from the standard one", () => {
+    expect(splitSpecs(composeSpecs({ ...splitSpecs([]), sizeChart: null })).sizeChart).toBeNull();
+    expect(splitSpecs(composeSpecs(splitSpecs([]))).sizeChart).toBeUndefined();
+  });
+});

@@ -17,8 +17,8 @@ import { Container } from "@/components/ui/primitives";
 import { BUSINESS } from "@/lib/business";
 import { coloursFor } from "@/lib/catalogue/product-colours";
 import { formatPrice } from "@/lib/format";
-import { DELIVERY_POINTS, PLACEHOLDER_CARE, PLACEHOLDER_FEATURES, PLACEHOLDER_SIZE_NOTE, placeholderDescription } from "@/lib/catalogue/placeholder-content";
-import { highlightSpecs, SPEC_LABELS, specValues } from "@/lib/catalogue/product-specs";
+import { PLACEHOLDER_CARE, PLACEHOLDER_FEATURES, PLACEHOLDER_SIZE_NOTE, placeholderDescription } from "@/lib/catalogue/placeholder-content";
+import { deliveryPoints, highlightSpecs, savedDelivery, savedSizeChart, SPEC_LABELS, specValues } from "@/lib/catalogue/product-specs";
 import { getAllPublishedSlugs, getProductBySlug, getRelatedProducts } from "@/lib/catalogue/queries";
 import { SizeChartTable } from "@/components/site/size-chart-table";
 import { FitGuideModel } from "@/components/site/fit-guide-model";
@@ -87,13 +87,15 @@ async function ProductView({ params }: { params: Promise<{ slug: string }> }) {
   const ownCare = specValues(p.specs, SPEC_LABELS.care);
   const care = ownCare.length ? ownCare : PLACEHOLDER_CARE;
   const ownSizeGuide = specValues(p.specs, SPEC_LABELS.sizeGuide)[0];
-  const sizeChart = getSizeChart(p.slug, p.category?.slug ?? "", p.sizes);
+  // The chart saved on the product wins over the standard one; a saved "no chart" hides it.
+  const ownChart = savedSizeChart(p.specs);
+  const sizeChart = ownChart === undefined ? getSizeChart(p.slug, p.category?.slug ?? "", p.sizes) : ownChart;
   const sizeGuide = ownSizeGuide ?? (sizeChart ? null : PLACEHOLDER_SIZE_NOTE);
 
   // Key highlights: only facts we hold; anything the catalogue does not record is left out.
   const highlights = [
-    { label: "Country of origin", value: "India" },
-    { label: "Product type", value: p.category?.name ?? "Garment" },
+    { label: "Country of origin", value: specValues(p.specs, SPEC_LABELS.origin)[0] ?? "India" },
+    { label: "Product type", value: specValues(p.specs, SPEC_LABELS.type)[0] ?? p.category?.name ?? "Garment" },
     p.fabric && { label: "Fabric", value: p.fabric },
     p.sizes.length > 0 && { label: "Sizes", value: p.sizes.join(", ") },
     p.packing && { label: "Packing", value: p.packing },
@@ -199,6 +201,15 @@ async function ProductView({ params }: { params: Promise<{ slug: string }> }) {
             </div>
           )}
 
+          {/* Right under the buy buttons, where the size is being chosen. */}
+          <div className="mt-4 border-t border-line [&>details]:border-b-0">
+            <Disclosure title="Size guide" icon={Ruler}>
+              {sizeChart && <SizeChartTable chart={sizeChart} unlisted={p.sizes.filter((size) => !sizeChart.sizes.includes(size))} />}
+              {hasFitGuide(p.category?.slug ?? "") && <FitGuideModel />}
+              {sizeGuide && <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-ink-soft first:mt-0">{p.sizes.length && !sizeChart ? `Sizes: ${p.sizes.join(", ")}. ` : ""}{sizeGuide}</p>}
+            </Disclosure>
+          </div>
+
           {p.quoteEnabled && (
             <section aria-labelledby="wholesale-heading" className="mt-6 border-t border-line pt-5" id={retail ? undefined : "buy"}>
               <h2 id="wholesale-heading" className="flex scroll-mt-28 items-center gap-2 text-base font-semibold text-indigo-deep">
@@ -290,14 +301,9 @@ async function ProductView({ params }: { params: Promise<{ slug: string }> }) {
                 ))}
               </ul>
             </Disclosure>
-            <Disclosure title="Size guide" icon={Ruler}>
-              {sizeChart && <SizeChartTable chart={sizeChart} unlisted={p.sizes.filter((size) => !sizeChart.sizes.includes(size))} />}
-              {hasFitGuide(p.category?.slug ?? "") && <FitGuideModel />}
-              {sizeGuide && <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-ink-soft first:mt-0">{p.sizes.length && !sizeChart ? `Sizes: ${p.sizes.join(", ")}. ` : ""}{sizeGuide}</p>}
-            </Disclosure>
             <Disclosure title="Delivery, returns & wholesale" icon={Truck}>
               <dl className="space-y-3 text-sm">
-                {DELIVERY_POINTS.map((d) => (
+                {deliveryPoints(savedDelivery(p.specs)).map((d) => (
                   <div key={d.title}>
                     <dt className="flex items-center gap-2 font-semibold text-ink">
                       {d.title === "Wholesale" && <Store className="size-4 text-indigo" aria-hidden />}
