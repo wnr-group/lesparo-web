@@ -1,6 +1,6 @@
-import { Plus } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { FaqList } from "@/components/site/faq-list";
 import { Magnetic } from "@/components/site/pointer-fx";
 import { SplitWords } from "@/components/site/split-words";
 import type { HomeContent } from "@/lib/validation/home-page";
@@ -73,10 +73,10 @@ export function StudioLooks({ data }: { data: HomeContent["looks"] }) {
   );
 }
 
-/** Plain disclosure widgets: keyboard and screen-reader friendly with no script. */
+/** The first few questions, with the rest one click away. */
 export function BuyerFaq({ data }: { data: HomeContent["faq"] }) {
   return (
-    <section aria-labelledby="faq" className="py-16 lg:py-24">
+    <section aria-labelledby="faq" className="pb-8 pt-16 lg:pb-10 lg:pt-24">
       <div className="mx-auto grid max-w-page gap-10 px-4 sm:px-6 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20 lg:px-10">
         {/* Stays beside the list on wide screens, so opening every answer does not leave a blank column. */}
         <div className="lg:sticky lg:top-32 lg:self-start">
@@ -92,16 +92,8 @@ export function BuyerFaq({ data }: { data: HomeContent["faq"] }) {
             </Link>
           </Magnetic>}
         </div>
-        <div data-reveal="up" className="divide-y divide-line border-y border-line">
-          {data.items.map(({ question: q, answer: a }, i) => (
-            <details key={q + i} className="group py-5">
-              <summary className="flex cursor-pointer transition-colors hover:text-indigo list-none items-center justify-between gap-6 font-display text-lg font-bold sm:text-xl [&::-webkit-details-marker]:hidden">
-                {q}
-                <Plus className="size-5 shrink-0 transition-transform duration-300 group-open:rotate-45" aria-hidden />
-              </summary>
-              <p className="mt-3 max-w-2xl leading-relaxed text-ink-soft">{a}</p>
-            </details>
-          ))}
+        <div data-reveal="up" className="h-full">
+          <FaqList items={data.items} />
         </div>
       </div>
     </section>
