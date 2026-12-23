@@ -72,7 +72,7 @@ export function ProductGallery({ images, name, productId }: { images: ProductIma
                 onKeyDown={onKeys}
                 aria-label={`Show image ${i + 1} of ${count}`}
                 aria-current={i === active}
-                className={clsx("relative block aspect-[3/4] w-16 overflow-hidden border-2 transition-colors duration-300 lg:w-full", STAGE, i === active ? "border-indigo-deep" : "border-transparent hover:border-indigo-200")}
+                className={clsx("relative block aspect-[2/3] w-16 overflow-hidden border-2 transition-colors duration-300 lg:w-full", STAGE, i === active ? "border-indigo-deep" : "border-transparent hover:border-indigo-200")}
               >
                 <Image src={img.url} alt="" fill sizes="80px" className="object-cover" />
               </button>

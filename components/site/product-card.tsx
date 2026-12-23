@@ -27,7 +27,7 @@ export function ProductCard({ product, priority = false }: { product: Product; p
   return (
     <article className="group relative flex h-full flex-col">
       <ViewTransition name={`product-${product.id}`} share="morph" default="none">
-        <div className="relative aspect-[3/4] overflow-hidden rounded-[1.25rem] bg-[#eceef5] ring-1 ring-[#e1e4f0] transition-shadow duration-500 group-hover:shadow-[0_22px_40px_-24px_rgb(18_22_76/0.55)]">
+        <div className="relative aspect-[2/3] overflow-hidden rounded-[1.25rem] bg-[#eceef5] ring-1 ring-[#e1e4f0] transition-shadow duration-500 group-hover:shadow-[0_22px_40px_-24px_rgb(18_22_76/0.55)]">
           {primary ? <ProductCardPhotos primary={primary} secondary={secondary} sizes={sizes} priority={priority} /> : <ImagePlaceholder />}
 
           {product.category && (
@@ -65,7 +65,7 @@ export function ProductCard({ product, priority = false }: { product: Product; p
           <Link href={`/products/${product.slug}`} className="after:absolute after:inset-0 after:content-['']">
             <span className="hline">{product.name}</span>
             {/* Placed against the card, so it lies exactly over the photograph above. */}
-            <PhotoPending className="inset-x-0 top-0 z-[6] aspect-[3/4] rounded-[1.25rem]" />
+            <PhotoPending className="inset-x-0 top-0 z-[6] aspect-[2/3] rounded-[1.25rem]" />
           </Link>
         </h3>
         <p className="mt-0.5 truncate text-[0.78rem] text-muted">
