@@ -15,7 +15,7 @@ import { suitableIcons } from "@/components/site/suitable-icons";
 import { RelatedProduct } from "@/components/site/product-related";
 import { Container } from "@/components/ui/primitives";
 import { BUSINESS } from "@/lib/business";
-import { coloursFor } from "@/lib/catalogue/product-colours";
+import { arrangeColours, coloursFor } from "@/lib/catalogue/product-colours";
 import { formatPrice } from "@/lib/format";
 import { PLACEHOLDER_CARE, PLACEHOLDER_FEATURES, PLACEHOLDER_SIZE_NOTE, placeholderDescription } from "@/lib/catalogue/placeholder-content";
 import { deliveryPoints, highlightSpecs, savedDelivery, savedSizeChart, SPEC_LABELS, specValues } from "@/lib/catalogue/product-specs";
@@ -145,7 +145,7 @@ async function ProductView({ params }: { params: Promise<{ slug: string }> }) {
         </ol>
       </nav>
 
-      <ColourProvider key={p.id} colours={coloursFor(p.slug, p.specs)}>
+      <ColourProvider key={p.id} colours={arrangeColours(coloursFor(p.slug, p.specs), p.images.map((i) => i.url))}>
       <div className="mt-5 grid gap-8 lg:grid-cols-[auto_minmax(0,1fr)] xl:gap-12">
         <div className="min-w-0 lg:sticky lg:top-28 lg:self-start motion-safe:animate-[rise_0.8s_var(--ease-out-soft)_both]">
           <ColourGallery images={p.images} name={p.name} productId={p.id} />

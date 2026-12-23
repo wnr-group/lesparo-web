@@ -30,11 +30,11 @@ export function useChosenColour(): ProductColour | undefined {
 /** The product gallery, showing the chosen colour's photos. A product without colours shows all of them. */
 export function ColourGallery(props: ComponentProps<typeof ProductGallery>) {
   const { colours, selected } = useContext(ColourContext);
-  const own = colours[selected] ? photosOf(props.images, colours[selected]) : [];
+  const own = colours[selected]?.photos ?? [];
   // A photo not given to any colour (one just uploaded, say) stays visible whatever is chosen.
   const taken = new Set(colours.flatMap((c) => c.photos));
-  const rest = props.images.filter((i) => !taken.has(photoKey(i.url)));
-  return <ProductGallery key={selected} {...props} images={own.length ? [...own, ...rest] : props.images} />;
+  const shown = props.images.filter((i) => own.includes(photoKey(i.url)) || !taken.has(photoKey(i.url)));
+  return <ProductGallery key={selected} {...props} images={own.length ? shown : props.images} />;
 }
 
 const SWATCH = "relative block cursor-pointer rounded-lg border-2 border-line transition-colors hover:border-indigo-200 peer-checked:border-[#f97316] peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-indigo";

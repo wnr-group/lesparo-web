@@ -1,4 +1,4 @@
-import { coloursFor, photoKey } from "./product-colours";
+import { arrangeColours, coloursFor, photoKey } from "./product-colours";
 import "server-only";
 import type { Prisma } from "@prisma/client";
 import { cacheLife, cacheTag } from "next/cache";
@@ -93,7 +93,7 @@ export function jsonStrings(v: Prisma.JsonValue): string[] {
 
 function toCard(row: CardRow): ProductCard {
   const images = row.images.map((i) => ({ url: publicMediaUrl(i.storage_path)!, alt: i.alt_text || row.name, width: i.width, height: i.height }));
-  const colours = coloursFor(row.slug, (Array.isArray(row.specs) ? row.specs : []) as Spec[]).map((c) => ({ name: c.name, image: images.find((i) => photoKey(i.url) === c.photos[0])?.url ?? null }));
+  const colours = arrangeColours(coloursFor(row.slug, (Array.isArray(row.specs) ? row.specs : []) as Spec[]), images.map((i) => i.url)).map((c) => ({ name: c.name, image: images.find((i) => photoKey(i.url) === c.photos[0])?.url ?? null }));
   return {
     colours,
     id: row.id,
