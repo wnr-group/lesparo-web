@@ -35,7 +35,6 @@ async function PolicyBody({ params }: { params: Promise<{ slug: string }> }) {
           </Alert>
         </div>
       )}
-      {policy.status === "verified" && <p className="mt-4 text-sm text-muted">From the existing LESPARO website, lightly copy-edited for grammar.</p>}
       {slug === "quality" && (
         <div className="mt-10">
           {/* Cotton, the loom, a waistband, folded garments, a boy at play, and the line "Crafted in Erode. Made for You." */}
