@@ -30,9 +30,9 @@ const SPEED = "var(--font-promo), var(--font-display), system-ui, sans-serif";
 const CAMPAIGN: Type = { fam: SPEED, w: 900, up: true, it: true, ls: "-0.015em", lh: 1, hlW: 900 };
 const TYPE: Record<string, Type> = {};
 /** Headline colours, taken from each photograph: the first line, the second line and the soft glow that lifts them off the picture. No outlines or backing shapes. */
-export const PAIR: Record<string, { fg: string; hl: string; edge: string; tag?: string; /** The second line sits white on a solid strip of this colour. */ strip?: string; /** First line on phones, where the headline sits on a different part of the picture. */ phoneFg?: string }> = {
+export const PAIR: Record<string, { fg: string; hl: string; edge: string; tag?: string; /** The second line sits white on a solid strip of this colour. */ strip?: string; /** First line on phones, where the headline sits on a different part of the picture. */ phoneFg?: string; /** Second line on phones, where its desktop colour would be lost. */ phoneHl?: string }> = {
   "lesparo-gym-premium": { fg: "#ffffff", hl: "#c6f24e", edge: "#14100c" },
-  "lesparo-basketball-premium": { fg: "#231a47", hl: "#c4122f", edge: "#fbf3e6" },
+  "lesparo-basketball-premium": { fg: "#231a47", hl: "#c4122f", edge: "#fbf3e6", phoneHl: "#231a47" },
   "lesparo-street-premium": { fg: "#2a1d16", hl: "#8a3b24", edge: "#fbf4ec" },
   "lesparo-casual-premium": { fg: "#231a47", hl: "#0f7c7e", edge: "#fbf8f2" },
   "lesparo-hoodie-premium": { fg: "#231a47", hl: "#7b2d8e", edge: "#f6efe4" },
@@ -73,8 +73,8 @@ const PHONE_ART: Record<string, "left" | "right"> = {
  */
 const PHONE_TYPE: Record<string, { t: number; h: number; w: number }> = {
   "lesparo-gym-premium": { t: 15, h: 5, w: 92 },
-  "lesparo-basketball-premium": { t: 13, h: 5, w: 92 },
-  "lesparo-street-premium": { t: 11.5, h: 4.2, w: 92 },
+  "lesparo-basketball-premium": { t: 13, h: 4.4, w: 42 },
+  "lesparo-street-premium": { t: 10.5, h: 3.4, w: 92 },
   "lesparo-casual-premium": { t: 10.5, h: 5, w: 92 },
   "lesparo-hoodie-premium": { t: 8, h: 8, w: 92 },
   "lesparo-fitness-premium": { t: 9, h: 4.6, w: 64 },
@@ -188,7 +188,7 @@ export function HeroDepth({ slides, hold, look }: { slides: BannerSlide[]; /** A
                       ) : (
                         <span className="block">{mixed(dot(s.title), lk?.mixTitle)}</span>
                       )}
-                      <span className="mt-[1.4cqw] block" style={{ color: pr.hl, fontSize: `${size.h}cqw`, fontFamily: ty.hlFam, fontWeight: Math.max(ty.hlW ?? 500, 500), fontStyle: ty.hlIt ? "italic" : undefined, letterSpacing: `min(${ty.hlLs ?? "0em"}, 0.2em)`, textTransform: lk?.minimal ? "uppercase" : undefined, lineHeight: 1.25 }}>
+                      <span className="mt-[1.4cqw] block" style={{ color: pr.phoneHl ?? pr.hl, fontSize: `${size.h}cqw`, fontFamily: ty.hlFam, fontWeight: Math.max(ty.hlW ?? 500, 500), fontStyle: ty.hlIt ? "italic" : undefined, letterSpacing: `min(${ty.hlLs ?? "0em"}, 0.2em)`, textTransform: lk?.minimal ? "uppercase" : undefined, lineHeight: 1.25 }}>
                         <span style={strip(pr.strip)}>{mixed(dot(s.highlight), lk?.mixHl)}</span>
                       </span>
                     </p>

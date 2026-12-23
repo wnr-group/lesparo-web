@@ -95,7 +95,7 @@ export async function Header() {
   const items = await buildNav();
   const logo = (
     <Link href="/" className="flex shrink-0 items-center gap-3 sm:gap-4 lg:gap-2.5 xl:gap-4" aria-label="LESPARO home">
-      {/* Bird and name sit together, the navy name box centred on the bird (the ® above it is why the image is nudged up). The logo is the way home, so the wide-screen menu has no separate Home entry. */}
+      {/* Bird and name sit together, the navy name box centred on the bird (the ® above it is why the image is nudged up). */}
       <Image src="/lesparo-logo-bird-gold.png" alt="" width={317} height={407} priority className="h-10 w-auto sm:h-12 lg:h-10 xl:h-14" />
       <Image src="/lesparo-wordmark-gold.png" alt="LESPARO" width={796} height={239} priority className="h-7 w-auto -translate-y-[13%] sm:h-9 lg:h-8 xl:h-11" />
     </Link>

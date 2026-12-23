@@ -13,7 +13,16 @@ import type { NavItem } from "./types";
 export function MobileDrawer({ items, dialogRef, onClose, logo, search }: { items: NavItem[]; dialogRef: RefObject<HTMLDialogElement | null>; onClose: () => void; logo: ReactNode; search: ReactNode }) {
   const [open, setOpen] = useState<string | null>(null);
   const withMenu = items.filter((i) => i.panel);
-  const plain = items.filter((i) => !i.panel);
+  const home = items.filter((i) => i.key === "home");
+  const plain = items.filter((i) => !i.panel && i.key !== "home");
+  const plainRow = (item: NavItem) => (
+    <li key={item.key} className="border-b border-ink/15">
+      <Link href={item.href} onClick={onClose} className={clsx("flex items-center justify-between py-4 font-display text-[1.6rem] font-bold uppercase tracking-tight", item.key === "wholesale" && "bg-gradient-to-r from-[#a21cf0] via-[#ff2d95] to-[#ff8a00] bg-clip-text !text-transparent")}>
+        {item.label}
+        <ArrowRight className="size-5" aria-hidden />
+      </Link>
+    </li>
+  );
   return (
     <dialog ref={dialogRef} onClose={onClose} aria-label="Menu" className="m-0 h-dvh max-h-none w-full max-w-none bg-[#faf8f4] p-0 text-ink backdrop:bg-ink/40 open:animate-[rise_0.35s_var(--ease-out-soft)]">
       <div className="flex h-full flex-col">
@@ -27,6 +36,7 @@ export function MobileDrawer({ items, dialogRef, onClose, logo, search }: { item
         <div className="flex-1 overflow-y-auto px-4 pb-6 pt-5">
           {search}
           <ul className="mt-6 border-t border-ink/15">
+            {home.map(plainRow)}
             {withMenu.map((item) => {
               const expanded = open === item.key;
               const id = `m-${item.key}`;
@@ -63,14 +73,7 @@ export function MobileDrawer({ items, dialogRef, onClose, logo, search }: { item
                 </li>
               );
             })}
-            {plain.map((item) => (
-              <li key={item.key} className="border-b border-ink/15">
-                <Link href={item.href} onClick={onClose} className={clsx("flex items-center justify-between py-4 font-display text-[1.6rem] font-bold uppercase tracking-tight", item.key === "wholesale" && "bg-gradient-to-r from-[#a21cf0] via-[#ff2d95] to-[#ff8a00] bg-clip-text !text-transparent")}>
-                  {item.label}
-                  <ArrowRight className="size-5" aria-hidden />
-                </Link>
-              </li>
-            ))}
+            {plain.map(plainRow)}
           </ul>
         </div>
       </div>
