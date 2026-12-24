@@ -30,10 +30,8 @@ function Field({ id, label, error, children }: { id: string; label: string; erro
 
 const PAYMENTS_ONLINE = [
   ["razorpay", "Pay online", "UPI, cards, netbanking and wallets, securely through Razorpay."],
-  ["cod", "Cash on delivery", "Pay when your order arrives."],
 ];
 const PAYMENTS_OFFLINE = [
-  ["cod", "Cash on delivery", "Pay when your order arrives."],
   ["online_pending", "Pay online", "We will send you a secure payment link after confirming your order."],
 ];
 

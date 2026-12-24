@@ -7,6 +7,7 @@ export type OrderStatus = (typeof ORDER_STATUSES)[number];
 export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = { new: "New", confirmed: "Confirmed", shipped: "Shipped", delivered: "Delivered", cancelled: "Cancelled" };
 
 export const PAYMENT_STATUSES = ["pending", "verifying", "paid", "failed", "refund_due", "partially_refunded", "refunded"] as const;
+// "cod" is no longer offered; its label stays for orders already placed that way.
 export const PAYMENT_METHODS = { cod: "Cash on delivery", razorpay: "Pay online (Razorpay)", online_pending: "Pay online (we will send a payment link)" } as const;
 
 const text = (max: number, min = 1, msg = "This field is required.") => z.string().trim().min(min, msg).max(max);
@@ -37,7 +38,7 @@ export const orderSchema = z.object({
   notes: z.string().trim().max(500).optional().transform((v) => v || null),
   /** The checkbox sends "on" when ticked and nothing when not. */
   whatsappOptIn: z.string().optional(),
-  paymentMethod: z.enum(["cod", "razorpay", "online_pending"]),
+  paymentMethod: z.enum(["razorpay", "online_pending"]),
   /** Honeypot: real visitors never fill this. */
   website: z.string().max(0).optional(),
   items: z.array(orderItemSchema).min(1, "Your cart is empty.").max(30),

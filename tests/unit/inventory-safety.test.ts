@@ -51,9 +51,9 @@ async function product(stockBySize: Record<string, number>, threshold = 3) {
   return p;
 }
 const qty = async (id: string, size = "M") => (await prisma.productStock.findUniqueOrThrow({ where: { product_id_size: { product_id: id, size } } })).quantity;
-const input = (productId: string, o: { quantity?: number; size?: string | null; method?: "cod" | "razorpay" } = {}) => ({
+const input = (productId: string, o: { quantity?: number; size?: string | null; method?: "online_pending" | "razorpay" } = {}) => ({
   idempotencyKey: randomUUID(), customerName: "Test Buyer", email: "b@example.com", phone: "9000000000", addressLine: "1 Test Street", city: "Erode", state: "TN", postcode: "638001", notes: null,
-  paymentMethod: o.method ?? "cod", items: [{ productId, size: o.size === undefined ? "M" : o.size, quantity: o.quantity ?? 1 }],
+  paymentMethod: o.method ?? "online_pending", items: [{ productId, size: o.size === undefined ? "M" : o.size, quantity: o.quantity ?? 1 }],
 });
 const place = async (productId: string, o: Parameters<typeof input>[1] = {}) => {
   const r = await orders.placeOrder(input(productId, o), client());
@@ -307,9 +307,9 @@ describe.skipIf(!DB)("stock safety (real Postgres)", () => {
       expect(mins).toBeLessThan(31);
     });
 
-    it("cash on delivery orders have no deadline and are never expired", async () => {
+    it("payment link orders have no deadline and are never expired", async () => {
       const p = await product({ M: 5 });
-      const o = await place(p.id, { method: "cod" });
+      const o = await place(p.id, { method: "online_pending" });
       expect((await prisma.retailOrder.findUniqueOrThrow({ where: { id: o.orderId } })).payment_due_at).toBeNull();
       expect(await life.expireUnpaidOrders(later(24 * 60))).not.toContain(o.orderId);
       expect(await qty(p.id)).toBe(4);

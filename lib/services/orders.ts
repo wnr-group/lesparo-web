@@ -20,7 +20,7 @@ export async function placeOrder(input: OrderInput, clientId: string, customerId
   const existing = await prisma.retailOrder.findUnique({ where: { idempotency_key: input.idempotencyKey }, select: { order_number: true, subtotal: true, shipping: true, currency: true, payment_method: true, access_token: true } });
   if (existing) return { ok: true, orderNumber: existing.order_number, subtotal: existing.subtotal, shipping: existing.shipping, currency: existing.currency, paymentMethod: existing.payment_method, accessToken: existing.access_token };
 
-  if (input.paymentMethod === "razorpay" && !razorpayEnabled()) return { ok: false, message: "Online payment is not available right now. Please choose cash on delivery or call us." };
+  if (input.paymentMethod === "razorpay" && !razorpayEnabled()) return { ok: false, message: "Online payment is not available right now. Please try again later, or call us to order." };
 
   if (!(await hitRateLimit(rateLimitKey(`order:${clientId}`), 10, 3600))) return { ok: false, message: "Too many orders from this connection. Please try again later." };
 

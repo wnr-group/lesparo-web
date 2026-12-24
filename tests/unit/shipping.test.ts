@@ -114,11 +114,12 @@ describe("what the buyer is charged", () => {
       city: "Erode",
       state: "Tamil Nadu",
       postcode: "638001",
-      paymentMethod: "cod",
+      paymentMethod: "razorpay",
       shipping: 0,
       total: 1,
     });
     expect(parsed).not.toHaveProperty("shipping");
     expect(parsed).not.toHaveProperty("total");
+    expect(orderSchema.shape.paymentMethod.safeParse("cod").success).toBe(false);
   });
 });
