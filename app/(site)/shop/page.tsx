@@ -24,8 +24,7 @@ const asOptions = (node: CategoryNode, depth: number): CategoryOption[] => [{ sl
 
 async function ShopCatalogue({ searchParams }: { searchParams: PageProps<"/shop">["searchParams"] }) {
   const tree = await getCategoryTree();
-  // Fabric Unstitched is not offered as a shop filter.
-  const categoryOptions = tree.filter((t) => t.slug !== "fabric-unstitched").flatMap((t) => asOptions(t, 0));
+  const categoryOptions = tree.flatMap((t) => asOptions(t, 0));
   return <CatalogueBrowser searchParams={searchParams} basePath="/shop" categoryOptions={categoryOptions} />;
 }
 

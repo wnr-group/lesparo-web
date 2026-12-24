@@ -6,18 +6,16 @@ import { buttonClass } from "@/components/ui/button";
 import { Badge } from "@/components/ui/primitives";
 import { getStaffSession } from "@/lib/auth/staff";
 import { customerOrder } from "@/lib/catalogue/category-order";
-import { withoutRetired } from "@/lib/catalogue/retired";
 import { requestDb } from "@/lib/db";
 import { deleteCategory } from "./actions";
 
 export default async function AdminCategoriesPage() {
   const isAdmin = (await getStaffSession())?.isAdmin ?? false;
   const db = await requestDb();
-  const [rowsFound, products] = await Promise.all([
+  const [all, products] = await Promise.all([
     db.category.findMany({ select: { id: true, name: true, slug: true, parent_id: true, display_order: true, is_published: true, is_featured: true } }),
     db.product.findMany({ where: { archived_at: null }, select: { category_id: true, is_published: true } }),
   ]);
-  const all = withoutRetired(rowsFound);
   const ordered = customerOrder(all);
   const shown = ordered.filter((c) => c.visible);
   const hidden = ordered.filter((c) => !c.visible);

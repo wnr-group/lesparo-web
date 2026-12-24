@@ -3,7 +3,6 @@ import Link from "next/link";
 import { ActionForm, FieldError } from "@/components/admin/forms";
 import { PageHeader, Pagination, Panel } from "@/components/admin/ui";
 import { sanitiseSearch } from "@/lib/catalogue/queries";
-import { withoutRetired } from "@/lib/catalogue/retired";
 import { requestDb } from "@/lib/db";
 import { publicMediaUrl } from "@/lib/storage";
 import type { Prisma } from "@prisma/client";
@@ -18,9 +17,9 @@ export default async function PricingPage(props: PageProps<"/admin/pricing">) {
   const page = Math.max(1, Number(sp.page) || 1);
 
   const db = await requestDb();
-  // Only categories with products on sale or in draft; retired ranges and categories holding nothing but archived products are left out.
+  // Only categories with products on sale or in draft; categories holding nothing but archived products are left out.
   const withProducts = new Set((await db.product.findMany({ where: { archived_at: null }, select: { category_id: true }, distinct: ["category_id"] })).map((p) => p.category_id));
-  const categories = withoutRetired(await db.category.findMany({ select: { id: true, name: true, slug: true, parent_id: true }, orderBy: { display_order: "asc" } })).filter((c) => withProducts.has(c.id));
+  const categories = (await db.category.findMany({ select: { id: true, name: true, slug: true, parent_id: true }, orderBy: { display_order: "asc" } })).filter((c) => withProducts.has(c.id));
   const where: Prisma.ProductWhereInput = {
     archived_at: null,
     ...(q && { OR: [{ name: { contains: q, mode: "insensitive" as const } }, { slug: { contains: q, mode: "insensitive" as const } }, { sku: { contains: q, mode: "insensitive" as const } }] }),
