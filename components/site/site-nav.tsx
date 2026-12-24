@@ -41,8 +41,8 @@ function SearchBar({ onClose }: { onClose?: () => void }) {
       <label htmlFor={id} className="sr-only">
         Search products
       </label>
-      <input ref={inputRef} id={id} name="q" type="search" placeholder="Search shorts, tracks, T-shirts…" className="field h-11 min-w-0 rounded-full px-4 py-0" />
-      <button type="submit" className="flex size-11 shrink-0 items-center justify-center rounded-full bg-ink text-white" aria-label="Search">
+      <input ref={inputRef} id={id} name="q" type="search" placeholder="Search for Products" className="field h-11 min-w-0 rounded-full px-4 py-0" />
+      <button type="submit" className="flex size-11 shrink-0 items-center justify-center rounded-full bg-ink text-white max-[399px]:hidden" aria-label="Search">
         <Search className="size-4" aria-hidden />
       </button>
     </form>
@@ -179,10 +179,10 @@ export function SiteNav({ items, logo, account }: Props) {
               onClick={() => setSearch(true)}
               aria-haspopup="dialog"
               aria-label="Search products"
-              className="mr-1 hidden h-10 w-36 items-center gap-2.5 rounded-full border border-transparent bg-paper px-3.5 text-[0.85rem] text-muted transition-colors hover:border-sand xl:flex 2xl:w-48"
+              className="mr-1 hidden h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-transparent bg-paper px-3 text-[0.85rem] text-muted transition-colors hover:border-sand xl:flex 2xl:w-48"
             >
               <Search className="size-4 shrink-0" aria-hidden />
-              Search…
+              Search for Products
             </button>
             <button
               type="button"
