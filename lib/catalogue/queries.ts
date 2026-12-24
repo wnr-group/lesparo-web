@@ -1,4 +1,4 @@
-import { arrangeColours, coloursFor, photoKey } from "./product-colours";
+import { arrangeColours, COLOUR_LABEL, coloursFor, photoKey } from "./product-colours";
 import "server-only";
 import type { Prisma } from "@prisma/client";
 import { cacheLife, cacheTag } from "next/cache";
@@ -9,6 +9,7 @@ import { HOME_PAGE_KEY, readHome, type HomeContent } from "@/lib/validation/home
 import { ABOUT_KEY, CONTACT_KEY, readAbout, readContact, readWhy, WHY_KEY, type AboutContent, type ContactContent, type WhyContent } from "@/lib/validation/pages";
 import { liveQuantities, stockInfo, type StockInfo } from "@/lib/inventory/status";
 import type { Spec } from "./legacy-description";
+import { searchProducts } from "./search";
 import { byWeight, readWeights, SHOP_WEIGHT_KEY } from "./shop-weight";
 
 /** Every catalogue read is tagged; admin mutations call updateTag(CATALOGUE_TAG), and scripts that write directly show after the cache expires. */
@@ -170,14 +171,6 @@ export type ProductQuery = {
   pageSize?: number;
 };
 
-/** Every word must match the name, fabric or SKU (substring, case-insensitive). */
-export function searchWhere<T extends string>(q: string, fields: T[]) {
-  return q
-    .split(" ")
-    .filter(Boolean)
-    .map((w) => ({ OR: fields.map((f) => ({ [f]: { contains: w, mode: "insensitive" as const } }) as Record<T, { contains: string; mode: "insensitive" }>) }));
-}
-
 /** Round-robin across categories, keeping each category's own order. Categories take their turn in the order they first appear. */
 function interleaveByCategory<T extends { category_id: string | null }>(rows: T[]): T[] {
   const groups = new Map<string | null, T[]>();
@@ -194,18 +187,27 @@ export async function listProducts(query: ProductQuery) {
   cacheCatalogue();
   const pageSize = query.pageSize ?? PAGE_SIZE;
   const page = Math.max(1, query.page ?? 1);
-  const q = query.q ? sanitiseSearch(query.q) : "";
 
   let rows = await prisma.product.findMany({
     where: {
       ...VISIBLE,
-      AND: q ? searchWhere(q, ["name", "fabric", "sku"]) : undefined,
       ...(query.categoryIds?.length && { category_id: { in: query.categoryIds } }),
       ...(query.fabric && { fabric: query.fabric }),
       ...((query.minPrice !== undefined || query.maxPrice !== undefined) && { price: { ...(query.minPrice !== undefined && { gte: query.minPrice }), ...(query.maxPrice !== undefined && { lte: query.maxPrice }) } }),
     },
     include: CARD_INCLUDE,
   });
+  if (query.q)
+    rows = searchProducts(rows, query.q, (r) => {
+      const specs = (Array.isArray(r.specs) ? r.specs : []) as Spec[];
+      return {
+        name: r.name,
+        sku: r.sku,
+        category: r.category?.name ?? null,
+        colours: coloursFor(r.slug, specs).map((c) => c.name),
+        details: [r.fabric ?? "", r.description ?? "", ...specs.filter((s) => s.label !== COLOUR_LABEL).map((s) => s.value)],
+      };
+    });
   // Sizes are a JSON list: filter in memory (the catalogue is small).
   if (query.size) rows = rows.filter((r) => offeredSizes(jsonStrings(r.sizes), r.price_large).includes(query.size!));
 
