@@ -52,7 +52,8 @@ function SearchBar({ onClose, inline = false }: { onClose?: () => void; inline?:
           id={id}
           name="q"
           type="search"
-          placeholder="Search shorts, tracks, T-shirts…"
+          // The box is narrow until it is clicked, so a longer hint would be cut off.
+          placeholder="Search…"
           className="h-10 w-36 2xl:w-48 min-[1700px]:w-64 rounded-full border border-transparent bg-paper pl-10 pr-4 text-[0.85rem] transition-[width,background-color,border-color,box-shadow] duration-300 ease-[var(--ease-out-soft)] placeholder:text-muted hover:border-sand focus:w-56 2xl:focus:w-64 focus:border-indigo focus:bg-white focus:outline-none focus:ring-4 focus:ring-indigo/15"
         />
       </form>

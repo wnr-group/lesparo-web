@@ -34,7 +34,7 @@ const namedLink = z.object({ label: needed(40), link: linkSchema });
 
 export const homeSchema = z.object({
   /** The slim strip above the header, on every page. Up to 5 messages roll one at a time. */
-  announcement: z.object({ show: z.boolean(), messages: z.array(z.object({ text: text(120), linkLabel: text(40), href: barHref })).max(5) }),
+  announcement: z.object({ show: z.boolean(), messages: z.array(z.object({ text: text(120), linkLabel: text(40), href: barHref, /** Shorter wording for narrow screens; empty uses the full wording. */ phoneText: text(30).optional(), phoneLinkLabel: text(24).optional() })).max(5) }),
   banner: z.object({
     show: z.boolean(),
     slides: z
@@ -323,7 +323,7 @@ export const DEFAULT_HOME: HomeContent = {
     show: true,
     messages: [
       { text: "Men’s wear, now online ·", linkLabel: "shop online", href: "/shop" },
-      { text: "Supplying showrooms across Andhra Pradesh, Tamil Nadu, Kerala & Karnataka ·", linkLabel: "Get a wholesale quote", href: "/wholesale#enquire" },
+      { text: "Supplying showrooms across Andhra Pradesh, Tamil Nadu, Kerala & Karnataka ·", linkLabel: "Get a wholesale quote", href: "/wholesale#enquire", phoneText: "For showrooms ·" },
       { text: "Write to us ·", linkLabel: BUSINESS.email, href: `mailto:${BUSINESS.email}` },
     ],
   },

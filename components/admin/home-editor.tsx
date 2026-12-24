@@ -123,14 +123,16 @@ export function HomeEditor({ initial, categories, products }: { initial: HomeCon
 
         <div ref={list} className="space-y-3">
           <Section {...section("announcement", "Announcement bar", "The slim strip above the menu, on every page")}>
-            <p className="rounded-lg bg-linen px-3 py-2 text-xs leading-relaxed text-ink-soft">Up to 5 messages. With more than one, they roll one at a time. The link is optional and follows the message. A link address can be a page like /shop, an https:// address or mailto:name@example.com.</p>
-            <Items name="Message" max={5} items={announcement.messages} onChange={(messages) => set("announcement", { messages })} blank={() => ({ text: "", linkLabel: "", href: "" })}>
+            <p className="rounded-lg bg-linen px-3 py-2 text-xs leading-relaxed text-ink-soft">Up to 5 messages. With more than one, they roll one at a time. The link is optional and follows the message. Phones have little room, so give long messages a shorter phone version. A link address can be a page like /shop, an https:// address or mailto:name@example.com.</p>
+            <Items name="Message" max={5} items={announcement.messages} onChange={(messages) => set("announcement", { messages })} blank={(): (typeof announcement.messages)[number] => ({ text: "", linkLabel: "", href: "" })}>
               {(m, change) => (
                 <>
                   <Text label="Message" value={m.text} max={120} onChange={(text) => change({ text })} />
                   <div className="grid gap-3 sm:grid-cols-2">
                     <Text label="Link text (optional)" value={m.linkLabel} max={40} onChange={(linkLabel) => change({ linkLabel })} />
                     <Text label="Link address" value={m.href} max={300} placeholder="/shop" onChange={(href) => change({ href })} />
+                    <Text label="Message on phones (optional)" value={m.phoneText ?? ""} max={30} placeholder="Shorter wording" onChange={(phoneText) => change({ phoneText })} />
+                    <Text label="Link text on phones (optional)" value={m.phoneLinkLabel ?? ""} max={24} onChange={(phoneLinkLabel) => change({ phoneLinkLabel })} />
                   </div>
                 </>
               )}
