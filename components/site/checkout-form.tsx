@@ -7,7 +7,7 @@ import { useActionState, useEffect, useRef, useState, useSyncExternalStore } fro
 import type { CheckoutState } from "@/app/(site)/checkout/actions";
 import { ButtonLink } from "@/components/ui/button";
 import { formatPrice } from "@/lib/format";
-import { quoteShipping } from "@/lib/shipping";
+import { quoteShipping, ShippingError } from "@/lib/shipping";
 import { MOBILE_HINT, MOBILE_PATTERN, PIN_HINT, PIN_PATTERN } from "@/lib/validation/contact";
 import { useCart } from "./cart";
 import { VariantLine } from "./variant-line";
@@ -52,13 +52,14 @@ export function CheckoutForm({ action, onlinePayments = false, prefill = {} }: {
   const cart = useCart();
   const [pin, setPin] = useState(prefill.postcode ?? "");
   // A display estimate only: the server works the delivery charge out again when the order is placed.
-  const quote = (() => {
-    try {
-      return cart.count > 0 ? quoteShipping(cart.count, pin) : null;
-    } catch {
-      return null;
-    }
-  })();
+  let quote: ReturnType<typeof quoteShipping> | null = null;
+  let pinProblem = "";
+  try {
+    if (cart.count > 0) quote = quoteShipping(cart.count, pin);
+  } catch (err) {
+    // Say why only once a whole PIN has been typed, not on every keystroke.
+    if (err instanceof ShippingError && pin.replace(/\s/g, "").length >= 6) pinProblem = err.message;
+  }
   const key = useSyncExternalStore(noSubscribe, clientKey, () => "");
   const statusRef = useRef<HTMLDivElement>(null);
   const cleared = useRef(false);
@@ -164,7 +165,7 @@ export function CheckoutForm({ action, onlinePayments = false, prefill = {} }: {
             <input id="state" name="state" defaultValue={prefill.state} autoComplete="address-level1" required className={input} />
           </Field>
           <Field id="postcode" label="PIN code" error={f.postcode}>
-            <input id="postcode" name="postcode" defaultValue={prefill.postcode} onChange={(e) => setPin(e.target.value)} inputMode="numeric" maxLength={7} pattern={PIN_PATTERN} title={PIN_HINT} placeholder="638001" autoComplete="postal-code" required className={input} />
+            <input id="postcode" name="postcode" value={pin} onChange={(e) => setPin(e.target.value)} inputMode="numeric" maxLength={7} pattern={PIN_PATTERN} title={PIN_HINT} placeholder="638001" autoComplete="postal-code" required className={input} />
           </Field>
         </fieldset>
         <fieldset>
@@ -224,6 +225,11 @@ export function CheckoutForm({ action, onlinePayments = false, prefill = {} }: {
           <span>Shipping Charges</span>
           <span className={quote ? "tabular-nums text-ink" : undefined}>{quote ? formatPrice(quote.total, currency) : "Enter PIN code"}</span>
         </p>
+        {pinProblem && (
+          <p role="alert" className="mt-1.5 text-xs text-danger">
+            {pinProblem}
+          </p>
+        )}
         <p className="mt-3 flex justify-between gap-3 border-t border-line pt-3 text-[0.95rem] font-bold">
           <span>Total Amount</span>
           <span className="tabular-nums">{formatPrice(cart.subtotal + (quote?.total ?? 0), currency)}</span>
