@@ -293,10 +293,17 @@ export async function getQuotableProducts() {
   cacheCatalogue();
   const rows = await prisma.product.findMany({
     where: { ...VISIBLE, quote_enabled: true },
-    select: { id: true, name: true, slug: true, category: { select: { name: true } } },
+    select: { id: true, name: true, slug: true, sizes: true, price_large: true, specs: true, category: { select: { name: true } } },
     orderBy: { name: "asc" },
   });
-  return rows.map((p) => ({ id: p.id, name: p.name, slug: p.slug, category: p.category?.name ?? null }));
+  return rows.map((p) => ({
+    id: p.id,
+    name: p.name,
+    slug: p.slug,
+    category: p.category?.name ?? null,
+    sizes: offeredSizes(jsonStrings(p.sizes), p.price_large),
+    colours: coloursFor(p.slug, (Array.isArray(p.specs) ? p.specs : []) as Spec[]).map((c) => c.name),
+  }));
 }
 
 export async function getHomePage(): Promise<HomeContent> {

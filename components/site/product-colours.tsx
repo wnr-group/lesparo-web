@@ -8,17 +8,24 @@ import { photoKey, type ProductColour } from "@/lib/catalogue/product-colours";
 import type { ProductImage } from "@/lib/catalogue/queries";
 import { ProductGallery } from "./product-gallery";
 
-type Choice = { colours: ProductColour[]; selected: number; select: (n: number) => void };
-const ColourContext = createContext<Choice>({ colours: [], selected: 0, select: () => {} });
+type Choice = { colours: ProductColour[]; selected: number; select: (n: number) => void; size: string | null; setSize: (size: string) => void };
+const ColourContext = createContext<Choice>({ colours: [], selected: 0, select: () => {}, size: null, setSize: () => {} });
 
 /** The photos of one colour, in the order the colour lists them. */
 const photosOf = (images: ProductImage[], colour: ProductColour) =>
   colour.photos.flatMap((key) => images.filter((i) => photoKey(i.url) === key));
 
-/** Holds the chosen colour, so the picker beside the sizes and the gallery stay in step. */
-export function ColourProvider({ colours, children }: { colours: ProductColour[]; children: React.ReactNode }) {
+/** Holds the chosen colour and size, so the gallery, the purchase box and the enquiry buttons stay in step. */
+export function ColourProvider({ colours, initialSize = null, children }: { colours: ProductColour[]; /** Set when there is only one size to choose. */ initialSize?: string | null; children: React.ReactNode }) {
   const [selected, select] = useState(0);
-  return <ColourContext value={{ colours, selected, select }}>{children}</ColourContext>;
+  const [size, setSize] = useState(initialSize);
+  return <ColourContext value={{ colours, selected, select, size, setSize }}>{children}</ColourContext>;
+}
+
+/** The size picked on this product page. */
+export function useChosenSize() {
+  const { size, setSize } = useContext(ColourContext);
+  return [size, setSize] as const;
 }
 
 /** The colour picked on this product page, if the product has colours. */

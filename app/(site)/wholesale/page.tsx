@@ -13,8 +13,8 @@ export const metadata: Metadata = {
 
 async function Form({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const [sp, products] = await Promise.all([searchParams, getQuotableProducts()]);
-  const preselect = typeof sp.product === "string" ? sp.product : undefined;
-  return <EnquiryForm action={submitEnquiryAction} products={products} preselectSlug={preselect} />;
+  const one = (v: string | string[] | undefined) => (typeof v === "string" ? v.slice(0, 80) : undefined);
+  return <EnquiryForm action={submitEnquiryAction} products={products} preselectSlug={one(sp.product)} preselectColour={one(sp.colour)} preselectSize={one(sp.size)} />;
 }
 
 export default function WholesalePage(props: PageProps<"/wholesale">) {

@@ -8,7 +8,7 @@ import { photoKey } from "@/lib/catalogue/product-colours";
 import { unitPrice } from "@/lib/catalogue/size-price";
 import { formatPrice } from "@/lib/format";
 import { useId, useState, useSyncExternalStore } from "react";
-import { useChosenColour } from "./product-colours";
+import { useChosenColour, useChosenSize } from "./product-colours";
 
 /**
  * The retail (B2C) cart. Wholesale buyers use the enquiry list instead (enquiry-list.tsx); the two are
@@ -114,7 +114,7 @@ export function RetailPurchase({ product, photos = [] }: { product: BuyableProdu
   const colour = useChosenColour();
   const router = useRouter();
   const uid = useId();
-  const [size, setSize] = useState<string | null>(product.sizes.length === 1 && !product.soldOutSizes?.includes(product.sizes[0]) ? product.sizes[0] : null);
+  const [size, setSize] = useChosenSize();
   const [quantity, setQuantity] = useState(1);
   const [error, setError] = useState("");
   const [justAdded, setJustAdded] = useState(false);

@@ -35,6 +35,11 @@ describe("wholesale enquiry validation", () => {
     expect(parseEnquiryForm(form({ gstNumber: "NOT-A-GSTIN" })).success).toBe(false);
   });
 
+  it("records the chosen colour and size with the notes", () => {
+    const r = parseEnquiryForm(form({ "items.0.colour": "Black", "items.0.size": "XL", "items.0.specifications": "no print" }));
+    expect(r.data?.items[0].specifications).toBe("Colour: Black, Size: XL, no print");
+  });
+
   it("flags the enquiry as a B2B price list request from the submit button", () => {
     expect(parseEnquiryForm(form({ intent: "price_list" })).data?.priceListRequest).toBe(true);
   });
