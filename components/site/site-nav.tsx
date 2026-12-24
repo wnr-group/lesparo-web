@@ -22,42 +22,10 @@ function isActive(pathname: string, href: string) {
 
 const itemClass = "relative inline-flex h-full items-center whitespace-nowrap px-1 text-[0.74rem] font-bold xl:text-[0.75rem] min-[1366px]:text-[0.8rem] 2xl:text-[0.88rem] uppercase tracking-[0.05em] text-ink transition-colors hover:text-indigo aria-[current=page]:text-indigo";
 
-function SearchBar({ onClose, inline = false }: { onClose?: () => void; inline?: boolean }) {
+function SearchBar({ onClose }: { onClose?: () => void }) {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   const id = useId();
-  // The popover and drawer search take focus when they open; the always-visible header field waits to be clicked.
-  useEffect(() => {
-    if (!inline) inputRef.current?.focus();
-  }, [inline]);
-  if (inline)
-    return (
-      <form
-        role="search"
-        action="/shop"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const q = inputRef.current?.value.trim() ?? "";
-          router.push(q ? `/shop?q=${encodeURIComponent(q)}` : "/shop");
-          inputRef.current?.blur();
-        }}
-        className="relative mr-1 hidden xl:block"
-      >
-        <label htmlFor={id} className="sr-only">
-          Search products
-        </label>
-        <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
-        <input
-          ref={inputRef}
-          id={id}
-          name="q"
-          type="search"
-          // The box is narrow until it is clicked, so a longer hint would be cut off.
-          placeholder="Search…"
-          className="h-10 w-36 2xl:w-48 min-[1700px]:w-64 rounded-full border border-transparent bg-paper pl-10 pr-4 text-[0.85rem] transition-[width,background-color,border-color,box-shadow] duration-300 ease-[var(--ease-out-soft)] placeholder:text-muted hover:border-sand focus:w-56 2xl:focus:w-64 focus:border-indigo focus:bg-white focus:outline-none focus:ring-4 focus:ring-indigo/15"
-        />
-      </form>
-    );
   return (
     <form
       role="search"
@@ -68,21 +36,13 @@ function SearchBar({ onClose, inline = false }: { onClose?: () => void; inline?:
         router.push(q ? `/shop?q=${encodeURIComponent(q)}` : "/shop");
         onClose?.();
       }}
-      className="flex items-center gap-2"
+      className="flex min-w-0 flex-1 items-center gap-2"
     >
-      <label htmlFor="site-search" className="sr-only">
+      <label htmlFor={id} className="sr-only">
         Search products
       </label>
-      <input
-        ref={inputRef}
-        id="site-search"
-        name="q"
-        type="search"
-        placeholder="Search shorts, tracks, T-shirts…"
-        className="field h-10 rounded-full px-4 py-0"
-        onKeyDown={(e) => e.key === "Escape" && onClose?.()}
-      />
-      <button type="submit" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-ink text-white" aria-label="Search">
+      <input ref={inputRef} id={id} name="q" type="search" placeholder="Search shorts, tracks, T-shirts…" className="field h-11 min-w-0 rounded-full px-4 py-0" />
+      <button type="submit" className="flex size-11 shrink-0 items-center justify-center rounded-full bg-ink text-white" aria-label="Search">
         <Search className="size-4" aria-hidden />
       </button>
     </form>
@@ -102,6 +62,7 @@ export function SiteNav({ items, logo, account }: Props) {
   const setDrawer = (v: boolean) => setDrawerOn(v ? pathname : null);
   const setSearch = (v: boolean | ((s: boolean) => boolean)) => setSearchOn((typeof v === "function" ? v(search) : v) ? pathname : null);
   const drawerRef = useRef<HTMLDialogElement>(null);
+  const searchRef = useRef<HTMLDialogElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const withPanel = items.filter((i) => i.panel);
@@ -131,6 +92,14 @@ export function SiteNav({ items, logo, account }: Props) {
     if (drawer && !d.open) d.showModal();
     if (!drawer && d.open) d.close();
   }, [drawer]);
+
+  // Opening as a modal puts the cursor in the box, the first thing in the popup.
+  useEffect(() => {
+    const d = searchRef.current;
+    if (!d) return;
+    if (search && !d.open) d.showModal();
+    if (!search && d.open) d.close();
+  }, [search]);
 
   // The row condenses once the page is scrolled (styles key off html[data-scrolled]); an open panel closes.
   useEffect(() => {
@@ -204,16 +173,25 @@ export function SiteNav({ items, logo, account }: Props) {
           </nav>
 
           <div className="flex items-center justify-self-end gap-1.5 sm:gap-3">
-            <SearchBar inline />
+            {/* Looks like a search box, opens the popup: a box that grew in place would cover the menu. */}
             <button
               type="button"
-              onClick={() => setSearch((s) => !s)}
-              aria-expanded={search}
-              aria-controls="header-search"
+              onClick={() => setSearch(true)}
+              aria-haspopup="dialog"
+              aria-label="Search products"
+              className="mr-1 hidden h-10 w-36 items-center gap-2.5 rounded-full border border-transparent bg-paper px-3.5 text-[0.85rem] text-muted transition-colors hover:border-sand xl:flex 2xl:w-48"
+            >
+              <Search className="size-4 shrink-0" aria-hidden />
+              Search…
+            </button>
+            <button
+              type="button"
+              onClick={() => setSearch(true)}
+              aria-haspopup="dialog"
               className="flex size-10 items-center justify-center rounded-full transition-colors hover:bg-linen max-[359px]:hidden xl:hidden"
               aria-label="Search products"
             >
-              {search ? <X className="size-5" strokeWidth={1.6} aria-hidden /> : <Search className="size-5" strokeWidth={1.6} aria-hidden />}
+              <Search className="size-5" strokeWidth={1.6} aria-hidden />
             </button>
             {account}
             <CartLink className="flex sm:mr-2 size-10 items-center justify-center rounded-full transition-colors hover:bg-linen" />
@@ -243,13 +221,21 @@ export function SiteNav({ items, logo, account }: Props) {
         </div>
       </div>
 
-      {search && (
-        <div id="header-search" className="absolute inset-x-0 top-full border-b border-line bg-[#faf8f4] py-5">
-          <div className="mx-auto max-w-2xl px-4">
-            <SearchBar onClose={() => setSearch(false)} />
-          </div>
+      {/* The search popup. A click on the dimmed page around it closes it, as does Escape. */}
+      <dialog
+        ref={searchRef}
+        aria-label="Search products"
+        onClose={() => setSearch(false)}
+        onClick={(e) => e.target === e.currentTarget && setSearch(false)}
+        className="mx-auto mt-20 w-[min(36rem,calc(100%-1.5rem))] rounded-3xl bg-[#faf8f4] p-0 shadow-2xl backdrop:bg-ink/45 open:animate-[rise_0.25s_var(--ease-out-soft)] sm:mt-28"
+      >
+        <div className="flex items-center gap-2 p-3 sm:p-5">
+          <SearchBar onClose={() => setSearch(false)} />
+          <button type="button" onClick={() => setSearch(false)} className="flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-linen" aria-label="Close search">
+            <X className="size-5" strokeWidth={1.6} aria-hidden />
+          </button>
         </div>
-      )}
+      </dialog>
 
       <MobileTabBar onSearch={() => setSearch(true)} onMenu={() => setDrawer(true)} />
       <MobileDrawer items={items} dialogRef={drawerRef} onClose={() => setDrawer(false)} logo={logo} search={<SearchBar onClose={() => setDrawer(false)} />} />
