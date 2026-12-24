@@ -24,7 +24,7 @@ export default async function EditProductPage(props: PageProps<"/admin/products/
     getStaffSession(),
   ]);
   if (!p) notFound();
-  const categories = await categoryOptions(p.category_id);
+  const categories = await categoryOptions();
   const readOnly = !session?.isAdmin;
   const images = p.images;
 
