@@ -57,7 +57,9 @@ export async function createPaymentSession(orderNumber: string, token: string, c
     try {
       created = await gw.createOrder({ amount: computed, currency: "INR", receipt: order.order_number, notes: { order_number: order.order_number } });
     } catch (err) {
-      log("order creation failed", { order: order.order_number, reason: err instanceof Error ? err.message : "unknown" });
+      // The Razorpay SDK rejects with a plain object ({ statusCode, error: { code, description } }), not an Error, so read both shapes.
+      const e = err as { statusCode?: number; error?: { code?: string; description?: string } };
+      log("order creation failed", { order: order.order_number, status: e?.statusCode ?? null, code: e?.error?.code ?? null, reason: e?.error?.description ?? (err instanceof Error ? err.message : "unknown") });
       return { ok: false, status: 502, message: "The payment service did not respond. Your order is saved; please try again in a moment." };
     }
     // Two tabs can race here: only the first write wins, the loser reuses the winner's Razorpay order.
