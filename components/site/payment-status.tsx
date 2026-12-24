@@ -4,10 +4,12 @@ import { CheckCircle2, Clock, XCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { ButtonLink } from "@/components/ui/button";
+import { splitItemName } from "@/lib/catalogue/product-colours";
 import { formatPrice } from "@/lib/format";
 import type { OrderStatusView } from "@/lib/services/payments";
 import { PAYMENT_METHODS } from "@/lib/validation/order";
 import { useCart } from "./cart";
+import { VariantLine } from "./variant-line";
 import { RazorpayPay } from "./razorpay-pay";
 
 /** While a payment is being confirmed, re-read the order every few seconds (up to about two minutes). */
@@ -48,18 +50,24 @@ export function PaymentStatusPanel({ order, token }: { order: OrderStatusView; t
         {order.items.map((i, n) => (
           <li key={n} className="flex justify-between gap-3 py-2.5">
             <span>
-              {i.name}
-              <span className="block text-xs text-muted">
-                {i.size ? `Size ${i.size} · ` : ""}Qty {i.quantity}
-              </span>
+              {splitItemName(i.name).name}
+              <VariantLine colour={splitItemName(i.name).colour} size={i.size} />
+              <span className="block text-xs text-muted">Qty {i.quantity}</span>
             </span>
             <span className="tabular-nums">{formatPrice(i.unitPrice * i.quantity, order.currency)}</span>
           </li>
         ))}
       </ul>
-      <p className="mt-3 border-t border-line pt-3 text-sm text-ink-soft">Shipping charges + GST will be calculated</p>
-      <p className="mt-2 flex justify-between font-bold">
-        <span>Total</span>
+      <p className="mt-3 flex justify-between gap-3 border-t border-line pt-3 text-sm font-bold">
+        <span>Product Total</span>
+        <span className="tabular-nums">{formatPrice(order.subtotal, order.currency)}</span>
+      </p>
+      <p className="mt-2 flex justify-between gap-3 text-sm text-ink-soft">
+        <span>Shipping Charges</span>
+        <span className="tabular-nums">{formatPrice(order.shipping, order.currency)}</span>
+      </p>
+      <p className="mt-3 flex justify-between gap-3 border-t border-line pt-3 text-[0.95rem] font-bold">
+        <span>Total Amount</span>
         <span className="tabular-nums">{total}</span>
       </p>
       <dl className="mt-6 grid gap-5 border-t border-line pt-5 text-sm sm:grid-cols-2">

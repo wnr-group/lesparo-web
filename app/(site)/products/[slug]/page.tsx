@@ -7,7 +7,7 @@ import { Suspense } from "react";
 import { BirdBlink } from "@/components/site/bird-blink";
 import { RetailPurchase } from "@/components/site/cart";
 import { LARGE_SIZES } from "@/lib/catalogue/size-price";
-import { AddToEnquiryButton } from "@/components/site/enquiry-list";
+import { AddToEnquiryButton, EnquireNowLink } from "@/components/site/enquiry-list";
 import { ColourGallery, ColourPicker, ColourProvider } from "@/components/site/product-colours";
 import { ProductFeatures } from "@/components/site/product-features";
 import { ShareButton } from "@/components/site/product-share";
@@ -15,7 +15,7 @@ import { suitableIcons } from "@/components/site/suitable-icons";
 import { RelatedProduct } from "@/components/site/product-related";
 import { Container } from "@/components/ui/primitives";
 import { BUSINESS } from "@/lib/business";
-import { coloursFor } from "@/lib/catalogue/product-colours";
+import { arrangeColours, coloursFor } from "@/lib/catalogue/product-colours";
 import { formatPrice } from "@/lib/format";
 import { PLACEHOLDER_CARE, PLACEHOLDER_FEATURES, PLACEHOLDER_SIZE_NOTE, placeholderDescription } from "@/lib/catalogue/placeholder-content";
 import { deliveryPoints, highlightSpecs, savedDelivery, savedSizeChart, SPEC_LABELS, specValues } from "@/lib/catalogue/product-specs";
@@ -145,7 +145,7 @@ async function ProductView({ params }: { params: Promise<{ slug: string }> }) {
         </ol>
       </nav>
 
-      <ColourProvider key={p.id} colours={coloursFor(p.slug, p.specs)}>
+      <ColourProvider key={p.id} initialSize={p.sizes.length === 1 && !p.soldOutSizes.includes(p.sizes[0]) ? p.sizes[0] : null} colours={arrangeColours(coloursFor(p.slug, p.specs), p.images.map((i) => i.url))}>
       <div className="mt-5 grid gap-8 lg:grid-cols-[auto_minmax(0,1fr)] xl:gap-12">
         <div className="min-w-0 lg:sticky lg:top-28 lg:self-start motion-safe:animate-[rise_0.8s_var(--ease-out-soft)_both]">
           <ColourGallery images={p.images} name={p.name} productId={p.id} />
@@ -197,7 +197,7 @@ async function ProductView({ params }: { params: Promise<{ slug: string }> }) {
 
           {retail && (
             <div className="mt-6 border-t border-line pt-5">
-              <RetailPurchase product={{ id: p.id, slug: p.slug, name: p.name, image: p.images[0]?.url ?? null, price: p.price!, priceLarge: p.priceLarge, currency: p.currency, sizes: p.sizes, soldOutSizes: p.soldOutSizes }} />
+              <RetailPurchase photos={p.images} product={{ id: p.id, slug: p.slug, name: p.name, image: p.images[0]?.url ?? null, price: p.price!, priceLarge: p.priceLarge, currency: p.currency, sizes: p.sizes, soldOutSizes: p.soldOutSizes }} />
             </div>
           )}
 
@@ -211,18 +211,13 @@ async function ProductView({ params }: { params: Promise<{ slug: string }> }) {
           </div>
 
           {p.quoteEnabled && (
-            <section aria-labelledby="wholesale-heading" className="mt-6 border-t border-line pt-5" id={retail ? undefined : "buy"}>
+            <section aria-labelledby="wholesale-heading" className="border-t border-line pt-5" id={retail ? undefined : "buy"}>
               <h2 id="wholesale-heading" className="flex scroll-mt-28 items-center gap-2 text-base font-semibold text-indigo-deep">
                 <Store className="size-[1.15rem]" aria-hidden /> Wholesale &amp; bulk
               </h2>
               <p className="mt-1.5 max-w-prose text-sm leading-relaxed text-ink-soft">Shops, showrooms and resellers: ask for bulk pricing, pack sizes and supply details. Wholesale rates are quoted, not listed.</p>
               <div className="mt-3 grid max-w-md gap-2.5 sm:grid-cols-2">
-                <Link
-                  href={`/wholesale?product=${p.slug}#enquire`}
-                  className="group/e inline-flex h-12 items-center justify-center gap-2 rounded-full bg-ink px-5 text-[0.85rem] font-semibold text-white transition-colors duration-300 hover:bg-indigo"
-                >
-                  Enquire now <ArrowRight className="size-4 transition-transform duration-300 group-hover/e:translate-x-1" aria-hidden />
-                </Link>
+                <EnquireNowLink slug={p.slug} />
                 <AddToEnquiryButton variant="flat" product={{ id: p.id, slug: p.slug, name: p.name }} />
               </div>
             </section>

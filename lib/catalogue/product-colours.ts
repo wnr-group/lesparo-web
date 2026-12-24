@@ -459,3 +459,20 @@ export const PRODUCT_COLOURS: Record<string, ProductColour[]> = {
     { name: "Coffee Brown", photos: ["17aabd91-fb2c-4351-8c01-ebbd626385f6.jpg", "356ed61d-070c-401e-9fb5-0ad523715695.jpg"] },
   ],
 };
+
+/** The name an order item is saved under, with the chosen colour, and the way back to its two parts. */
+export const itemName = (name: string, colour?: string | null) => (colour ? `${name} (Colour: ${colour})` : name);
+export function splitItemName(saved: string): { name: string; colour?: string } {
+  const m = saved.match(/^(.*) \(Colour: (.+)\)$/);
+  return m ? { name: m[1], colour: m[2] } : { name: saved };
+}
+
+/**
+ * Puts each colour's photos in the product's own photo order (the one the admin arranges), and the colour that owns
+ * the first photo first, so a product opens on its leading picture.
+ */
+export function arrangeColours(colours: ProductColour[], urls: string[]): ProductColour[] {
+  const keys = urls.map(photoKey);
+  const at = (c: ProductColour) => (c.photos.length ? keys.indexOf(c.photos[0]) : keys.length);
+  return colours.map((c) => ({ ...c, photos: keys.filter((k) => c.photos.includes(k)) })).sort((a, b) => at(a) - at(b));
+}

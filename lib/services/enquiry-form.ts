@@ -5,7 +5,7 @@ import { enquirySchema } from "@/lib/validation/enquiry";
 export function formDataToEnquiryInput(fd: FormData) {
   const items: Record<string, Record<string, string>> = {};
   for (const [key, value] of fd.entries()) {
-    const m = key.match(/^items\.(\d+)\.(productId|productName|quantity|specifications)$/);
+    const m = key.match(/^items\.(\d+)\.(productId|productName|quantity|colour|size|specifications)$/);
     if (!m || typeof value !== "string") continue;
     (items[m[1]] ??= {})[m[2]] = value;
   }
@@ -29,7 +29,12 @@ export function formDataToEnquiryInput(fd: FormData) {
     consent: fd.get("consent") === "on" ? true : undefined,
     items: Object.keys(items)
       .sort((a, b) => Number(a) - Number(b))
-      .map((k) => items[k])
+      // The colour and size chosen are recorded with the buyer's notes, in one line of specifications.
+      .map((k) => {
+        const { colour, size, ...item } = items[k];
+        const specifications = [colour && `Colour: ${colour}`, size && `Size: ${size}`, item.specifications?.trim()].filter(Boolean).join(", ");
+        return specifications ? { ...item, specifications } : item;
+      })
       // Ignore untouched blank rows the buyer added but did not fill.
       .filter((i) => Object.values(i).some((v) => v.trim() !== "")),
   };

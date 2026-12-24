@@ -10,6 +10,7 @@ import { formatPrice } from "@/lib/format";
 import { quoteShipping } from "@/lib/shipping";
 import { MOBILE_HINT, MOBILE_PATTERN, PIN_HINT, PIN_PATTERN } from "@/lib/validation/contact";
 import { useCart } from "./cart";
+import { VariantLine } from "./variant-line";
 
 function Field({ id, label, error, children }: { id: string; label: string; error?: string; children: React.ReactNode }) {
   return (
@@ -112,7 +113,7 @@ export function CheckoutForm({ action, onlinePayments = false, prefill = {} }: {
       </div>
     );
 
-  const items = JSON.stringify(cart.lines.map((l) => ({ productId: l.productId, size: l.size, quantity: l.quantity })));
+  const items = JSON.stringify(cart.lines.map((l) => ({ productId: l.productId, size: l.size, colour: l.colour, quantity: l.quantity })));
   const currency = cart.lines[0].currency;
   const input = "field h-12";
 
@@ -205,34 +206,26 @@ export function CheckoutForm({ action, onlinePayments = false, prefill = {} }: {
         <h2 className="font-display text-xl font-bold">Your order</h2>
         <ul className="mt-4 divide-y divide-line text-sm">
           {cart.lines.map((l) => (
-            <li key={`${l.productId}:${l.size}`} className="flex justify-between gap-3 py-3">
+            <li key={`${l.productId}:${l.size}:${l.colour}`} className="flex justify-between gap-3 py-3">
               <span>
                 {l.name}
-                <span className="block text-xs text-muted">
-                  {l.size ? `Size ${l.size} · ` : ""}Qty {l.quantity}
-                </span>
+                <VariantLine colour={l.colour} size={l.size} />
+                <span className="block text-xs text-muted">Qty {l.quantity}</span>
               </span>
               <span className="tabular-nums">{formatPrice(l.price * l.quantity, l.currency)}</span>
             </li>
           ))}
         </ul>
-        <p className="mt-4 flex justify-between border-t border-line pt-4 text-sm">
-          <span>Subtotal</span>
+        <p className="mt-4 flex justify-between gap-3 border-t border-line pt-4 text-sm font-bold">
+          <span>Product Total</span>
           <span className="tabular-nums">{formatPrice(cart.subtotal, currency)}</span>
         </p>
-        <p className="mt-2 flex justify-between text-sm text-muted">
-          <span>Items</span>
-          <span className="tabular-nums">{cart.count}</span>
+        <p className="mt-2 flex justify-between gap-3 text-sm text-muted">
+          <span>Shipping Charges</span>
+          <span className={quote ? "tabular-nums text-ink" : undefined}>{quote ? formatPrice(quote.total, currency) : "Enter PIN code"}</span>
         </p>
-        <p className="mt-2 text-sm text-muted">Shipping charges + GST will be calculated</p>
-        {quote && quote.tax > 0 && (
-          <p className="mt-2 flex justify-between text-sm">
-            <span>GST on delivery</span>
-            <span className="tabular-nums">{formatPrice(quote.tax, currency)}</span>
-          </p>
-        )}
-        <p className="mt-3 flex justify-between border-t border-line pt-3 font-bold">
-          <span>Total</span>
+        <p className="mt-3 flex justify-between gap-3 border-t border-line pt-3 text-[0.95rem] font-bold">
+          <span>Total Amount</span>
           <span className="tabular-nums">{formatPrice(cart.subtotal + (quote?.total ?? 0), currency)}</span>
         </p>
         <p className="mt-2 text-xs text-muted">Final prices and delivery are confirmed from our current price list when your order is placed. The total includes delivery once you enter your PIN code.</p>

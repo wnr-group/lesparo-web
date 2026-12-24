@@ -11,19 +11,29 @@ export async function AnnouncementBar() {
   const messages = all.filter((m) => m.text || m.linkLabel);
   if (!show || messages.length === 0) return null;
   const linkClass = "underline decoration-sun underline-offset-4 hover:text-sun";
+  /** The phone wording below the sm breakpoint, where one has been given. */
+  const fit = (full: string, short?: string) =>
+    short ? (
+      <>
+        <span className="sm:hidden">{short}</span>
+        <span className="max-sm:hidden">{full}</span>
+      </>
+    ) : (
+      full
+    );
+  // The link never shrinks: if space runs out, the message before it is what gets cut.
   const body = (m: (typeof messages)[number]) => (
     <>
-      {m.text}
-      {m.text && m.linkLabel ? " " : ""}
-      {m.linkLabel && !m.href && <span className="font-semibold text-sun">{m.linkLabel}</span>}
+      {m.text && <span className="truncate">{fit(m.text, m.phoneText)}</span>}
+      {m.linkLabel && !m.href && <span className="shrink-0 font-semibold text-sun">{fit(m.linkLabel, m.phoneLinkLabel)}</span>}
       {m.linkLabel && m.href &&
         (m.href.startsWith("/") ? (
-          <Link href={m.href} className={`inline-flex items-center gap-1 ${linkClass}`}>
-            {m.linkLabel} <ArrowRight className="size-3" aria-hidden />
+          <Link href={m.href} className={`inline-flex shrink-0 items-center gap-1 ${linkClass}`}>
+            {fit(m.linkLabel, m.phoneLinkLabel)} <ArrowRight className="size-3" aria-hidden />
           </Link>
         ) : (
-          <a href={m.href} className={linkClass}>
-            {m.linkLabel}
+          <a href={m.href} className={`shrink-0 ${linkClass}`}>
+            {fit(m.linkLabel, m.phoneLinkLabel)}
           </a>
         ))}
     </>
@@ -36,8 +46,8 @@ export async function AnnouncementBar() {
         <ul data-count={rolling ? messages.length : undefined}>
           {list.map((m, i) => (
             // The repeated first message is only there for the loop: hidden from assistive tech and the tab order.
-            <li key={i} aria-hidden={rolling && i === messages.length ? true : undefined} inert={rolling && i === messages.length ? true : undefined} className="flex items-center justify-center truncate leading-6">
-              <span className="truncate">{body(m)}</span>
+            <li key={i} aria-hidden={rolling && i === messages.length ? true : undefined} inert={rolling && i === messages.length ? true : undefined} className="flex items-center justify-center gap-1 whitespace-nowrap leading-6">
+              {body(m)}
             </li>
           ))}
         </ul>

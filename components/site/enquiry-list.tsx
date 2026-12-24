@@ -1,16 +1,20 @@
 "use client";
 
-import { Check, ClipboardPlus, Plus } from "lucide-react";
+import { ArrowRight, Check, ClipboardPlus, Plus } from "lucide-react";
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import clsx from "clsx";
+import { useChosenColour, useChosenSize } from "./product-colours";
 
 /**
  * The wholesale "enquiry list": the quote-led equivalent of a cart. Buyers collect
  * products while browsing; the enquiry form starts with them pre-filled. Stored only in
  * this browser (it is a convenience, not an order) and validated again on submission.
  */
-export type ListedProduct = { id: string; slug: string; name: string };
+export type ListedProduct = { id: string; slug: string; name: string; colour?: string; size?: string };
+
+/** The same product in another colour or size is a line of its own. */
+const same = (a: ListedProduct, b: ListedProduct) => a.id === b.id && a.colour === b.colour && a.size === b.size;
 
 const KEY = "lesparo.enquiry-list.v1";
 const listeners = new Set<() => void>();
@@ -66,20 +70,39 @@ export function useEnquiryList() {
   const items = useSyncExternalStore(subscribe, read, () => EMPTY);
   return {
     items,
-    has: (id: string) => items.some((p) => p.id === id),
-    add: (p: ListedProduct) => !items.some((i) => i.id === p.id) && write([...items, p].slice(0, 20)),
-    remove: (id: string) => write(items.filter((p) => p.id !== id)),
+    has: (p: ListedProduct) => items.some((i) => same(i, p)),
+    // Choosing a size completes a line added before one was chosen, rather than adding a second.
+    add: (p: ListedProduct) => !items.some((i) => same(i, p)) && write([...items.filter((i) => !(p.size && !i.size && i.id === p.id && i.colour === p.colour)), p].slice(0, 20)),
+    remove: (p: ListedProduct) => write(items.filter((i) => !same(i, p))),
     clear: () => write([]),
   };
 }
 
-export function AddToEnquiryButton({ product, variant = "full" }: { product: ListedProduct; variant?: "full" | "compact" | "flat" | "icon" }) {
+/** Opens the enquiry form with this product, in the colour and size chosen on its page. */
+export function EnquireNowLink({ slug }: { slug: string }) {
+  const colour = useChosenColour()?.name;
+  const [size] = useChosenSize();
+  const query = new URLSearchParams({ product: slug, ...(colour && { colour }), ...(size && { size }) });
+  return (
+    <Link
+      href={`/wholesale?${query}#enquire`}
+      className="group/e inline-flex h-12 items-center justify-center gap-2 rounded-full bg-ink px-5 text-[0.85rem] font-semibold text-white transition-colors duration-300 hover:bg-indigo"
+    >
+      Enquire now <ArrowRight className="size-4 transition-transform duration-300 group-hover/e:translate-x-1" aria-hidden />
+    </Link>
+  );
+}
+
+export function AddToEnquiryButton({ product: base, variant = "full" }: { product: ListedProduct; variant?: "full" | "compact" | "flat" | "icon" }) {
   const list = useEnquiryList();
-  const added = list.has(product.id);
+  const colour = useChosenColour()?.name;
+  const [size] = useChosenSize();
+  const product = { ...base, colour, size: size ?? undefined };
+  const added = list.has(product);
   return (
     <button
       type="button"
-      onClick={() => (added ? list.remove(product.id) : list.add(product))}
+      onClick={() => (added ? list.remove(product) : list.add(product))}
       aria-pressed={added}
       title={variant === "icon" ? (added ? "In your enquiry" : "Add to enquiry") : undefined}
       className={clsx(

@@ -79,7 +79,7 @@ export function CatalogueFilters({ basePath, q, category, fabric, size, min, max
               name="q"
               type="search"
               defaultValue={q}
-              placeholder="Search by name or fabric"
+              placeholder="Search by name, type or colour"
               className="h-12 w-full rounded-full border border-sand bg-white pl-12 pr-4 text-[0.95rem] transition-[border-color,box-shadow] placeholder:text-muted/70 hover:border-muted focus:border-indigo focus:outline-none focus:ring-4 focus:ring-indigo/10"
             />
             <button form={FORM_ID} type="submit" aria-label="Search" className="absolute left-4 top-1/2 -translate-y-1/2 text-muted transition-colors hover:text-indigo">

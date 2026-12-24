@@ -9,10 +9,10 @@ import { BUSINESS } from "@/lib/business";
 import { ATTACHMENT_RULES, GSTIN_PATTERN } from "@/lib/validation/enquiry";
 import { readEnquiryList, useEnquiryList } from "./enquiry-list";
 
-type ProductOption = { id: string; name: string; slug: string; category: string | null };
-type Line = { key: string; productId: string; productName: string; quantity: string; specifications: string };
+type ProductOption = { id: string; name: string; slug: string; category: string | null; sizes: string[]; colours: string[] };
+type Line = { key: string; productId: string; productName: string; quantity: string; colour: string; size: string; specifications: string };
 
-const newLine = (productId = ""): Line => ({ key: crypto.randomUUID(), productId, productName: "", quantity: "", specifications: "" });
+const newLine = (productId = "", colour = "", size = ""): Line => ({ key: crypto.randomUUID(), productId, productName: "", quantity: "", colour, size, specifications: "" });
 
 function Field({ id, label, error, hint, required, children }: { id: string; label: string; error?: string; hint?: string; required?: boolean; children: React.ReactNode }) {
   return (
@@ -68,10 +68,14 @@ export function EnquiryForm({
   action,
   products,
   preselectSlug,
+  preselectColour,
+  preselectSize,
 }: {
   action: (state: EnquiryFormState, fd: FormData) => Promise<EnquiryFormState>;
   products: ProductOption[];
   preselectSlug?: string;
+  preselectColour?: string;
+  preselectSize?: string;
 }) {
   const [state, formAction, pending] = useActionState(action, { status: "idle" } as EnquiryFormState);
   const list = useEnquiryList();
@@ -115,19 +119,20 @@ export function EnquiryForm({
     if (seeded.current) return;
     seeded.current = true;
     setIdempotencyKey(crypto.randomUUID());
-    const ids = new Set<string>();
-    const fromParam = products.find((p) => p.slug === preselectSlug);
-    if (fromParam) ids.add(fromParam.id);
     // Read storage directly: on the first (hydrating) render the store still reports the server snapshot.
     // An item that is no longer in the quotable catalogue is kept as a named custom line, so nothing in the list silently disappears.
-    const custom: string[] = [];
-    for (const item of readEnquiryList()) {
-      if (products.some((p) => p.id === item.id)) ids.add(item.id);
-      else custom.push(item.name);
-    }
-    const seeded_ = [...[...ids].map((id) => newLine(id)), ...custom.map((name) => ({ ...newLine(), productName: name }))];
-    setLines(seeded_.length ? seeded_ : [newLine()]);
-  }, [preselectSlug, products]);
+    const items = readEnquiryList();
+    const seeded_ = items.map((item) =>
+      products.some((p) => p.id === item.id)
+        ? newLine(item.id, item.colour, item.size)
+        : // No dropdowns for a product that is not listed, so what was chosen goes in the notes.
+          { ...newLine(), productName: item.name, specifications: [item.colour, item.size].filter(Boolean).join(", ") },
+    );
+    const fromParam = products.find((p) => p.slug === preselectSlug);
+    const listed = fromParam && items.some((i) => i.id === fromParam.id && (!preselectColour || i.colour === preselectColour) && (!preselectSize || i.size === preselectSize));
+    if (fromParam && !listed) seeded_.unshift(newLine(fromParam.id, preselectColour, preselectSize));
+    setLines(seeded_.length ? seeded_.slice(0, 20) : [newLine()]);
+  }, [preselectSlug, preselectColour, preselectSize, products]);
 
   useEffect(() => {
     // The success view replaces the form; "Send another" reloads for a fresh idempotency key.
@@ -242,45 +247,36 @@ export function EnquiryForm({
       {/* 3 · Products */}
       <Section n={3} title="Products you need" subtitle="Pick products and rough quantities, or describe something custom." locked={!unlocked}>
         {err("items") && <p className="text-sm font-medium text-danger">{err("items")}</p>}
-        <div className="hidden grid-cols-[minmax(0,1.5fr)_5.5rem_minmax(0,1.2fr)_2rem] gap-x-3 border-b border-ink pb-2 text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-muted md:grid" aria-hidden>
+        <div className="hidden grid-cols-[minmax(0,1fr)_5.5rem_2rem] gap-x-3 border-b border-ink pb-2 text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-muted md:grid" aria-hidden>
           <span>Product</span>
           <span>Qty</span>
-          <span>Sizes, colours, fabric</span>
           <span />
         </div>
         <ol className="-mt-2">
-          {lines.map((line, i) => (
-            <li key={line.key} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-2 border-b border-line py-3 md:grid-cols-[minmax(0,1.5fr)_5.5rem_minmax(0,1.2fr)_2rem] md:items-center">
-              <select
-                id={`${uid}-p${i}`}
-                name={`items.${i}.productId`}
-                value={line.productId}
-                onChange={(e) => update(line.key, { productId: e.target.value })}
-                aria-label={`Product ${i + 1}`}
-                className="field field-soft md:col-start-1 md:row-start-1"
-                aria-invalid={!!err(`items.${i}.productName`) || undefined}
-              >
-                <option value="">Custom requirement</option>
-                {grouped.map(([cat, ps]) => (
-                  <optgroup key={cat} label={cat}>
-                    {ps.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
-              </select>
-              <button
-                type="button"
-                disabled={lines.length === 1}
-                onClick={() => setLines((ls) => ls.filter((l) => l.key !== line.key))}
-                aria-label={`Remove product ${i + 1}`}
-                className="grid size-10 place-items-center text-muted transition-colors hover:text-danger disabled:pointer-events-none disabled:opacity-30 md:col-start-4 md:row-start-1 md:size-8"
-              >
-                <Trash2 className="size-4" aria-hidden />
-              </button>
-              <div className="col-span-2 grid grid-cols-[5.5rem_minmax(0,1fr)] gap-2 md:contents">
+          {lines.map((line, i) => {
+            const product = products.find((p) => p.id === line.productId);
+            return (
+              <li key={line.key} className="grid grid-cols-[minmax(0,1fr)_5.5rem_auto] items-center gap-x-3 gap-y-2 border-b border-line py-3 md:grid-cols-[minmax(0,1fr)_5.5rem_2rem]">
+                <select
+                  id={`${uid}-p${i}`}
+                  name={`items.${i}.productId`}
+                  value={line.productId}
+                  onChange={(e) => update(line.key, { productId: e.target.value, colour: "", size: "" })}
+                  aria-label={`Product ${i + 1}`}
+                  className="field field-soft min-w-0"
+                  aria-invalid={!!err(`items.${i}.productName`) || undefined}
+                >
+                  <option value="">Custom requirement</option>
+                  {grouped.map(([cat, ps]) => (
+                    <optgroup key={cat} label={cat}>
+                      {ps.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ))}
+                </select>
                 <input
                   id={`${uid}-q${i}`}
                   name={`items.${i}.quantity`}
@@ -289,35 +285,62 @@ export function EnquiryForm({
                   onChange={(e) => update(line.key, { quantity: e.target.value })}
                   aria-label={`Quantity for product ${i + 1} (pieces)`}
                   placeholder="Qty"
-                  className="field field-soft md:col-start-2 md:row-start-1"
+                  className="field field-soft"
                   aria-invalid={!!err(`items.${i}.quantity`) || undefined}
                 />
-                <input
-                  id={`${uid}-s${i}`}
-                  name={`items.${i}.specifications`}
-                  value={line.specifications}
-                  onChange={(e) => update(line.key, { specifications: e.target.value })}
-                  aria-label={`Sizes, colours, fabric for product ${i + 1}`}
-                  placeholder="Optional"
-                  className="field field-soft md:col-start-3 md:row-start-1"
-                />
-              </div>
-              {!line.productId && (
-                <input
-                  id={`${uid}-n${i}`}
-                  name={`items.${i}.productName`}
-                  value={line.productName}
-                  onChange={(e) => update(line.key, { productName: e.target.value })}
-                  aria-label={`Describe custom product ${i + 1}`}
-                  className="field field-soft col-span-full"
-                  placeholder="What product do you need? e.g. gents track pants, size L"
-                />
-              )}
-              {(err(`items.${i}.productName`) || err(`items.${i}.quantity`)) && (
-                <p className="col-span-full text-xs font-medium text-danger">{err(`items.${i}.productName`) ?? err(`items.${i}.quantity`)}</p>
-              )}
-            </li>
-          ))}
+                <button
+                  type="button"
+                  disabled={lines.length === 1}
+                  onClick={() => setLines((ls) => ls.filter((l) => l.key !== line.key))}
+                  aria-label={`Remove product ${i + 1}`}
+                  className="grid size-10 place-items-center text-muted transition-colors hover:text-danger disabled:pointer-events-none disabled:opacity-30 md:size-8"
+                >
+                  <Trash2 className="size-4" aria-hidden />
+                </button>
+                <div className="col-span-full grid grid-cols-2 gap-2 sm:flex">
+                  {!!product?.colours.length && (
+                    <select name={`items.${i}.colour`} value={line.colour} onChange={(e) => update(line.key, { colour: e.target.value })} aria-label={`Colour for product ${i + 1}`} className="field field-soft min-w-0 sm:!w-44">
+                      <option value="">Any colour</option>
+                      {product.colours.map((c) => (
+                        <option key={c}>{c}</option>
+                      ))}
+                    </select>
+                  )}
+                  {!!product?.sizes.length && (
+                    <select name={`items.${i}.size`} value={line.size} onChange={(e) => update(line.key, { size: e.target.value })} aria-label={`Size for product ${i + 1}`} className="field field-soft min-w-0 sm:!w-32">
+                      <option value="">Any size</option>
+                      {product.sizes.map((z) => (
+                        <option key={z}>{z}</option>
+                      ))}
+                    </select>
+                  )}
+                  <input
+                    id={`${uid}-s${i}`}
+                    name={`items.${i}.specifications`}
+                    value={line.specifications}
+                    onChange={(e) => update(line.key, { specifications: e.target.value })}
+                    aria-label={`Notes for product ${i + 1}`}
+                    placeholder={product ? "Notes (optional)" : "Sizes, colours, fabric (optional)"}
+                    className="field field-soft col-span-full min-w-0 sm:flex-1"
+                  />
+                </div>
+                {!line.productId && (
+                  <input
+                    id={`${uid}-n${i}`}
+                    name={`items.${i}.productName`}
+                    value={line.productName}
+                    onChange={(e) => update(line.key, { productName: e.target.value })}
+                    aria-label={`Describe custom product ${i + 1}`}
+                    className="field field-soft col-span-full"
+                    placeholder="What product do you need? e.g. gents track pants, size L"
+                  />
+                )}
+                {(err(`items.${i}.productName`) || err(`items.${i}.quantity`)) && (
+                  <p className="col-span-full text-xs font-medium text-danger">{err(`items.${i}.productName`) ?? err(`items.${i}.quantity`)}</p>
+                )}
+              </li>
+            );
+          })}
         </ol>
         {lines.length < 20 && (
           <button type="button" onClick={() => setLines((ls) => [...ls, newLine()])} className="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo transition-colors hover:text-indigo-deep">

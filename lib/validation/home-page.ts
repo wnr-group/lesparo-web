@@ -34,7 +34,7 @@ const namedLink = z.object({ label: needed(40), link: linkSchema });
 
 export const homeSchema = z.object({
   /** The slim strip above the header, on every page. Up to 5 messages roll one at a time. */
-  announcement: z.object({ show: z.boolean(), messages: z.array(z.object({ text: text(120), linkLabel: text(40), href: barHref })).max(5) }),
+  announcement: z.object({ show: z.boolean(), messages: z.array(z.object({ text: text(120), linkLabel: text(40), href: barHref, /** Shorter wording for narrow screens; empty uses the full wording. */ phoneText: text(30).optional(), phoneLinkLabel: text(24).optional() })).max(5) }),
   banner: z.object({
     show: z.boolean(),
     slides: z
@@ -178,7 +178,7 @@ export const DEFAULT_HOME: HomeContent = {
     slides: [
       slide("lifestyle", "", "Everyday Wear.", "Made to Move.", "Soft cotton knits for men, women and kids.", "Shop the look", "/shop", "50% 55%", "A young woman and man laughing together on old stone steps, wearing LESPARO tees and track pants"),
       slide("sprint", "", "Move Better.", "Live Brighter.", "Plain, rib and jogger track pants that keep up.", "Shop track pants", "/collections/gents-tracks", "55% 28%", "A runner mid-stride on a track in a mustard LESPARO tee and navy track pants"),
-      slide("minimal", "", "Style in", "Every Stitch.", "Everyday and training tees you will live in.", "Shop T-shirts", "/shop", "55% 42%", "A woman seated in front of colourful arches, wearing a mauve LESPARO tee"),
+      slide("minimal", "", "Style in", "Every Stitch.", "Everyday and training tees you will live in.", "Shop T-shirts", "/collections/gents-t-shirt", "55% 42%", "A woman seated in front of colourful arches, wearing a mauve LESPARO tee"),
       slide("category-hoodies", "Hoodies Collection", "Layer Up.", "Stay Cool.", "Hoodies for cooler days.", "Shop Hoodies", "/collections/hoodies", "50% 50%", "A man in a slate-blue LESPARO zip hoodie standing on a city overpass"),
       slide("category-new-styles", "New Arrivals", "Just In.", "Fresh Looks.", "The newest styles from LESPARO.", "Shop New Arrivals", "/collections/new-styles", "50% 50%", "A man in a cream LESPARO tee and black trousers posing against pastel colour blocks and arches"),
     ],
@@ -202,7 +202,7 @@ export const DEFAULT_HOME: HomeContent = {
       { name: "Gents", link: "/collections/gents", image: "/looks/pink-zip-tee.jpg", focus: "50% 30%" },
       { name: "Track pants", link: "/collections/gents-tracks", image: "/collections/tracks.jpg", focus: "50% 75%" },
       { name: "Shorts", link: "/collections/gents-shorts", image: "/collections/shorts.jpg", focus: "50% 60%" },
-      { name: "Tees", link: "/shop", image: "/looks/tee-knee.jpg", focus: "50% 30%" },
+      { name: "Tees", link: "/collections/gents-t-shirt", image: "/looks/tee-knee.jpg", focus: "50% 30%" },
     ],
   },
   launches: { show: true, heading: "Our new launches", products: [] },
@@ -237,7 +237,7 @@ export const DEFAULT_HOME: HomeContent = {
     label: "Fabric innovation",
     heading: "LESPARO Innovations",
     items: [
-      { name: "Fine-gauge jersey", tag: "T-shirts", line: "Smooth, compact knit for T-shirts that sit soft and keep their shape.", link: "/shop", image: "/spotlight/tee-detail.jpg", focus: "50% 55%", video: "" },
+      { name: "Fine-gauge jersey", tag: "T-shirts", line: "Smooth, compact knit for T-shirts that sit soft and keep their shape.", link: "/collections/gents-t-shirt", image: "/spotlight/tee-detail.jpg", focus: "50% 55%", video: "" },
       { name: "Rib knit", tag: "Track pants", line: "Stretch and recovery for waistbands and cuffs that stay comfortable all day.", link: "/collections/gents-tracks", image: "/collections/tracks.jpg", focus: "50% 70%", video: "" },
       { name: "Piqué and textured knits", tag: "Polos and tees", line: "A raised surface that gives polos and tees depth, with the LESPARO bird on the chest.", link: "/collections/gents", image: "/looks/pattern-tee.jpg", focus: "50% 22%", video: "" },
       { name: "Soft hoodie knit", tag: "Hoodies", line: "A soft, dense knit for cooler days, in zip and pullover hoodies.", link: "/collections/hoodies", image: "/menu/hoodies.jpg", focus: "50% 22%", video: "" },
@@ -285,7 +285,7 @@ export const DEFAULT_HOME: HomeContent = {
     buttonLabel: "Shop everything",
     buttonLink: "/shop",
     items: [
-      { title: "Everyday tee", link: "/shop", image: "/looks/grey-tee.jpg", focus: "50% 30%" },
+      { title: "Everyday tee", link: "/collections/gents-t-shirt", image: "/looks/grey-tee.jpg", focus: "50% 30%" },
       { title: "Cargo track pants", link: "/collections/gents-tracks", image: "/looks/cargo-pants.jpg", focus: "50% 60%" },
       { title: "Tee and cargos", link: "/shop", image: "/looks/beige-tee.jpg", focus: "50% 35%" },
       { title: "Training fit", link: "/collections/gents", image: "/looks/white-tee.jpg", focus: "50% 35%" },
@@ -301,7 +301,7 @@ export const DEFAULT_HOME: HomeContent = {
       { question: "How do I get wholesale prices?", answer: "Wholesale rates are quoted, not listed. Add products to your enquiry list or send a wholesale enquiry with quantities, sizes and colours, and our sales team will come back with a quotation." },
       { question: "Can I buy a single piece online?", answer: "Products that show a retail price can be added to the cart and bought online. Everything else is by enquiry." },
       { question: "Where do you supply?", answer: "LESPARO supplies textile showrooms across Andhra Pradesh, Tamil Nadu, Kerala and Karnataka, from Erode." },
-      { question: "What does the range include?", answer: "Gents shorts, track pants, 3/4ths and hoodies." },
+      { question: "What does the range include?", answer: "Gents T-shirts, shorts, track pants, 3/4ths and hoodies." },
       { question: "How can I reach you?", answer: `Call the office on ${BUSINESS.phone.display}, or customer care on ${BUSINESS.customerCare.display} (${BUSINESS.customerCare.hours}). You can also write to ${BUSINESS.email}.` },
     ],
   },
@@ -323,7 +323,7 @@ export const DEFAULT_HOME: HomeContent = {
     show: true,
     messages: [
       { text: "Men’s wear, now online ·", linkLabel: "shop online", href: "/shop" },
-      { text: "Supplying showrooms across Andhra Pradesh, Tamil Nadu, Kerala & Karnataka ·", linkLabel: "Get a wholesale quote", href: "/wholesale#enquire" },
+      { text: "Supplying showrooms across Andhra Pradesh, Tamil Nadu, Kerala & Karnataka ·", linkLabel: "Get a wholesale quote", href: "/wholesale#enquire", phoneText: "For showrooms ·" },
       { text: "Write to us ·", linkLabel: BUSINESS.email, href: `mailto:${BUSINESS.email}` },
     ],
   },

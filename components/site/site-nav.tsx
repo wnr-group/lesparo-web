@@ -20,7 +20,7 @@ function isActive(pathname: string, href: string) {
   return path === "/" ? pathname === "/" : pathname === path || pathname.startsWith(path + "/");
 }
 
-const itemClass = "relative inline-flex h-full items-center whitespace-nowrap px-1 text-[0.74rem] font-bold xl:text-[0.8rem] 2xl:text-[0.88rem] uppercase tracking-[0.05em] text-ink transition-colors hover:text-indigo aria-[current=page]:text-indigo";
+const itemClass = "relative inline-flex h-full items-center whitespace-nowrap px-1 text-[0.74rem] font-bold xl:text-[0.75rem] min-[1366px]:text-[0.8rem] 2xl:text-[0.88rem] uppercase tracking-[0.05em] text-ink transition-colors hover:text-indigo aria-[current=page]:text-indigo";
 
 function SearchBar({ onClose, inline = false }: { onClose?: () => void; inline?: boolean }) {
   const router = useRouter();
@@ -52,7 +52,8 @@ function SearchBar({ onClose, inline = false }: { onClose?: () => void; inline?:
           id={id}
           name="q"
           type="search"
-          placeholder="Search shorts, tracks, T-shirts…"
+          // The box is narrow until it is clicked, so a longer hint would be cut off.
+          placeholder="Search…"
           className="h-10 w-36 2xl:w-48 min-[1700px]:w-64 rounded-full border border-transparent bg-paper pl-10 pr-4 text-[0.85rem] transition-[width,background-color,border-color,box-shadow] duration-300 ease-[var(--ease-out-soft)] placeholder:text-muted hover:border-sand focus:w-56 2xl:focus:w-64 focus:border-indigo focus:bg-white focus:outline-none focus:ring-4 focus:ring-indigo/15"
         />
       </form>
@@ -174,8 +175,8 @@ export function SiteNav({ items, logo, account }: Props) {
           {logo}
 
           <nav aria-label="Main" className="hidden h-full min-w-0 justify-self-start lg:block xl:ml-4">
-            <ul className="flex h-full items-center gap-x-1.5 xl:gap-x-3.5 2xl:gap-x-6">
-              {items.filter((item) => item.key !== "home").map((item) => {
+            <ul className="flex h-full items-center gap-x-1.5 xl:gap-x-2 min-[1366px]:gap-x-3.5 2xl:gap-x-6">
+              {items.map((item) => {
                 const active = isActive(pathname, item.href) || !!item.panel?.columns.some((c) => c.links.some((l) => isActive(pathname, l.href) && l.href !== "/shop"));
                 return (
                   <li key={item.key} className="flex h-full items-center" onMouseEnter={() => (item.panel ? show(item.key, openKey ? 0 : 70) : hide(0))}>

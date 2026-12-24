@@ -9,6 +9,7 @@ import { ImagePlaceholder } from "./image-placeholder";
 import { PhotoPending } from "./photo-pending";
 import { ProductCardPhotos } from "./product-card-photos";
 import { QuickAddButton } from "./quick-add";
+import { AutoLoadList } from "./auto-load-list";
 
 /**
  * Catalogue tile in the style of a modern sportswear store: a tall, softly rounded photograph on a grey plate, the second photo on
@@ -22,11 +23,11 @@ export function ProductCard({ product, priority = false }: { product: Product; p
   // Out of stock: no one-tap add to cart (the order would be refused anyway).
   const retail = product.retailEnabled && product.price !== null;
   const sizes = "(min-width: 1536px) 18vw, (min-width: 1280px) 22vw, (min-width: 640px) 30vw, 46vw";
-  const buyable = retail && product.stock.level !== "out" ? { id: product.id, slug: product.slug, name: product.name, image: primary?.url ?? null, price: product.price!, priceLarge: product.priceLarge, currency: product.currency, sizes: product.sizes, soldOutSizes: product.soldOutSizes } : null;
+  const buyable = retail && product.stock.level !== "out" ? { id: product.id, slug: product.slug, name: product.name, image: primary?.url ?? null, price: product.price!, priceLarge: product.priceLarge, currency: product.currency, sizes: product.sizes, soldOutSizes: product.soldOutSizes, colours: product.colours } : null;
   return (
     <article className="group relative flex h-full flex-col">
       <ViewTransition name={`product-${product.id}`} share="morph" default="none">
-        <div className="relative aspect-[3/4] overflow-hidden rounded-[1.25rem] bg-[#eceef5] ring-1 ring-[#e1e4f0] transition-shadow duration-500 group-hover:shadow-[0_22px_40px_-24px_rgb(18_22_76/0.55)]">
+        <div className="relative aspect-[2/3] overflow-hidden rounded-[1.25rem] bg-[#eceef5] ring-1 ring-[#e1e4f0] transition-shadow duration-500 group-hover:shadow-[0_22px_40px_-24px_rgb(18_22_76/0.55)]">
           {primary ? <ProductCardPhotos primary={primary} secondary={secondary} sizes={sizes} priority={priority} /> : <ImagePlaceholder />}
 
           {product.category && (
@@ -64,7 +65,7 @@ export function ProductCard({ product, priority = false }: { product: Product; p
           <Link href={`/products/${product.slug}`} className="after:absolute after:inset-0 after:content-['']">
             <span className="hline">{product.name}</span>
             {/* Placed against the card, so it lies exactly over the photograph above. */}
-            <PhotoPending className="inset-x-0 top-0 z-[6] aspect-[3/4] rounded-[1.25rem]" />
+            <PhotoPending className="inset-x-0 top-0 z-[6] aspect-[2/3] rounded-[1.25rem]" />
           </Link>
         </h3>
         <p className="mt-0.5 truncate text-[0.78rem] text-muted">
@@ -87,14 +88,12 @@ export function ProductCard({ product, priority = false }: { product: Product; p
 }
 
 /** Two columns on phones, three on tablets, four on desktop and wide screens. `reveal` rises each card in (quickly) as it scrolls into view. */
-export function ProductGrid({ products, priorityCount = 0, reveal = false }: { products: Product[]; priorityCount?: number; reveal?: boolean }) {
-  return (
-    <ul className="grid-quick grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 sm:gap-x-4 xl:grid-cols-4 xl:gap-x-5 xl:gap-y-10">
-      {products.map((p, i) => (
-        <li key={p.id} data-reveal={reveal ? "up" : undefined} style={reveal ? { ["--delay" as string]: `${(i % 4) * 90}ms` } : undefined}>
-          <ProductCard product={p} priority={i < priorityCount} />
-        </li>
-      ))}
-    </ul>
-  );
+export function ProductGrid({ products, priorityCount = 0, reveal = false, step }: { products: Product[]; priorityCount?: number; reveal?: boolean; /** Show this many first, then more as the shopper scrolls. */ step?: number }) {
+  const className = "grid-quick grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 sm:gap-x-4 xl:grid-cols-4 xl:gap-x-5 xl:gap-y-10";
+  const items = products.map((p, i) => (
+    <li key={p.id} data-reveal={reveal ? "up" : undefined} style={reveal ? { ["--delay" as string]: `${(i % 4) * 90}ms` } : undefined}>
+      <ProductCard product={p} priority={i < priorityCount} />
+    </li>
+  ));
+  return step ? <AutoLoadList items={items} step={step} className={className} /> : <ul className={className}>{items}</ul>;
 }

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getCategoryBySlug, getFacets, listProducts, SORTS, type SortKey } from "@/lib/catalogue/queries";
+import { getCategoryBySlug, getFacets, listProducts, PAGE_SIZE, SORTS, type SortKey } from "@/lib/catalogue/queries";
 import { EmptyState } from "@/components/ui/primitives";
 import { CatalogueFilters, type CategoryOption } from "./catalogue-filters";
 import { ProductGrid } from "./product-card";
@@ -35,27 +35,13 @@ export async function CatalogueBrowser({
   const max = one(sp.max);
   const sortParam = one(sp.sort);
   const sort: SortKey = sortParam && sortParam in SORTS ? (sortParam as SortKey) : "featured";
-  const page = Math.max(1, Number.parseInt(one(sp.page) ?? "1", 10) || 1);
 
   // A chosen category narrows the page's own set of categories (never widens it).
   let scope = categoryIds;
   const picked = category ? await getCategoryBySlug(category) : null;
   if (picked) scope = categoryIds ? picked.subtreeIds.filter((id) => categoryIds.includes(id)) : picked.subtreeIds;
 
-  const [result, facets] = await Promise.all([listProducts({ q, fabric, size, minPrice: money(min), maxPrice: money(max), sort, page, categoryIds: scope }), getFacets(categoryIds)]);
-
-  const pageHref = (p: number) => {
-    const params = new URLSearchParams();
-    if (q) params.set("q", q);
-    if (category) params.set("category", category);
-    if (fabric) params.set("fabric", fabric);
-    if (size) params.set("size", size);
-    if (min) params.set("min", min);
-    if (max) params.set("max", max);
-    if (sort !== "featured") params.set("sort", sort);
-    if (p > 1) params.set("page", String(p));
-    return `${basePath}${params.size ? `?${params}` : ""}`;
-  };
+  const [result, facets] = await Promise.all([listProducts({ q, fabric, size, minPrice: money(min), maxPrice: money(max), sort, pageSize: Number.MAX_SAFE_INTEGER, categoryIds: scope }), getFacets(categoryIds)]);
 
   return (
     <CatalogueFilters
@@ -76,7 +62,8 @@ export async function CatalogueBrowser({
       total={result.total}
     >
       {result.products.length ? (
-        <ProductGrid products={result.products} priorityCount={4} />
+        // A new search, filter or sort starts again from the first batch.
+        <ProductGrid key={[q, category, fabric, size, min, max, sort].join("|")} products={result.products} priorityCount={4} step={PAGE_SIZE} />
       ) : (
         <EmptyState
           title="Nothing matches yet"
@@ -92,20 +79,6 @@ export async function CatalogueBrowser({
           </Link>
           .
         </EmptyState>
-      )}
-      {result.pageCount > 1 && (
-        <nav aria-label="Pagination" className="mt-14 flex items-center justify-center gap-1">
-          {Array.from({ length: result.pageCount }, (_, i) => i + 1).map((p) => (
-            <Link
-              key={p}
-              href={pageHref(p)}
-              aria-current={p === result.page ? "page" : undefined}
-              className={`flex size-10 items-center justify-center text-sm font-semibold transition-colors ${p === result.page ? "bg-ink text-paper" : "hover:bg-paper"}`}
-            >
-              {p}
-            </Link>
-          ))}
-        </nav>
       )}
     </CatalogueFilters>
   );

@@ -128,7 +128,7 @@ export function HomeView({ content, launches, published, why, slide }: { content
 
       <div data-home="wholesale">
         {wholesale.show && (
-          <section className="py-20 lg:py-28">
+          <section className="pb-20 pt-8 lg:pb-28 lg:pt-10">
             <Container>
               {/* The panel opens out from an inset window as it enters, then its steps follow in sequence. */}
               <div data-reveal="clip" className="relative isolate overflow-hidden rounded-[2rem] bg-[#17235a] px-6 py-14 text-white sm:px-12 lg:px-16 lg:py-20">
