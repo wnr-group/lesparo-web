@@ -16,16 +16,16 @@ export const ZONE_LABEL: Record<ShippingZone, string> = { local: "Local", state:
 
 /** Slab upper limits in grams, then the rate per zone. */
 const SLABS: { upTo: number; label: string; rate: Record<ShippingZone, number> }[] = [
-  { upTo: 500, label: "Up to 500 g", rate: { local: 32, state: 37, metro: 40, other: 41 } },
-  { upTo: 1000, label: "501–1000 g", rate: { local: 37, state: 52, metro: 60, other: 67 } },
-  { upTo: 1500, label: "1001–1500 g", rate: { local: 42, state: 68, metro: 83, other: 94 } },
-  { upTo: 2000, label: "1501–2000 g", rate: { local: 53, state: 94, metro: 118, other: 136 } },
-  { upTo: 3000, label: "2001–3000 g", rate: { local: 67, state: 118, metro: 148, other: 171 } },
-  { upTo: 4000, label: "3001–4000 g", rate: { local: 81, state: 142, metro: 177, other: 207 } },
-  { upTo: 5000, label: "4001–5000 g", rate: { local: 96, state: 165, metro: 207, other: 242 } },
+  { upTo: 500, label: "Up to 500 g", rate: { local: 33, state: 42, metro: 47, other: 55 } },
+  { upTo: 1000, label: "501–1000 g", rate: { local: 37, state: 58, metro: 77, other: 84 } },
+  { upTo: 1500, label: "1001–1500 g", rate: { local: 42, state: 76, metro: 130, other: 177 } },
+  { upTo: 2000, label: "1501–2000 g", rate: { local: 53, state: 105, metro: 165, other: 224 } },
+  { upTo: 3000, label: "2001–3000 g", rate: { local: 67, state: 131, metro: 224, other: 295 } },
+  { upTo: 4000, label: "3001–4000 g", rate: { local: 81, state: 157, metro: 277, other: 360 } },
+  { upTo: 5000, label: "4001–5000 g", rate: { local: 96, state: 184, metro: 325, other: 413 } },
 ];
 /** Added for each further kilogram, or part of one, above 5 kg. */
-const EXTRA_PER_KG: Record<ShippingZone, number> = { local: 18, state: 24, metro: 30, other: 35 };
+const EXTRA_PER_KG: Record<ShippingZone, number> = { local: 18, state: 30, metro: 71, other: 77 };
 
 /**
  * The delivery PIN code decides the zone (the postal service prices by PIN, and the typed state can be misspelt).
@@ -36,6 +36,12 @@ const LOCAL_PREFIXES = ["638"];
 const STATE_RANGE: [number, number] = [600, 643];
 const METRO_PREFIXES = ["110", "400", "700", "560", "500", "380", "411"]; // Delhi, Mumbai, Kolkata, Bengaluru, Hyderabad, Ahmedabad, Pune
 
+/**
+ * First two digits that no delivery region uses: unallocated numbers, and 90 to 99 (Army Post Office), which cannot be placed
+ * on a map. These are refused rather than priced as "Other states".
+ */
+const UNKNOWN_PREFIX = /^(10|29|35|54|55|65|66|8[6-9]|9\d)/;
+
 export class ShippingError extends Error {}
 
 const cleanPin = (pin: string) => pin.replace(/\s+/g, "");
@@ -44,6 +50,7 @@ const cleanPin = (pin: string) => pin.replace(/\s+/g, "");
 export function shippingZone(postcode: string): ShippingZone {
   const pin = cleanPin(postcode);
   if (!/^[1-9]\d{5}$/.test(pin)) throw new ShippingError("Enter a valid 6 digit PIN code to work out delivery.");
+  if (UNKNOWN_PREFIX.test(pin)) throw new ShippingError("We cannot work out delivery for this PIN code. Please check it, or contact us to order.");
   const prefix = pin.slice(0, 3);
   if (LOCAL_PREFIXES.includes(prefix)) return "local";
   const n = Number(prefix);
