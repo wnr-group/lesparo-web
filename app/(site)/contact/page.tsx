@@ -90,7 +90,7 @@ export default async function ContactPage() {
             <MapPin aria-hidden className="size-5" />
             <h2 className="mt-3 font-display text-lg font-bold uppercase tracking-tight">{c.visit.heading}</h2>
             <address className="mt-3 text-[0.95rem] not-italic leading-relaxed text-ink-soft">
-              <span className="font-semibold text-ink">{c.visit.name}</span>
+              <span className="font-bold text-ink">{c.visit.name}</span>
               {c.visit.address.filter(Boolean).map((l) => (
                 <span key={l} className="block">
                   {l}
@@ -99,7 +99,7 @@ export default async function ContactPage() {
             </address>
             {c.visit.adminAddress.some(Boolean) && (
               <address className="mt-4 text-[0.95rem] not-italic leading-relaxed text-ink-soft">
-                <span className="font-semibold text-ink">{c.visit.adminLabel}</span>
+                <span className="font-bold text-ink">{c.visit.adminLabel}</span>
                 {c.visit.adminAddress.filter(Boolean).map((l) => (
                   <span key={l} className="block">
                     {l}

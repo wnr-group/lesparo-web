@@ -1,7 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { HomeContent } from "@/lib/validation/home-page";
-import { OFFICE_HEADINGS } from "@/lib/business";
 
 export type FooterCollection = { id: string; name: string; slug: string };
 
@@ -13,6 +12,8 @@ export function telHref(display: string) {
   return local.length === 10 ? `tel:+91${local}` : `tel:${digits}`;
 }
 
+/** An address line that names an office, as typed in the admin: "Admin", "Admin Office" or "Corporate Office". */
+const OFFICE_HEADING = /^(admin|corporate)( office)?:?$/i;
 const HEADING = "text-sm font-extrabold uppercase tracking-[0.12em] text-ink";
 const STRONG = "link-draw font-semibold text-ink";
 /** The company's GST registration number. */
@@ -120,7 +121,7 @@ export function FooterView({ quote, footer, collections, preview = false }: { qu
             {footer.tagline && <p className="mt-6 max-w-xs font-display text-3xl font-bold tracking-tight text-ink">{footer.tagline}</p>}
             <address className="mt-6 text-sm not-italic leading-relaxed">
               {address.map((line, i) => (
-                <span key={i} className={(OFFICE_HEADINGS as readonly string[]).includes(line.trim()) ? "mt-3 block font-semibold text-ink" : "block"}>
+                <span key={i} className={OFFICE_HEADING.test(line.trim()) ? "mt-3 block font-bold text-ink" : "block"}>
                   {line}
                 </span>
               ))}

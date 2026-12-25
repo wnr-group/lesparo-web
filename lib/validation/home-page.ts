@@ -184,8 +184,8 @@ export const DEFAULT_HOME: HomeContent = {
     heading: "Shop by category",
     tiles: [
       { name: "Gents", link: "/collections/gents", image: "/looks/pink-zip-tee.jpg", focus: "50% 30%" },
-      { name: "Track pants", link: "/collections/gents-tracks", image: "/collections/tracks.jpg", focus: "50% 75%" },
-      { name: "Shorts", link: "/collections/gents-shorts", image: "/collections/shorts.jpg", focus: "50% 60%" },
+      { name: "Track pants", link: "/collections/gents-tracks", image: "/collections/track-pants-cargo-front.jpg", focus: "50% 30%" },
+      { name: "Shorts", link: "/collections/gents-shorts", image: "/looks/whole/shorts.jpg", focus: "50% 50%" },
       { name: "Tees", link: "/collections/gents-t-shirt", image: "/looks/tee-knee.jpg", focus: "50% 30%" },
     ],
   },
@@ -198,8 +198,8 @@ export const DEFAULT_HOME: HomeContent = {
     points: ["Gents wear", "Textiles from the family trade", "Made in Erode, supplied across four states"],
     buttonLabel: "Shop the range",
     buttonLink: "/shop",
-    image: "/looks/training.jpg",
-    focus: "50% 30%",
+    image: "/looks/whole/training.jpg",
+    focus: "50% 50%",
   },
   story: {
     show: true,
@@ -213,8 +213,8 @@ export const DEFAULT_HOME: HomeContent = {
     ],
     buttonLabel: "Read our story",
     buttonLink: "/about",
-    image: "/looks/rust-tee.jpg",
-    focus: "50% 25%",
+    image: "/looks/whole/rust-tee.jpg",
+    focus: "50% 50%",
   },
   innovations: {
     show: true,
@@ -234,8 +234,8 @@ export const DEFAULT_HOME: HomeContent = {
     heading: "Behind the Scenes",
     text: "A look inside LESPARO: the family, the cloth and the care that goes into every garment. Our company film is on its way, and it will play right here.",
     video: "",
-    image: "/looks/slate-tee.jpg",
-    focus: "50% 30%",
+    image: "/looks/whole/basketball.jpg",
+    focus: "50% 50%",
   },
   film2: { show: true },
   details: {
@@ -271,8 +271,8 @@ export const DEFAULT_HOME: HomeContent = {
     items: [
       { title: "Everyday tee", link: "/collections/gents-t-shirt", image: "/looks/grey-tee.jpg", focus: "50% 30%" },
       { title: "Cargo track pants", link: "/collections/gents-tracks", image: "/looks/cargo-pants.jpg", focus: "50% 60%" },
-      { title: "Tee and cargos", link: "/shop", image: "/looks/beige-tee.jpg", focus: "50% 35%" },
-      { title: "Training fit", link: "/collections/gents", image: "/looks/white-tee.jpg", focus: "50% 35%" },
+      { title: "Tee and cargos", link: "/shop", image: "/looks/whole/beige-tee.jpg", focus: "50% 50%" },
+      { title: "Training fit", link: "/collections/gents", image: "/looks/whole/white-tee.jpg", focus: "50% 50%" },
     ],
   },
   faq: {
@@ -338,6 +338,31 @@ export const DEFAULT_HOME: HomeContent = {
 };
 
 /**
+ * Pictures whose frame or zoom trimmed a head, hand or foot, each with a copy that has more plain backdrop at the sides so
+ * the whole model fits. Like the swaps below, this leaves the saved page alone and keeps any other picture the admin picks.
+ */
+const WHOLE_MODEL: Record<string, string> = {
+  "/looks/training.jpg": "/looks/whole/training.jpg",
+  "/looks/rust-tee.jpg": "/looks/whole/rust-tee.jpg",
+  "/looks/beige-tee.jpg": "/looks/whole/beige-tee.jpg",
+  "/looks/white-tee.jpg": "/looks/whole/white-tee.jpg",
+  "/looks/slate-tee.jpg": "/looks/whole/basketball.jpg",
+  "/collections/shorts.jpg": "/looks/whole/shorts.jpg",
+};
+
+function wholeModels(home: HomeContent): HomeContent {
+  const whole = <T extends { image: string }>(item: T): T => (WHOLE_MODEL[item.image] ? { ...item, image: WHOLE_MODEL[item.image], focus: "50% 50%" } : item);
+  return {
+    ...home,
+    shopBy: { ...home.shopBy, tiles: home.shopBy.tiles.map(whole) },
+    statement: whole(home.statement),
+    story: whole(home.story),
+    companyFilm: whole(home.companyFilm),
+    looks: { ...home.looks, items: home.looks.items.map(whole) },
+  };
+}
+
+/**
  * The saved home page still names the brown polo photos that repeated down the page. Each of those places gets its own picture
  * here, without writing to the database the live site shares. A picture the admin chooses instead is left alone.
  */
@@ -345,7 +370,7 @@ function freshPhotos(home: HomeContent): HomeContent {
   const swap = <T extends { image: string }>(item: T, old: string, next: Partial<T> & { image: string }): T => (item.image === old ? { ...item, ...next } : item);
   return {
     ...home,
-    shopBy: { ...home.shopBy, tiles: home.shopBy.tiles.map((x) => swap(x, "/collections/gents.jpg", { image: "/looks/pink-zip-tee.jpg", focus: "50% 30%" })) },
+    shopBy: { ...home.shopBy, tiles: home.shopBy.tiles.map((x) => swap(swap(x, "/collections/gents.jpg", { image: "/looks/pink-zip-tee.jpg", focus: "50% 30%" }), "/collections/tracks.jpg", { image: "/collections/track-pants-cargo-front.jpg", focus: "50% 30%" })) },
     story: swap(home.story, "/collections/range.jpg", { image: "/looks/rust-tee.jpg", focus: "50% 25%" }),
     innovations: { ...home.innovations, items: home.innovations.items.map((x) => swap(x, "/collections/garments.jpg", { image: "/looks/sage-polo.jpg" })) },
     companyFilm: swap(home.companyFilm, "/collections/range.jpg", { image: "/looks/slate-tee.jpg" }),
@@ -359,7 +384,7 @@ function freshPhotos(home: HomeContent): HomeContent {
 /** Saved content laid over the defaults section by section, so one bad or missing section never blanks the whole page. */
 export function readHome(data: unknown): HomeContent {
   const saved = (data ?? {}) as Record<string, unknown>;
-  return freshPhotos(Object.fromEntries(
+  return wholeModels(freshPhotos(Object.fromEntries(
     Object.entries(homeSchema.shape).map(([key, schema]) => {
       // Local preview only: HOME_BANNERS_FROM_CODE=1 in .env.local shows the card banners from the code instead of the saved ones,
       // so the database (shared with the live site) is not touched.
@@ -368,5 +393,5 @@ export function readHome(data: unknown): HomeContent {
       const parsed = schema.safeParse({ ...fallback, ...((saved[key] ?? {}) as object) });
       return [key, parsed.success ? parsed.data : fallback];
     }),
-  ) as HomeContent);
+  ) as HomeContent));
 }

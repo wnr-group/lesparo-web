@@ -58,7 +58,7 @@ export function StudioLooks({ data }: { data: HomeContent["looks"] }) {
             <li key={l.title + i} data-reveal="up" style={{ ["--delay" as string]: `${i * 90}ms` }} className={`edit-item ${i % 2 ? "md:mt-10" : ""}`}>
               <Link href={l.link} className="group block">
                 <span className="relative block aspect-[3/4] overflow-clip bg-night">
-                  {l.image && <Image src={l.image} alt="" fill sizes="(min-width:768px) 26vw, 48vw" className="scrub-parallax hz object-cover" style={{ objectPosition: l.focus }} />}
+                  {l.image && <Image src={l.image} alt="" fill sizes="(min-width:768px) 26vw, 48vw" className="object-cover" style={{ objectPosition: l.focus }} />}
                 </span>
                 <span className="mt-3 flex items-center justify-between gap-3">
                   <span className="hline font-display text-lg font-extrabold uppercase tracking-tight">{l.title}</span>

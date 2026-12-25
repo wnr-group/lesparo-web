@@ -31,7 +31,7 @@ export function BrandStatement({ data }: { data: HomeContent["statement"] }) {
           </Magnetic>}
         </div>
         <div className="group relative min-h-80 overflow-clip lg:min-h-0">
-          {data.image && <Image src={data.image} alt="" fill sizes="(min-width:1024px) 38vw, 100vw" className="scrub-parallax hz object-cover" style={{ objectPosition: data.focus }} />}
+          {data.image && <Image src={data.image} alt="" fill sizes="(min-width:1024px) 38vw, 100vw" className="object-cover" style={{ objectPosition: data.focus }} />}
         </div>
       </div>
     </section>
@@ -44,7 +44,7 @@ export function BrandStory({ data }: { data: HomeContent["story"] }) {
     <section aria-labelledby="brand-story" className="py-16 lg:py-24">
       <div className="mx-auto grid max-w-page items-center gap-10 px-4 sm:px-6 lg:grid-cols-[0.9fr_1.1fr] lg:gap-20 lg:px-10">
         <div data-reveal="clip" className="group relative aspect-[4/5] lg:sticky lg:top-32 lg:self-start overflow-clip rounded-[1.6rem] bg-night">
-          {data.image && <Image src={data.image} alt="" fill sizes="(min-width:1024px) 42vw, 100vw" className="scrub-parallax hz object-cover" style={{ objectPosition: data.focus }} />}
+          {data.image && <Image src={data.image} alt="" fill sizes="(min-width:1024px) 42vw, 100vw" className="object-cover" style={{ objectPosition: data.focus }} />}
         </div>
         <div>
           {data.label && <p data-reveal="up" className="eyebrow">
