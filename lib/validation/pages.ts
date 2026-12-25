@@ -193,7 +193,7 @@ export const DEFAULT_CONTACT: ContactContent = {
   banner: { eyebrow: "Contact", heading: "Talk to us", text: "Visit, call or write. We’re happy to help." },
   call: { heading: "Call", officeLabel: "Office", officePhone: BUSINESS.phone.display, careLabel: "Customer care", carePhone: BUSINESS.customerCare.display, careHours: BUSINESS.customerCare.hours },
   write: { heading: "Write", email: BUSINESS.email, timingLabel: "Contact timing", hours: BUSINESS.contactHours, social: BUSINESS.social.map((s) => ({ label: s.label, href: s.href })) },
-  visit: { heading: "Visit", name: `${BUSINESS.displayName} (Corporate Office)`, address: formattedAddress(), adminLabel: "Admin", adminAddress: [...BUSINESS.adminAddress], mapLabel: "Open in Google Maps" },
+  visit: { heading: "Visit", name: `${BUSINESS.displayName} (Corporate Office)`, address: formattedAddress(), adminLabel: "Admin Office", adminAddress: [...BUSINESS.adminAddress], mapLabel: "Open in Google Maps" },
   bulk: { text: "For bulk orders and quotations, the wholesale enquiry form reaches our sales team directly and gives you a reference number.", buttonLabel: "Send a wholesale enquiry", buttonLink: "/wholesale#enquire" },
 };
 

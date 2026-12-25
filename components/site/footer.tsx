@@ -1,10 +1,15 @@
-import { getCategoryTree, getHomePage } from "@/lib/catalogue/queries";
+import { getCategoryTree, getHomePage, type CategoryNode } from "@/lib/catalogue/queries";
 import { FooterView, type FooterCollection } from "./footer-view";
 
-/** The categories the footer lists, taken from the catalogue. */
+/** Catalogue groupings that hold the ranges but are not collections to list by name. */
+const GROUPINGS = new Set(["garments", "gents"]);
+
+/** The collections the footer lists: every category in the catalogue, at any depth, apart from the groupings. */
 export async function getFooterCollections(): Promise<FooterCollection[]> {
-  const tree = await getCategoryTree();
-  return tree.flatMap((t) => [t, ...t.children]).map(({ id, name, slug }) => ({ id, name, slug }));
+  const flatten = (nodes: CategoryNode[]): CategoryNode[] => nodes.flatMap((n) => [n, ...flatten(n.children)]);
+  return flatten(await getCategoryTree())
+    .filter((c) => !GROUPINGS.has(c.slug))
+    .map(({ id, name, slug }) => ({ id, name, slug }));
 }
 
 export async function Footer() {
