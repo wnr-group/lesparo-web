@@ -10,6 +10,7 @@ import { PhotoPending } from "./photo-pending";
 import { ProductCardPhotos } from "./product-card-photos";
 import { QuickAddButton } from "./quick-add";
 import { AutoLoadList } from "./auto-load-list";
+import { WishlistButton } from "./wishlist";
 
 /**
  * Catalogue tile in the style of a modern sportswear store: a tall, softly rounded photograph on a grey plate, the second photo on
@@ -31,10 +32,12 @@ export function ProductCard({ product, priority = false }: { product: Product; p
           {primary ? <ProductCardPhotos primary={primary} secondary={secondary} sizes={sizes} priority={priority} /> : <ImagePlaceholder />}
 
           {product.category && (
-            <span className={`${deptClass(product.category.slug) ?? ""} absolute left-2.5 top-2.5 z-[5] rounded-full bg-white/90 px-2.5 py-1 text-[0.6rem] font-bold uppercase tracking-[0.14em] text-[var(--dept,var(--color-indigo))] backdrop-blur-sm`}>
+            <span className={`${deptClass(product.category.slug) ?? ""} absolute left-2.5 top-2.5 z-[5] rounded-full bg-white/90 px-2.5 py-1 text-[0.6rem] font-bold uppercase tracking-[0.14em] text-[var(--dept,var(--color-indigo))] backdrop-blur-sm max-sm:left-1.5 max-sm:top-1.5 max-sm:px-1.5 max-sm:py-0.5 max-sm:text-[0.48rem] max-sm:tracking-[0.06em]`}>
               {product.category.name}
             </span>
           )}
+
+          <WishlistButton slug={product.slug} name={product.name} className="absolute right-2 top-2 z-10 max-sm:right-1.5 max-sm:top-1.5 max-sm:size-7 max-sm:[&_svg]:size-3.5" />
 
           {stockText && (
             <span className={`absolute bottom-3 left-2.5 z-[5] inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[0.66rem] font-bold ${product.stock.level === "out" ? "bg-danger text-white" : "bg-[#fff1cc] text-[#8a5a12] ring-1 ring-[#f0c35a]"}`}>
@@ -45,7 +48,7 @@ export function ProductCard({ product, priority = false }: { product: Product; p
 
           {buyable && (
             // Hover or focus on pointer devices; always visible on touch screens, where there is no hover.
-            <div className="absolute bottom-3 right-3 z-10 transition-[opacity,transform] duration-300 [@media(hover:hover)]:translate-y-3 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-focus-within:translate-y-0 [@media(hover:hover)]:group-focus-within:opacity-100 [@media(hover:hover)]:group-hover:translate-y-0 [@media(hover:hover)]:group-hover:opacity-100">
+            <div className="absolute bottom-3 right-3 z-10 max-sm:bottom-1.5 max-sm:right-1.5 max-sm:[&_button]:size-7 max-sm:[&_button_svg]:size-3.5 transition-[opacity,transform] duration-300 [@media(hover:hover)]:translate-y-3 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-focus-within:translate-y-0 [@media(hover:hover)]:group-focus-within:opacity-100 [@media(hover:hover)]:group-hover:translate-y-0 [@media(hover:hover)]:group-hover:opacity-100">
               <QuickAddButton product={buyable} />
             </div>
           )}

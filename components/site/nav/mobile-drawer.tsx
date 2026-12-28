@@ -74,6 +74,7 @@ export function MobileDrawer({ items, dialogRef, onClose, logo, search }: { item
               );
             })}
             {plain.map(plainRow)}
+            {plainRow({ key: "wishlist", label: "Wishlist", href: "/wishlist" })}
           </ul>
         </div>
       </div>

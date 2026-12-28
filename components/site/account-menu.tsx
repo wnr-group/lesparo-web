@@ -1,10 +1,11 @@
-import { ClipboardList, LogOut, MapPin, PackageCheck, UserCog, UserRound } from "lucide-react";
+import { ClipboardList, Heart, LogOut, MapPin, PackageCheck, UserCog, UserRound } from "lucide-react";
 import Link from "next/link";
 import { logoutAction } from "@/app/(site)/account/actions";
 import { getCustomer } from "@/lib/auth/customer";
 
 const LINKS = [
   { href: "/account/orders", label: "Your orders", icon: PackageCheck },
+  { href: "/wishlist", label: "Your wishlist", icon: Heart },
   { href: "/account/addresses", label: "Saved addresses", icon: MapPin },
   { href: "/account/enquiries", label: "Your enquiries", icon: ClipboardList },
 ];

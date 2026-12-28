@@ -4,12 +4,15 @@ import type { ProductCard } from "@/lib/catalogue/queries";
 import { formatPrice } from "@/lib/format";
 import { ImagePlaceholder } from "./image-placeholder";
 import { PhotoPending } from "./photo-pending";
+import { WishlistButton } from "./wishlist";
 
 /** Quiet editorial tile for "more from this category": photograph on warm stone, name and price beneath, second view on hover. */
 export function RelatedProduct({ product }: { product: ProductCard }) {
   const [primary, secondary] = product.images;
   const retail = product.retailEnabled && product.price !== null;
   return (
+    <div className="relative">
+    <WishlistButton slug={product.slug} name={product.name} className="absolute right-2 top-2 z-20" />
     <Link href={`/products/${product.slug}`} className="group block">
       <div className="relative aspect-[4/5] overflow-hidden bg-[#f4f1ec]">
         {primary ? (
@@ -38,5 +41,6 @@ export function RelatedProduct({ product }: { product: ProductCard }) {
         {retail ? <p className="shrink-0 text-[0.95rem] font-semibold tabular-nums">{formatPrice(product.price!, product.currency)}</p> : <p className="shrink-0 text-xs text-muted">On enquiry</p>}
       </div>
     </Link>
+    </div>
   );
 }
