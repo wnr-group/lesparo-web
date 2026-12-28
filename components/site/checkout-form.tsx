@@ -1,7 +1,6 @@
 "use client";
 
 import { CheckCircle2, Loader2 } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { CheckoutState } from "@/app/(site)/checkout/actions";
@@ -11,6 +10,7 @@ import { quoteShipping, ShippingError } from "@/lib/shipping";
 import { MOBILE_HINT, MOBILE_PATTERN, PIN_HINT, PIN_PATTERN } from "@/lib/validation/contact";
 import { useCart } from "./cart";
 import { VariantLine } from "./variant-line";
+import { BackLink } from "@/components/ui/back-link";
 
 function Field({ id, label, error, children }: { id: string; label: string; error?: string; children: React.ReactNode }) {
   return (
@@ -237,11 +237,9 @@ export function CheckoutForm({ action, onlinePayments = false, prefill = {} }: {
           {pending && <Loader2 className="size-4 animate-spin" aria-hidden />}
           {pending ? "Placing order…" : "Place order"}
         </button>
-        <p className="mt-4 text-center text-xs text-muted">
-          <Link href="/cart" className="underline">
-            Back to cart
-          </Link>
-        </p>
+        <BackLink href="/cart" size="lg" className="mt-3 w-full">
+          Back to cart
+        </BackLink>
       </aside>
     </form>
   );

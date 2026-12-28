@@ -6,6 +6,7 @@ import { AuthCard } from "@/components/account/auth-card";
 import { ResetPasswordForm } from "@/components/account/auth-forms";
 import { Alert } from "@/components/ui/primitives";
 import { tokenIsLive } from "@/lib/services/customer-auth";
+import { BackLink } from "@/components/ui/back-link";
 
 // The URL carries a one-time token: keep it out of search results and Referer headers.
 export const metadata: Metadata = { title: "Reset password", robots: { index: false, follow: false }, referrer: "no-referrer" };
@@ -19,9 +20,9 @@ async function Reset({ searchParams }: { searchParams: PageProps<"/account/reset
     <AuthCard
       title="Choose a new password"
       footer={
-        <Link href="/account/login" className="font-semibold text-indigo hover:underline">
+        <BackLink href="/account/login">
           Back to sign in
-        </Link>
+        </BackLink>
       }
     >
       {live ? (

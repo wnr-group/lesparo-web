@@ -9,6 +9,7 @@ import { requireCustomerPage } from "@/lib/auth/customer";
 import { formatPrice } from "@/lib/format";
 import { getOrder } from "@/lib/services/customer-account";
 import { PAYMENT_METHODS } from "@/lib/validation/order";
+import { BackLink } from "@/components/ui/back-link";
 
 export const metadata: Metadata = { title: "Order details" };
 
@@ -34,9 +35,7 @@ export default async function OrderDetailPage(props: PageProps<"/account/orders/
   return (
     <div className="space-y-8">
       <header>
-        <ButtonLink href="/account/orders" variant="ghost" size="sm" className="-ml-3">
-          ← All orders
-        </ButtonLink>
+        <BackLink href="/account/orders">All orders</BackLink>
         <h1 className="mt-2 font-display text-headline font-bold">{order.order_number}</h1>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <OrderStatusBadge status={order.status} />

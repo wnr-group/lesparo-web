@@ -3,15 +3,16 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/primitives";
 import { ENQUIRY_STATUS_LABELS, type EnquiryStatus } from "@/lib/validation/enquiry";
+import { BackLink } from "@/components/ui/back-link";
 
 export function PageHeader({ title, description, actions, back, tag }: { title: string; description?: ReactNode; actions?: ReactNode; back?: { href: string; label: string }; tag?: ReactNode }) {
   return (
     <div className="mb-7 flex flex-col gap-4 border-b border-line pb-6 md:flex-row md:items-end md:justify-between">
       <div>
         {back && (
-          <Link href={back.href} className="link-draw text-sm text-muted">
-            ← {back.label}
-          </Link>
+          <BackLink href={back.href} className="mb-4">
+            {back.label}
+          </BackLink>
         )}
         {tag && <div className="mt-2">{tag}</div>}
         <h1 className="mt-1 font-display text-3xl font-semibold tracking-tight">{title}</h1>
