@@ -141,11 +141,11 @@ export function SiteNav({ items, logo, account }: Props) {
     <>
       <div ref={wrapRef} className="relative" onMouseLeave={() => hide()} onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setMenu(null)}>
         {/* One slim row: brand | destinations | tools. */}
-        <div className="mx-auto grid h-16 max-w-[95rem] grid-cols-[1fr_auto] items-center gap-2 px-4 sm:px-8 lg:h-[4.25rem] lg:grid-cols-[auto_1fr_auto] lg:gap-3 lg:px-10 xl:gap-5 xl:px-12 2xl:px-16">
+        <div className="mx-auto grid h-16 max-w-[95rem] grid-cols-[1fr_auto] items-center gap-2 px-4 sm:px-8 lg:h-[4.25rem] lg:grid-cols-[auto_1fr_auto] lg:gap-3 lg:px-10 xl:gap-5 xl:px-12 2xl:pl-16 2xl:pr-12">
           {logo}
 
           <nav aria-label="Main" className="hidden h-full min-w-0 justify-self-start lg:block xl:ml-4">
-            <ul className="flex h-full items-center gap-x-1.5 xl:gap-x-2 min-[1366px]:gap-x-3.5 2xl:gap-x-6">
+            <ul className="flex h-full items-center gap-x-1.5 xl:gap-x-2 min-[1366px]:gap-x-3.5 2xl:gap-x-5 min-[1700px]:gap-x-6">
               {items.map((item) => {
                 const active = isActive(pathname, item.href) || !!item.panel?.columns.some((c) => c.links.some((l) => isActive(pathname, l.href) && l.href !== "/shop"));
                 return (
@@ -173,14 +173,14 @@ export function SiteNav({ items, logo, account }: Props) {
             </ul>
           </nav>
 
-          <div className="flex items-center justify-self-end gap-0.5 sm:gap-3">
+          <div className="flex items-center justify-self-end gap-0.5 sm:gap-3 2xl:gap-2">
             {/* Looks like a search box, opens the popup: a box that grew in place would cover the menu. */}
             <button
               type="button"
               onClick={() => setSearch(true)}
               aria-haspopup="dialog"
               aria-label="Search products"
-              className="mr-1 hidden h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-transparent bg-paper px-3 text-[0.85rem] text-muted transition-colors hover:border-sand min-[1700px]:flex min-[1700px]:w-48"
+              className="hidden h-10 w-[10.5rem] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-transparent bg-paper px-2.5 text-[0.78rem] text-muted transition-colors hover:border-sand 2xl:flex"
             >
               <Search className="size-4 shrink-0" aria-hidden />
               Search for Products
@@ -189,14 +189,14 @@ export function SiteNav({ items, logo, account }: Props) {
               type="button"
               onClick={() => setSearch(true)}
               aria-haspopup="dialog"
-              className="flex size-10 items-center justify-center rounded-full transition-colors hover:bg-linen max-sm:hidden min-[1700px]:hidden"
+              className="flex size-10 items-center justify-center rounded-full transition-colors hover:bg-linen max-sm:hidden 2xl:hidden"
               aria-label="Search products"
             >
               <Search className="size-5" strokeWidth={1.6} aria-hidden />
             </button>
             {account}
             <WishlistLink className="flex size-10 items-center justify-center rounded-full transition-colors hover:bg-linen max-[359px]:hidden" />
-            <CartLink className="flex sm:mr-2 size-10 items-center justify-center rounded-full transition-colors hover:bg-linen" />
+            <CartLink className="flex sm:mr-2 2xl:mr-0 size-10 items-center justify-center rounded-full transition-colors hover:bg-linen" />
             <button type="button" onClick={() => setDrawer(true)} className="flex size-10 items-center justify-center rounded-full hover:bg-linen lg:hidden" aria-label="Open menu" aria-haspopup="dialog">
               <Menu className="size-5" strokeWidth={1.6} aria-hidden />
             </button>
