@@ -237,7 +237,7 @@ export function CheckoutForm({ action, onlinePayments = false, prefill = {} }: {
           {pending && <Loader2 className="size-4 animate-spin" aria-hidden />}
           {pending ? "Placing order…" : "Place order"}
         </button>
-        <BackLink href="/cart" size="lg" className="mt-3 w-full">
+        <BackLink href="/cart" className="mt-3 w-full">
           Back to cart
         </BackLink>
       </aside>

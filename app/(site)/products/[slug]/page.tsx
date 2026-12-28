@@ -13,6 +13,7 @@ import { ProductFeatures } from "@/components/site/product-features";
 import { ShareButton } from "@/components/site/product-share";
 import { suitableIcons } from "@/components/site/suitable-icons";
 import { RelatedProduct } from "@/components/site/product-related";
+import { WishlistButton } from "@/components/site/wishlist";
 import { Container } from "@/components/ui/primitives";
 import { BUSINESS } from "@/lib/business";
 import { arrangeColours, coloursFor } from "@/lib/catalogue/product-colours";
@@ -154,7 +155,10 @@ async function ProductView({ params }: { params: Promise<{ slug: string }> }) {
         <div className="min-w-0 motion-safe:animate-[rise_0.8s_var(--ease-out-soft)_0.12s_both]">
           <div className="flex items-start justify-between gap-4">
             <h1 className="text-[clamp(1.35rem,1.15rem+0.7vw,1.7rem)] font-semibold leading-snug tracking-tight text-indigo-deep">{p.name}</h1>
-            <ShareButton title={p.name} />
+            <div className="flex shrink-0 items-center gap-1">
+              <WishlistButton slug={p.slug} name={p.name} />
+              <ShareButton title={p.name} />
+            </div>
           </div>
           {retail && (
             <p className="mt-2 flex flex-wrap items-baseline gap-x-3">

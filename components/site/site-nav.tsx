@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { CartLink } from "./cart";
+import { WishlistLink } from "./wishlist";
 import { MobileTabBar } from "./mobile-tab-bar";
 import { MegaPanel } from "./nav/mega-panel";
 import { MobileDrawer } from "./nav/mobile-drawer";
@@ -172,14 +173,14 @@ export function SiteNav({ items, logo, account }: Props) {
             </ul>
           </nav>
 
-          <div className="flex items-center justify-self-end gap-1.5 sm:gap-3">
+          <div className="flex items-center justify-self-end gap-0.5 sm:gap-3">
             {/* Looks like a search box, opens the popup: a box that grew in place would cover the menu. */}
             <button
               type="button"
               onClick={() => setSearch(true)}
               aria-haspopup="dialog"
               aria-label="Search products"
-              className="mr-1 hidden h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-transparent bg-paper px-3 text-[0.85rem] text-muted transition-colors hover:border-sand xl:flex 2xl:w-48"
+              className="mr-1 hidden h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-transparent bg-paper px-3 text-[0.85rem] text-muted transition-colors hover:border-sand min-[1700px]:flex min-[1700px]:w-48"
             >
               <Search className="size-4 shrink-0" aria-hidden />
               Search for Products
@@ -188,12 +189,13 @@ export function SiteNav({ items, logo, account }: Props) {
               type="button"
               onClick={() => setSearch(true)}
               aria-haspopup="dialog"
-              className="flex size-10 items-center justify-center rounded-full transition-colors hover:bg-linen max-[359px]:hidden xl:hidden"
+              className="flex size-10 items-center justify-center rounded-full transition-colors hover:bg-linen max-sm:hidden min-[1700px]:hidden"
               aria-label="Search products"
             >
               <Search className="size-5" strokeWidth={1.6} aria-hidden />
             </button>
             {account}
+            <WishlistLink className="flex size-10 items-center justify-center rounded-full transition-colors hover:bg-linen max-[359px]:hidden" />
             <CartLink className="flex sm:mr-2 size-10 items-center justify-center rounded-full transition-colors hover:bg-linen" />
             <button type="button" onClick={() => setDrawer(true)} className="flex size-10 items-center justify-center rounded-full hover:bg-linen lg:hidden" aria-label="Open menu" aria-haspopup="dialog">
               <Menu className="size-5" strokeWidth={1.6} aria-hidden />
