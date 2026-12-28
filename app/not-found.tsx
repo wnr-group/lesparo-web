@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { ButtonLink } from "@/components/ui/button";
+import { BackLink } from "@/components/ui/back-link";
 
 export default function NotFound() {
   return (
@@ -13,9 +13,9 @@ export default function NotFound() {
           Collections
         </ButtonLink>
       </div>
-      <Link href="/" className="link-draw mt-8 text-sm text-muted">
+      <BackLink href="/" className="mt-8">
         Back to home
-      </Link>
+      </BackLink>
     </main>
   );
 }

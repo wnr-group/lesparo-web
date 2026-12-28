@@ -6,6 +6,7 @@ import { useActionState } from "react";
 import { MOBILE_HINT, MOBILE_PATTERN } from "@/lib/validation/contact";
 import { confirmEmailAction, forgotPasswordAction, loginAction, registerAction, resendVerificationAction, resetPasswordAction, type AccountState } from "@/app/(site)/account/actions";
 import { Result, Submit, TextField } from "./bits";
+import { BackLink } from "@/components/ui/back-link";
 
 const idle: AccountState = {};
 
@@ -58,9 +59,9 @@ export function RegisterForm() {
         <Result state={state} />
         <p className="text-sm text-ink-soft">Open the email we sent to {state.values?.email ?? "your inbox"} and tap the link to activate your account. It can take a minute to arrive, so check your spam folder too.</p>
         {state.values?.email && <ResendForm email={state.values.email} />}
-        <Link href="/account/login" className="inline-block text-sm font-medium text-indigo hover:underline">
+        <BackLink href="/account/login">
           Back to sign in
-        </Link>
+        </BackLink>
       </div>
     );
   return (
@@ -86,9 +87,9 @@ export function ForgotPasswordForm() {
     return (
       <div role="status" className="space-y-4">
         <Result state={state} />
-        <Link href="/account/login" className="inline-block text-sm font-medium text-indigo hover:underline">
+        <BackLink href="/account/login">
           Back to sign in
-        </Link>
+        </BackLink>
       </div>
     );
   return (

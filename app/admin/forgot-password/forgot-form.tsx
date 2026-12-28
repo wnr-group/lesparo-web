@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useActionState } from "react";
 import { requestPasswordReset, type ForgotState } from "./actions";
+import { BackLink } from "@/components/ui/back-link";
 
 export function ForgotForm() {
   const [state, action, pending] = useActionState(requestPasswordReset, {} as ForgotState);
@@ -10,9 +10,9 @@ export function ForgotForm() {
     return (
       <div className="mt-8 space-y-4 border border-line bg-paper p-6 text-sm">
         <p>If that email belongs to a staff account, a reset link is on its way. It works once and expires soon.</p>
-        <Link href="/admin/login" className="text-indigo underline-offset-2 hover:underline">
+        <BackLink href="/admin/login">
           Back to sign in
-        </Link>
+        </BackLink>
       </div>
     );
   }
@@ -33,9 +33,9 @@ export function ForgotForm() {
         {pending ? "Sending…" : "Send reset link"}
       </button>
       <p className="text-center text-sm">
-        <Link href="/admin/login" className="text-muted underline-offset-2 hover:text-indigo hover:underline">
+        <BackLink href="/admin/login">
           Back to sign in
-        </Link>
+        </BackLink>
       </p>
     </form>
   );
