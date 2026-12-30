@@ -7,6 +7,7 @@ import type { Prisma } from "@prisma/client";
 import { jsonStrings, sanitiseSearch } from "@/lib/catalogue/queries";
 import { requestDb } from "@/lib/db";
 import { liveQuantities, stockInfo } from "@/lib/inventory/status";
+import { requireStaffPage } from "@/lib/auth/staff";
 
 const PAGE_SIZE = 40;
 
@@ -18,6 +19,7 @@ function StatusBadge({ level }: { level: "untracked" | "in" | "low" | "out" }) {
 }
 
 export default async function InventoryPage(props: PageProps<"/admin/inventory">) {
+  await requireStaffPage();
   const sp = await props.searchParams;
   const q = typeof sp.q === "string" ? sanitiseSearch(sp.q) : "";
   const show = typeof sp.show === "string" ? sp.show : "";

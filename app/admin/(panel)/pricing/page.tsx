@@ -7,10 +7,12 @@ import { requestDb } from "@/lib/db";
 import { publicMediaUrl } from "@/lib/storage";
 import type { Prisma } from "@prisma/client";
 import { savePrices } from "./actions";
+import { requireStaffPage } from "@/lib/auth/staff";
 
 const PAGE_SIZE = 25;
 
 export default async function PricingPage(props: PageProps<"/admin/pricing">) {
+  await requireStaffPage();
   const sp = await props.searchParams;
   const q = typeof sp.q === "string" ? sanitiseSearch(sp.q) : "";
   const category = typeof sp.category === "string" ? sp.category : "";

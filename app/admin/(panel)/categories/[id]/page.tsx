@@ -5,7 +5,7 @@ import { CategoryEditor } from "@/components/admin/category-editor";
 import { ActionButton } from "@/components/admin/forms";
 import { PageHeader, Panel } from "@/components/admin/ui";
 import { Alert } from "@/components/ui/primitives";
-import { getStaffSession } from "@/lib/auth/staff";
+import { getStaffSession, requireStaffPage } from "@/lib/auth/staff";
 import { requestDb } from "@/lib/db";
 import { publicMediaUrl } from "@/lib/storage";
 import { categoryOptions } from "../../products/shared";
@@ -13,6 +13,7 @@ import { deleteCategory, saveCategory } from "../actions";
 
 /** Handles both /admin/categories/new and /admin/categories/<id>. */
 export default async function CategoryPage(props: PageProps<"/admin/categories/[id]">) {
+  await requireStaffPage();
   const { id } = await props.params;
   const isNew = id === "new";
   if (!isNew && !z.uuid().safeParse(id).success) notFound();

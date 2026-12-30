@@ -1,4 +1,5 @@
 import { FileText } from "lucide-react";
+import { taxIdLabel } from "@/lib/validation/enquiry";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
@@ -7,7 +8,7 @@ import { ActionButton, ActionForm, FieldError } from "@/components/admin/forms";
 import { MarkSeen } from "@/components/admin/notifications";
 import { EnquiryStatusBadge, formatDate, PageHeader, Panel, SyncBadge } from "@/components/admin/ui";
 import { Badge } from "@/components/ui/primitives";
-import { getStaffSession } from "@/lib/auth/staff";
+import { getStaffSession, requireStaffPage } from "@/lib/auth/staff";
 import { requestDb } from "@/lib/db";
 import { ENQUIRY_STATUSES, ENQUIRY_STATUS_LABELS, type EnquiryStatus } from "@/lib/validation/enquiry";
 import { addNote, retryIntegrationJob, updateEnquiry } from "../actions";
@@ -25,6 +26,7 @@ function toLocalInput(date: Date | null) {
 }
 
 export default async function EnquiryDetailPage(props: PageProps<"/admin/enquiries/[id]">) {
+  await requireStaffPage();
   const { id } = await props.params;
   if (!z.uuid().safeParse(id).success) notFound();
   const db = await requestDb();
@@ -163,7 +165,7 @@ export default async function EnquiryDetailPage(props: PageProps<"/admin/enquiri
               {[
                 ["Name", e.customer_name],
                 ["Shop", e.company_name],
-                ["GST", e.gst_number],
+                [e.gst_number ? taxIdLabel(e.gst_number) : "GST / IEC", e.gst_number],
                 ["Request", e.price_list_request ? "B2B price list" : "Quotation"],
                 ["Address", e.address],
                 ["Country", e.country],

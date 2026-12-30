@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { taxIdLabel } from "@/lib/validation/enquiry";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { AUDIENCE, AudienceTag } from "@/components/admin/audience";
@@ -8,12 +9,14 @@ import { requestDb } from "@/lib/db";
 import { accountColumns, buildBuyers, emailKey, enquiryColumns, orderColumns } from "@/lib/services/buyers";
 import type { EnquiryStatus } from "@/lib/validation/enquiry";
 import { ORDER_STATUS_LABELS, type OrderStatus } from "@/lib/validation/order";
+import { requireStaffPage } from "@/lib/auth/staff";
 
 /**
  * One buyer, with their retail orders and B2B enquiries kept apart. The id is an account id, or for a guest the id of one of
  * their orders or enquiries, so that no email address ever appears in the address bar.
  */
 export default async function CustomerPage(props: PageProps<"/admin/customers/[id]">) {
+  await requireStaffPage();
   const { id } = await props.params;
   const { type } = await props.searchParams;
   if (!z.uuid().safeParse(id).success) notFound();
@@ -156,7 +159,7 @@ export default async function CustomerPage(props: PageProps<"/admin/customers/[i
               <dl className="space-y-3 text-sm">
                 {[
                   ["Shop", business.shop],
-                  ["GSTIN", business.gst],
+                  [business.gst ? taxIdLabel(business.gst) : "GSTIN / IEC", business.gst],
                   ["Address", business.address],
                   ["Price list", business.priceList ? "Asked for it" : "Not asked"],
                 ].map(([label, value]) => (

@@ -25,7 +25,7 @@ const PARTNER_FACTS = [
 ];
 
 const STEPS = [
-  ["Tell us about your shop", "Enter your shop name and GST number to begin."],
+  ["Tell us about your shop", "Enter your shop name and GST number or IEC to begin."],
   ["Add your requirement", "Contact details, the products you stock and rough quantities."],
   ["Request the B2B price list", "Send the form. You get a reference number straight away."],
   ["We get back to you", "Our sales team sends the price list and a quotation if you asked for one."],
@@ -62,7 +62,7 @@ export function WholesaleLanding() {
                 <Mail className="size-4" aria-hidden /> Email us
               </a>
             </div>
-            <p className="mt-4 text-sm text-white/60">Keep your GST number handy. Shopping as a customer is not affected.</p>
+            <p className="mt-4 text-sm text-white/60">Keep your GST number or IEC handy. Shopping as a customer is not affected.</p>
             <ul className="mt-10 flex flex-wrap gap-x-7 gap-y-3 text-sm text-white/85">
               {["Since 1979, Erode", "Quality and replacement policy", "Direct from the maker"].map((t) => (
                 <li key={t} className="flex items-center gap-2">

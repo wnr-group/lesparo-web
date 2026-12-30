@@ -9,7 +9,7 @@ import { PageHeader, Pagination, Table } from "@/components/admin/ui";
 import { buttonClass } from "@/components/ui/button";
 import { Badge, EmptyState } from "@/components/ui/primitives";
 import type { Prisma } from "@prisma/client";
-import { getStaffSession } from "@/lib/auth/staff";
+import { getStaffSession, requireStaffPage } from "@/lib/auth/staff";
 import { jsonStrings, listProducts, sanitiseSearch } from "@/lib/catalogue/queries";
 import { MAX_WEIGHT, readWeights, SHOP_WEIGHT_KEY } from "@/lib/catalogue/shop-weight";
 import { liveQuantities, stockInfo } from "@/lib/inventory/status";
@@ -49,6 +49,7 @@ function Bulk({ enabled, matching, children }: { enabled: boolean; matching: str
 }
 
 export default async function AdminProductsPage(props: PageProps<"/admin/products">) {
+  await requireStaffPage();
   const sp = await props.searchParams;
   const q = typeof sp.q === "string" ? sanitiseSearch(sp.q) : "";
   const status = typeof sp.status === "string" ? sp.status : "";

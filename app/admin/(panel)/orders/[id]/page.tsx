@@ -9,12 +9,14 @@ import { requestDb } from "@/lib/db";
 import { ORDER_STATUSES, ORDER_STATUS_LABELS, PAYMENT_METHODS, PAYMENT_STATUSES } from "@/lib/validation/order";
 import { reconcileOrderAction, refundOrderAction, updateOrder } from "../actions";
 import { refundableAmount } from "@/lib/payments/core";
+import { requireStaffPage } from "@/lib/auth/staff";
 
 const REFUND_LABEL: Record<string, string> = { requested: "Refund requested", processing: "Refund processing", processed: "Refund completed", failed: "Refund failed" };
 
 const money = (n: number, c: string) => new Intl.NumberFormat("en-IN", { style: "currency", currency: c, maximumFractionDigits: 0 }).format(n);
 
 export default async function OrderPage(props: PageProps<"/admin/orders/[id]">) {
+  await requireStaffPage();
   const { id } = await props.params;
   const db = await requestDb();
   const order = await db.retailOrder.findUnique({ where: { id }, include: { items: true, refunds: { orderBy: { created_at: "asc" } }, payments: { orderBy: { created_at: "asc" } }, audits: { orderBy: { created_at: "desc" }, take: 20 } } });

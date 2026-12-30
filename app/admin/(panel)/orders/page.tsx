@@ -5,11 +5,13 @@ import { Badge, EmptyState } from "@/components/ui/primitives";
 import type { Prisma } from "@prisma/client";
 import { requestDb } from "@/lib/db";
 import { ORDER_STATUSES, ORDER_STATUS_LABELS, type OrderStatus } from "@/lib/validation/order";
+import { requireStaffPage } from "@/lib/auth/staff";
 
 const PAGE_SIZE = 25;
 const money = (n: number, c: string) => new Intl.NumberFormat("en-IN", { style: "currency", currency: c, maximumFractionDigits: 0 }).format(n);
 
 export default async function OrdersPage(props: PageProps<"/admin/orders">) {
+  await requireStaffPage();
   const sp = await props.searchParams;
   const status = typeof sp.status === "string" && (ORDER_STATUSES as readonly string[]).includes(sp.status) ? sp.status : "";
   const page = Math.max(1, Number(sp.page) || 1);

@@ -30,7 +30,7 @@ export default function WholesalePage(props: PageProps<"/wholesale">) {
             <h2 id="enquire-heading" className="mt-3 font-display text-[clamp(1.8rem,1.2rem+2.2vw,3rem)] font-extrabold leading-tight tracking-tight">
               Request the B2B price list.
             </h2>
-            <p className="mt-3 text-[0.95rem] leading-relaxed text-ink-soft">Start with your shop name and GST number. Products you added to your enquiry list are already filled in below.</p>
+            <p className="mt-3 text-[0.95rem] leading-relaxed text-ink-soft">Start with your shop name and GST number or IEC. Products you added to your enquiry list are already filled in below.</p>
           </div>
           <Suspense fallback={<div className="h-[40rem] animate-pulse rounded-[1.4rem] bg-linen/60" />}>
             <Form searchParams={props.searchParams} />

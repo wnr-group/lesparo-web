@@ -4,12 +4,13 @@ import { ActionButton } from "@/components/admin/forms";
 import { PageHeader, Table } from "@/components/admin/ui";
 import { buttonClass } from "@/components/ui/button";
 import { Badge } from "@/components/ui/primitives";
-import { getStaffSession } from "@/lib/auth/staff";
+import { getStaffSession, requireStaffPage } from "@/lib/auth/staff";
 import { customerOrder } from "@/lib/catalogue/category-order";
 import { requestDb } from "@/lib/db";
 import { deleteCategory } from "./actions";
 
 export default async function AdminCategoriesPage() {
+  await requireStaffPage();
   const isAdmin = (await getStaffSession())?.isAdmin ?? false;
   const db = await requestDb();
   const [all, products] = await Promise.all([

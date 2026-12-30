@@ -2,13 +2,14 @@ import Link from "next/link";
 import { HomeEditor } from "@/components/admin/home-editor";
 import { formatDate, PageHeader } from "@/components/admin/ui";
 import { Alert } from "@/components/ui/primitives";
-import { getStaffSession } from "@/lib/auth/staff";
+import { getStaffSession, requireStaffPage } from "@/lib/auth/staff";
 import { customerOrder } from "@/lib/catalogue/category-order";
 import { getLaunchProducts } from "@/lib/catalogue/queries";
 import { requestDb } from "@/lib/db";
 import { HOME_PAGE_KEY, readHome } from "@/lib/validation/home-page";
 
 export default async function ContentPage() {
+  await requireStaffPage();
   const session = await getStaffSession();
   if (!session?.isAdmin) return <Alert tone="warning" title="Administrator access is required to edit the home page." />;
   const db = await requestDb();

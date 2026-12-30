@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { taxIdLabel } from "@/lib/validation/enquiry";
 import { AudienceTag } from "@/components/admin/audience";
 import { EnquiryStatusBadge, formatDate, PageHeader, Pagination, Table } from "@/components/admin/ui";
 import { Badge, EmptyState } from "@/components/ui/primitives";
@@ -6,11 +7,13 @@ import { sanitiseSearch } from "@/lib/catalogue/queries";
 import type { Prisma } from "@prisma/client";
 import { requestDb } from "@/lib/db";
 import { ENQUIRY_STATUSES, ENQUIRY_STATUS_LABELS, type EnquiryStatus } from "@/lib/validation/enquiry";
+import { requireStaffPage } from "@/lib/auth/staff";
 
 const PAGE_SIZE = 25;
 const ACTIVE: EnquiryStatus[] = ["under_review", "info_required", "quotation_prepared"];
 
 export default async function EnquiriesPage(props: PageProps<"/admin/enquiries">) {
+  await requireStaffPage();
   const sp = await props.searchParams;
   const status = typeof sp.status === "string" ? sp.status : "";
   const q = typeof sp.q === "string" ? sanitiseSearch(sp.q) : "";
@@ -88,7 +91,7 @@ export default async function EnquiriesPage(props: PageProps<"/admin/enquiries">
                 <Link href={`/admin/customers/${e.customer_id ?? e.id}?type=b2b`} className="block hover:underline">
                   {e.company_name ?? e.customer_name}
                 </Link>
-                <span className="block text-xs text-muted">{[e.company_name && e.customer_name, e.country, e.gst_number && `GSTIN ${e.gst_number}`].filter(Boolean).join(" · ")}</span>
+                <span className="block text-xs text-muted">{[e.company_name && e.customer_name, e.country, e.gst_number && `${taxIdLabel(e.gst_number)} ${e.gst_number}`].filter(Boolean).join(" · ")}</span>
                 {e.price_list_request && <Badge tone="brass" className="mt-1">Price list</Badge>}
               </td>
               <td className="px-4 py-3 tabular-nums">{e._count.items}</td>
