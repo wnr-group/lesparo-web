@@ -7,19 +7,21 @@ import { requestDb } from "@/lib/db";
 import { loadBuyers, matchesSearch, type Audience } from "@/lib/services/buyers";
 import { ENQUIRY_STATUS_LABELS, type EnquiryStatus } from "@/lib/validation/enquiry";
 import { ORDER_STATUS_LABELS, type OrderStatus } from "@/lib/validation/order";
+import { requireStaffPage } from "@/lib/auth/staff";
 
 const PAGE_SIZE = 25;
 type View = Audience | "accounts";
 
 const VIEWS: Record<View, { title: string; about: string; empty: string; search: string }> = {
   retail: { title: "Retail customers", about: "People who ordered through the cart, with or without an account. Matched by email.", empty: "Buyers appear here after their first retail order.", search: "Name, email, mobile or city" },
-  b2b: { title: "B2B customers", about: "Shops and bulk buyers who sent a wholesale enquiry. Matched by email.", empty: "Buyers appear here after their first wholesale enquiry.", search: "Shop, name, email, mobile or GSTIN" },
+  b2b: { title: "B2B customers", about: "Shops and bulk buyers who sent a wholesale enquiry. Matched by email.", empty: "Buyers appear here after their first wholesale enquiry.", search: "Shop, name, email, mobile, GSTIN or IEC" },
   accounts: { title: "Website accounts", about: "Everyone who signed up on the website. The tags show what each of them has done.", empty: "Accounts created on the website will appear here.", search: "Name, email or mobile" },
 };
 
 const AccountTag = ({ account }: { account: unknown }) => <Badge tone="neutral">{account ? "Account" : "Guest"}</Badge>;
 
 export default async function CustomersPage(props: PageProps<"/admin/customers">) {
+  await requireStaffPage();
   const sp = await props.searchParams;
   const view: View = sp.type === "b2b" || sp.type === "accounts" ? sp.type : "retail";
   const q = typeof sp.q === "string" ? sp.q.trim().slice(0, 80) : "";
@@ -111,7 +113,7 @@ export default async function CustomersPage(props: PageProps<"/admin/customers">
           ))}
         </Table>
       ) : view === "b2b" ? (
-        <Table head={["Shop / buyer", "Mobile", "GSTIN", "Enquiries", "Open", "Last enquiry"]}>
+        <Table head={["Shop / buyer", "Mobile", "GSTIN / IEC", "Enquiries", "Open", "Last enquiry"]}>
           {slice(b2b).map((b) => (
             <tr key={b.key} className="hover:bg-ivory">
               <td className="px-4 py-3">

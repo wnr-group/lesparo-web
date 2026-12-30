@@ -6,8 +6,13 @@ import Link from "next/link";
 import { useActionState, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { EnquiryFormState } from "@/app/(site)/wholesale/actions";
 import { BUSINESS } from "@/lib/business";
-import { ATTACHMENT_RULES, GSTIN_PATTERN } from "@/lib/validation/enquiry";
+import { ATTACHMENT_RULES, GSTIN_PATTERN, IEC_PATTERN } from "@/lib/validation/enquiry";
 import { readEnquiryList, useEnquiryList } from "./enquiry-list";
+
+const TAX_IDS = {
+  gst: { label: "GST number", name: "GST number", length: 15, pattern: GSTIN_PATTERN, example: "33ABCDE1234F1Z5" },
+  iec: { label: "IEC (Import Export Code)", name: "IEC", length: 10, pattern: IEC_PATTERN, example: "ABCDE1234F" },
+} as const;
 
 type ProductOption = { id: string; name: string; slug: string; category: string | null; sizes: string[]; colours: string[] };
 type Line = { key: string; productId: string; productName: string; quantity: string; colour: string; size: string; specifications: string };
@@ -82,14 +87,16 @@ export function EnquiryForm({
   const [idempotencyKey, setIdempotencyKey] = useState("");
   const [lines, setLines] = useState<Line[]>([]);
   const [fileNames, setFileNames] = useState<string[]>([]);
-  // Shop name and GST come first; the other sections stay disabled until both are valid.
+  // Shop name and GST number or IEC come first; the other sections stay disabled until both are valid.
   const [shopName, setShopName] = useState("");
   const [gst, setGst] = useState("");
+  const [taxType, setTaxType] = useState<keyof typeof TAX_IDS>("gst");
+  const taxId = TAX_IDS[taxType];
   const [confirmed, setConfirmed] = useState(false);
   const [shopError, setShopError] = useState("");
   const [gstError, setGstError] = useState("");
   const shopOk = shopName.trim().length >= 2;
-  const gstOk = GSTIN_PATTERN.test(gst.trim().toUpperCase());
+  const gstOk = taxId.pattern.test(gst.trim().toUpperCase());
   const unlocked = confirmed && shopOk && gstOk;
   const contactRef = useRef<HTMLElement>(null);
 
@@ -97,7 +104,7 @@ export function EnquiryForm({
   const continueToForm = () => {
     const g = gst.trim().toUpperCase();
     setShopError(shopOk ? "" : "Enter your shop name.");
-    setGstError(gstOk ? "" : g.length === 15 ? "This GST number does not look right. Check it and try again." : `A GST number has 15 characters. You entered ${g.length}.`);
+    setGstError(gstOk ? "" : g.length === taxId.length ? `This ${taxId.name} does not look right. Check it and try again.` : `${taxId.name === "IEC" ? "An IEC" : "A GST number"} has ${taxId.length} characters. You entered ${g.length}.`);
     if (!shopOk || !gstOk) return;
     setConfirmed(true);
     // Wait for the sections to enable, then take the buyer to the next one.
@@ -205,12 +212,19 @@ export function EnquiryForm({
 
       {/* 1 · Shop */}
       <Section n={1} title="Your shop" subtitle="Tell us who you are. This unlocks the rest of the form." done={unlocked}>
+        <div role="group" aria-label="Number you will give" className="flex flex-wrap gap-2">
+          {(["gst", "iec"] as const).map((t) => (
+            <button key={t} type="button" aria-pressed={taxType === t} onClick={() => taxType !== t && (setTaxType(t), setGst(""), setGstError(""), setConfirmed(false))} className={clsx("rounded-full border px-4 py-1.5 text-sm font-semibold transition-colors", taxType === t ? "border-ink bg-ink text-white" : "border-sand text-ink-soft hover:border-ink")}>
+              {t === "gst" ? "GST number" : "IEC"}
+            </button>
+          ))}
+        </div>
         <div className="grid gap-5 sm:grid-cols-2">
           <Field id={`${uid}-shop`} label="Shop name" required error={err("companyName") ?? (shopError || undefined)}>
             <input {...aria(`${uid}-shop`, "companyName")} aria-invalid={!!(err("companyName") || shopError) || undefined} defaultValue={undefined} value={shopName} onChange={(e) => (setShopName(e.target.value), setShopError(""), setConfirmed(false))} autoComplete="organization" className="field field-soft" placeholder="e.g. Sri Murugan Textiles" />
           </Field>
-          <Field id={`${uid}-gst`} label="GST number" required error={err("gstNumber") ?? (gstError || undefined)} hint="15 characters, e.g. 33ABCDE1234F1Z5">
-            <input {...aria(`${uid}-gst`, "gstNumber")} aria-invalid={!!(err("gstNumber") || gstError) || undefined} defaultValue={undefined} value={gst} onChange={(e) => (setGst(e.target.value.toUpperCase().replace(/s/g, "")), setGstError(""), setConfirmed(false))} maxLength={15} autoCapitalize="characters" autoComplete="off" className="field field-soft uppercase tracking-wide" placeholder="33ABCDE1234F1Z5" />
+          <Field id={`${uid}-gst`} label={taxId.label} required error={err("gstNumber") ?? (gstError || undefined)}>
+            <input {...aria(`${uid}-gst`, "gstNumber")} aria-invalid={!!(err("gstNumber") || gstError) || undefined} defaultValue={undefined} value={gst} onChange={(e) => (setGst(e.target.value.toUpperCase().replace(/\s/g, "")), setGstError(""), setConfirmed(false))} maxLength={taxId.length} autoCapitalize="characters" autoComplete="off" className="field field-soft uppercase tracking-wide" placeholder={taxId.example} />
           </Field>
         </div>
         <div className="flex flex-wrap items-center gap-4 pt-1">

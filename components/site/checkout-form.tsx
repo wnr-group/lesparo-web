@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { CheckoutState } from "@/app/(site)/checkout/actions";
 import { ButtonLink } from "@/components/ui/button";
+import { createSubmissionKeys } from "@/lib/checkout-key";
 import { formatPrice } from "@/lib/format";
 import { quoteShipping, ShippingError } from "@/lib/shipping";
 import { MOBILE_HINT, MOBILE_PATTERN, PIN_HINT, PIN_PATTERN } from "@/lib/validation/contact";
@@ -35,19 +36,46 @@ const PAYMENTS_OFFLINE = [
   ["online_pending", "Pay online", "We will send you a secure payment link after confirming your order."],
 ];
 
-// The order's idempotency key. A random value during prerender is unstable (the build rejects it), so the server
-// snapshot is empty and the browser makes one key per page load, the same for every render.
-let pageKey = "";
-const clientKey = () => (pageKey ||= crypto.randomUUID());
+// Kept outside the component, so a retry after leaving the page and coming back still uses the same key.
+const orderKeys = createSubmissionKeys();
 const noSubscribe = () => () => {};
 
 export type CheckoutPrefill = { customerName?: string; phone?: string; email?: string; addressLine?: string; city?: string; state?: string; postcode?: string };
 
-export function CheckoutForm({ action, onlinePayments = false, prefill = {} }: { action: (s: CheckoutState, fd: FormData) => Promise<CheckoutState>; onlinePayments?: boolean; prefill?: CheckoutPrefill }) {
+type Props = { action: (s: CheckoutState, fd: FormData) => Promise<CheckoutState>; onlinePayments?: boolean; prefill?: CheckoutPrefill };
+
+/**
+ * Next keeps a page's state while the buyer is elsewhere on the site. After an order is saved that would bring them back to the
+ * old confirmation with no way to order again, so the next visit then starts a fresh form. An unsent form is kept, and so is
+ * the confirmation when the browser's Back button returns to it.
+ */
+export function CheckoutForm(props: Props) {
+  // A new id for each visit by a link or a redirect; Back and Forward bring the old one back.
+  const { bfcacheId } = useRouter();
+  const [form, setForm] = useState<{ round: number; savedOn: string | null }>({ round: 0, savedOn: null });
+  if (form.savedOn !== null && form.savedOn !== bfcacheId) setForm({ round: form.round + 1, savedOn: null });
+  return <OrderForm key={form.round} {...props} onSaved={() => setForm((f) => ({ ...f, savedOn: bfcacheId }))} />;
+}
+
+function OrderForm({ action, onlinePayments = false, prefill = {}, onSaved }: Props & { onSaved: () => void }) {
   const router = useRouter();
   const PAYMENTS = onlinePayments ? PAYMENTS_ONLINE : PAYMENTS_OFFLINE;
-  const [state, formAction, pending] = useActionState(action, { status: "idle" } as CheckoutState);
   const cart = useCart();
+  // Done as soon as the server answers, not in an effect: an effect can still be waiting when the buyer clicks away, and would
+  // then run on their next visit and empty the new cart.
+  const [state, formAction, pending] = useActionState(
+    async (previous: CheckoutState, fd: FormData) => {
+      const result = await action(previous, fd);
+      if (result.status === "success" || result.status === "placed") {
+        orderKeys.done();
+        onSaved();
+        // An online order keeps its cart until the payment is confirmed (see payment-status.tsx).
+        if (result.status === "success") cart.clear();
+      }
+      return result;
+    },
+    { status: "idle" } as CheckoutState,
+  );
   const [pin, setPin] = useState(prefill.postcode ?? "");
   // A display estimate only: the server works the delivery charge out again when the order is placed.
   let quote: ReturnType<typeof quoteShipping> | null = null;
@@ -58,17 +86,17 @@ export function CheckoutForm({ action, onlinePayments = false, prefill = {} }: {
     // Say why only once a whole PIN has been typed, not on every keystroke.
     if (err instanceof ShippingError && pin.replace(/\s/g, "").length >= 6) pinProblem = err.message;
   }
-  const key = useSyncExternalStore(noSubscribe, clientKey, () => "");
+  // The key is made when the order is sent, from what is being sent. Submitting needs JavaScript, so wait until it is running.
+  const ready = useSyncExternalStore(noSubscribe, () => true, () => false);
+  const submit = (fd: FormData) => {
+    fd.set("idempotencyKey", orderKeys.keyFor(fd));
+    formAction(fd);
+  };
   const statusRef = useRef<HTMLDivElement>(null);
-  const cleared = useRef(false);
   const pushed = useRef(false);
   const f = state.status === "error" ? state.fields : {};
 
   useEffect(() => {
-    if (state.status === "success" && !cleared.current) {
-      cleared.current = true;
-      cart.clear();
-    }
     // The order is saved; its confirmation page shows the details and, for online orders, takes the payment.
     if (state.status === "placed" && !pushed.current) {
       pushed.current = true;
@@ -117,8 +145,7 @@ export function CheckoutForm({ action, onlinePayments = false, prefill = {} }: {
   const input = "field h-12";
 
   return (
-    <form action={formAction} className="mt-10 grid gap-10 lg:grid-cols-[1fr_22rem] lg:gap-14">
-      <input type="hidden" name="idempotencyKey" value={key} />
+    <form action={submit} className="mt-10 grid gap-10 lg:grid-cols-[1fr_22rem] lg:gap-14">
       <input type="hidden" name="items" value={items} />
       <div aria-hidden className="absolute -left-[9999px]">
         <label>
@@ -233,7 +260,7 @@ export function CheckoutForm({ action, onlinePayments = false, prefill = {} }: {
           <span className="tabular-nums">{formatPrice(cart.subtotal + (quote?.total ?? 0), currency)}</span>
         </p>
         <p className="mt-2 text-xs text-muted">Final prices and delivery are confirmed from our current price list when your order is placed. The total includes delivery once you enter your PIN code.</p>
-        <button type="submit" disabled={pending || !key} className="mt-6 inline-flex h-13 w-full items-center justify-center gap-2 rounded-full bg-indigo font-semibold text-white transition-colors hover:bg-indigo-deep disabled:opacity-60">
+        <button type="submit" disabled={pending || !ready} className="mt-6 inline-flex h-13 w-full items-center justify-center gap-2 rounded-full bg-indigo font-semibold text-white transition-colors hover:bg-indigo-deep disabled:opacity-60">
           {pending && <Loader2 className="size-4 animate-spin" aria-hidden />}
           {pending ? "Placing order…" : "Place order"}
         </button>

@@ -7,7 +7,7 @@ import { ImageManager, ProductEditor } from "@/components/admin/product-editor";
 import { formatDate, PageHeader, Panel } from "@/components/admin/ui";
 import { buttonClass } from "@/components/ui/button";
 import { Alert, Badge } from "@/components/ui/primitives";
-import { getStaffSession } from "@/lib/auth/staff";
+import { getStaffSession, requireStaffPage } from "@/lib/auth/staff";
 import { jsonStrings } from "@/lib/catalogue/queries";
 import { requestDb } from "@/lib/db";
 import { publicMediaUrl } from "@/lib/storage";
@@ -15,6 +15,7 @@ import { deleteProduct, saveProduct, setArchived, updateImage, uploadImages } fr
 import { categoryOptions } from "../shared";
 
 export default async function EditProductPage(props: PageProps<"/admin/products/[id]">) {
+  await requireStaffPage();
   const { id } = await props.params;
   const sp = await props.searchParams;
   if (!z.uuid().safeParse(id).success) notFound();

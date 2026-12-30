@@ -5,7 +5,7 @@ import { offeredSizes } from "@/lib/catalogue/size-price";
 import { ActionForm, FieldError } from "@/components/admin/forms";
 import { formatDate, PageHeader, Panel, Table } from "@/components/admin/ui";
 import { Alert, Badge } from "@/components/ui/primitives";
-import { getStaffSession } from "@/lib/auth/staff";
+import { getStaffSession, requireStaffPage } from "@/lib/auth/staff";
 import { jsonStrings } from "@/lib/catalogue/queries";
 import { requestDb } from "@/lib/db";
 import { liveQuantities, stockInfo } from "@/lib/inventory/status";
@@ -14,6 +14,7 @@ import { saveStock } from "../actions";
 const REASONS: Record<string, string> = { initial: "Initial count", adjustment: "Adjustment", order: "Retail order", order_cancelled: "Order cancelled" };
 
 export default async function ProductInventoryPage(props: PageProps<"/admin/inventory/[id]">) {
+  await requireStaffPage();
   const { id } = await props.params;
   if (!z.uuid().safeParse(id).success) notFound();
   const db = await requestDb();

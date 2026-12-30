@@ -8,6 +8,7 @@ import { requestDb } from "@/lib/db";
 import { loadBuyers, type Audience } from "@/lib/services/buyers";
 import type { EnquiryStatus } from "@/lib/validation/enquiry";
 import { ORDER_STATUS_LABELS, type OrderStatus } from "@/lib/validation/order";
+import { requireStaffPage } from "@/lib/auth/staff";
 
 type Stat = { label: string; value: number; href: string };
 
@@ -27,6 +28,7 @@ function Stats({ stats, audience }: { stats: Stat[]; audience?: Audience }) {
 }
 
 export default async function DashboardPage() {
+  await requireStaffPage();
   const db = await requestDb();
 
   const [published, drafts, categories, newOrders, toShip, newEnquiries, awaiting, orders, enquiries, buyers] = await Promise.all([
