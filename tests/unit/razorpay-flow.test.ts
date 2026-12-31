@@ -181,7 +181,7 @@ describe("creating the Razorpay order", () => {
 });
 
 describe("payment emails", () => {
-  it("sends the payment received email once, and no second order email", async () => {
+  it("sends the order and payment received emails once, only after the payment is captured", async () => {
     const { order, number, token } = await makeOrder();
     const s = await start(number, token);
     const input = verifyInput(number, token, s, capture(s));
@@ -189,7 +189,7 @@ describe("payment emails", () => {
     await svc.verifyCheckoutPayment(input, client(), gw);
     await svc.verifyCheckoutPayment(input, client(), gw);
     expect(mail.notifyPaymentSuccess.mock.calls).toEqual([[order.id]]);
-    expect(mail.notifyOrderPlaced).not.toHaveBeenCalled();
+    expect(mail.notifyOrderPlaced.mock.calls).toEqual([[order.id]]);
     expect(mail.notifyPaymentFailed).not.toHaveBeenCalled();
   });
 
@@ -201,6 +201,7 @@ describe("payment emails", () => {
     await svc.syncPayments(order.id, gw);
     expect(mail.notifyPaymentFailed).toHaveBeenCalledWith(order.id, p.id);
     expect(mail.notifyPaymentSuccess).not.toHaveBeenCalled();
+    expect(mail.notifyOrderPlaced).not.toHaveBeenCalled();
   });
 });
 

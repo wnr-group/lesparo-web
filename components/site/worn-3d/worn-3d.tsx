@@ -4,7 +4,7 @@ import { ZoomOut } from "lucide-react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import "./worn-3d.css";
 
 const Viewer = dynamic(() => import("@/components/site/spotlight-hero/garment-3d-premium"), { ssr: false });
@@ -68,6 +68,20 @@ export function Worn3D() {
   const active = points.find((x) => x.key === picked);
   const [view, setView] = useState<{ id: string; n: number; az: number; zoom: number; aimY: number } | null>(null);
   const [resetKey, setResetKey] = useState(0);
+  // The 3D viewer and its model are several megabytes: nothing is fetched until its box is about to be seen.
+  const stage = useRef<HTMLDivElement>(null);
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    const el = stage.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      setNear(true);
+      io.disconnect();
+    }, { rootMargin: "100px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
   const pick = (key: string) => {
     const x = points.find((q) => q.key === key);
     if (!x) return;
@@ -96,8 +110,13 @@ export function Worn3D() {
           ))}
         </div>
         <div className="w3-body">
-        <div className="w3-model">
-          <Viewer key={piece.id} src={`/models/${piece.id}.glb`} label={piece.name} poster={piece.poster} controls={false} points={points} activeKey={picked} onPick={pick} view={view} mark={"mark" in piece ? piece.mark : undefined} onGrab={() => setView(null)} resetKey={resetKey} />
+        <div ref={stage} className="w3-model">
+          {near ? (
+            <Viewer key={piece.id} src={`/models/${piece.id}.glb`} label={piece.name} poster={piece.poster} controls={false} points={points} activeKey={picked} onPick={pick} view={view} mark={"mark" in piece ? piece.mark : undefined} onGrab={() => setView(null)} resetKey={resetKey} />
+          ) : (
+            // eslint-disable-next-line @next/next/no-img-element -- the same still picture the viewer shows while loading
+            <img src={piece.poster} alt={piece.name} loading="lazy" className="size-full object-contain" />
+          )}
           <button type="button" className="w3-zoom" aria-label="Zoom out" title="Zoom out" onClick={zoomOut}>
             <ZoomOut size={18} aria-hidden />
           </button>

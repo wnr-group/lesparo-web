@@ -157,11 +157,11 @@ export function HeroDepth({ slides, hold, look }: { slides: BannerSlide[]; /** A
               {/* 1. the photograph (portrait crop on phones) */}
               {d.brand ? (
                 // The client's artwork, whole. The file has spare soft backdrop above and below, so trimming to the banner shape never reaches the design.
-                <Image src={s.image + BRAND_VERSION} alt={on ? s.alt : ""} fill priority={n === 0} unoptimized sizes="(min-width:1024px) 100vw, 0px" className="hidden object-cover lg:block" />
+                <Image src={s.image + BRAND_VERSION} alt={on ? s.alt : ""} fill fetchPriority={n === 0 ? "high" : "auto"} unoptimized sizes="(min-width:1024px) 100vw, 0px" className="hidden object-cover lg:block" />
               ) : (
-                <Image src={s.image} unoptimized={d.full} alt={on ? s.alt : ""} fill priority={n === 0} sizes="(min-width:1024px) 100vw, 0px" className="hidden object-cover lg:block" style={{ objectPosition: d.focus ?? s.focus }} />
+                <Image src={s.image} unoptimized={d.full} alt={on ? s.alt : ""} fill fetchPriority={n === 0 ? "high" : "auto"} sizes="(min-width:1024px) 100vw, 0px" className="hidden object-cover lg:block" style={{ objectPosition: d.focus ?? s.focus }} />
               )}
-              <Image src={d.brand ? phoneSrc + BRAND_VERSION : phoneSrc} alt={on ? s.alt : ""} fill priority={n === 0} sizes="(min-width:1024px) 0px, 100vw" className={`lg:hidden ${s.imagePhone || art ? "object-cover" : "object-contain"}`} />
+              <Image src={d.brand ? phoneSrc + BRAND_VERSION : phoneSrc} alt={on ? s.alt : ""} fill fetchPriority={n === 0 ? "high" : "auto"} sizes="(min-width:1024px) 0px, 100vw" className={`lg:hidden ${s.imagePhone || art ? "object-cover" : "object-contain"}`} />
 
               {/* Phones and tablets: the headline sits on the picture itself, in the clear space above the people. */}
               {d.boxes.length > 0 && (() => {

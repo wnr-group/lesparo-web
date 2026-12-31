@@ -1,4 +1,4 @@
-import { Bodoni_Moda, Cormorant_Garamond, Jost, Josefin_Sans, Kaushan_Script, Lexend_Zetta, Marcellus, Montserrat, Outfit, Water_Brush } from "next/font/google";
+import { Cormorant_Garamond, Jost, Kaushan_Script, Lexend_Zetta, Marcellus, Montserrat, Outfit, Water_Brush } from "next/font/google";
 import type { BannerLook } from "./banner-look";
 
 /**
@@ -6,12 +6,10 @@ import type { BannerLook } from "./banner-look";
  * thin spaced capitals), in the spirit of the client's reference pictures but not copies of them. No card and no button.
  * Banners without an entry here use the base style.
  */
-const bodoni = Bodoni_Moda({ subsets: ["latin"], weight: ["600", "700"], display: "swap" });
 const brush = Water_Brush({ subsets: ["latin"], weight: "400", display: "swap" });
 const zetta = Lexend_Zetta({ subsets: ["latin"], weight: ["200", "800"], display: "swap" });
 const mont = Montserrat({ subsets: ["latin"], weight: ["300", "400"], display: "swap" });
 const classic = Marcellus({ subsets: ["latin"], weight: "400", display: "swap" });
-const josefin = Josefin_Sans({ subsets: ["latin"], weight: ["300", "500"], display: "swap" });
 const corm = Cormorant_Garamond({ subsets: ["latin"], weight: ["500", "700"], display: "swap" });
 const jost = Jost({ subsets: ["latin"], weight: ["300", "400"], display: "swap" });
 const kaushan = Kaushan_Script({ subsets: ["latin"], weight: "400", display: "swap" });

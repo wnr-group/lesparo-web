@@ -28,11 +28,12 @@ describe("checkout and accounts", () => {
     expect(placeOrder).not.toHaveBeenCalled();
   });
 
-  it("sends the order received email as soon as an online order is placed", async () => {
+  it("sends no order email when an online order is only placed, before any payment", async () => {
     const { placeOrderAction } = await import("@/app/(site)/checkout/actions");
     customer = { id: crypto.randomUUID() };
     placeOrder.mockResolvedValue({ ok: true, orderId: "o1", created: true, paymentMethod: "razorpay", accessToken: "t", orderNumber: "ORD-1" });
     await placeOrderAction({ status: "idle" }, orderForm());
-    expect(notifyOrderPlaced).toHaveBeenCalledWith("o1");
+    expect(placeOrder).toHaveBeenCalled();
+    expect(notifyOrderPlaced).not.toHaveBeenCalled();
   });
 });

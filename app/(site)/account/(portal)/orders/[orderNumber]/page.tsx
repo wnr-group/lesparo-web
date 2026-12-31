@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Check } from "lucide-react";
 import { notFound } from "next/navigation";
 import { OrderStatusBadge, PaymentStatusBadge, dateOnly } from "@/components/account/status";
+import { CancelOrder } from "@/components/site/cancel-order";
 import { VariantLine } from "@/components/site/variant-line";
 import { splitItemName } from "@/lib/catalogue/product-colours";
 import { ButtonLink } from "@/components/ui/button";
@@ -32,6 +33,9 @@ export default async function OrderDetailPage(props: PageProps<"/account/orders/
   const method = PAYMENT_METHODS[order.payment_method as keyof typeof PAYMENT_METHODS] ?? order.payment_method;
   const canPay = order.payment_method === "razorpay" && !!order.access_token && ["pending", "failed"].includes(order.payment_status) && !cancelled;
 
+  // The same rule the server applies: an order nobody has paid for, not yet picked up by staff.
+  const canCancel = !!order.access_token && order.status === "new" && ["pending", "failed"].includes(order.payment_status);
+
   return (
     <div className="space-y-8">
       <header>
@@ -58,10 +62,13 @@ export default async function OrderDetailPage(props: PageProps<"/account/orders/
         </ol>
       )}
 
-      {canPay && (
-        <div className="flex flex-wrap items-center justify-between gap-3 border border-sun bg-sun-50 p-5">
-          <p className="text-sm font-medium">This order is waiting for payment.</p>
-          <ButtonLink href={`/checkout/status?o=${encodeURIComponent(order.order_number)}&t=${encodeURIComponent(order.access_token!)}`}>Pay now</ButtonLink>
+      {(canPay || canCancel) && (
+        <div className="border border-sun bg-sun-50 p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm font-medium">This order is waiting for payment.</p>
+            {canPay && <ButtonLink href={`/checkout/status?o=${encodeURIComponent(order.order_number)}&t=${encodeURIComponent(order.access_token!)}`}>Pay now</ButtonLink>}
+          </div>
+          {canCancel && <CancelOrder orderNumber={order.order_number} token={order.access_token!} />}
         </div>
       )}
 

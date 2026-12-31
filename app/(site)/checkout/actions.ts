@@ -49,10 +49,12 @@ export async function placeOrderAction(_prev: CheckoutState, fd: FormData): Prom
   if (!result.ok) return { status: "error", message: result.message, fields: {} };
   // Confirmation email (deduplicated per order, so a double submit sends one).
   if (result.orderId && result.created) {
-    // "Order received" goes now; the payment emails follow from lib/services/payments.ts.
-    notifyOrderPlaced(result.orderId);
-    // The WhatsApp message for an online order still waits for the payment.
-    if (result.paymentMethod !== "razorpay") notifyWhatsapp("order_placed", result.orderId);
+    // An online order is not announced until its payment is captured (lib/services/payments.ts): a buyer who closes the
+    // payment window hears nothing.
+    if (result.paymentMethod !== "razorpay") {
+      notifyOrderPlaced(result.orderId);
+      notifyWhatsapp("order_placed", result.orderId);
+    }
     // Units were just taken or held: refresh the cached shop pages so "Only N left" tags are current.
     updateTag(CATALOGUE_TAG);
   }
