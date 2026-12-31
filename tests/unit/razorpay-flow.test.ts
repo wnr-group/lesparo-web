@@ -9,9 +9,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { GatewayPayment } from "@/lib/payments/core";
-import { GatewayRejected, type GatewayRefund, type RazorpayGateway } from "@/lib/payments/razorpay";
+import type { GatewayRefund, RazorpayGateway } from "@/lib/payments/razorpay";
 
 vi.mock("server-only", () => ({}));
+const mail = vi.hoisted(() => ({ notifyOrderPlaced: vi.fn(), notifyPaymentSuccess: vi.fn(), notifyPaymentFailed: vi.fn() }));
+vi.mock("@/lib/email/notifications", () => mail);
 
 const KEY_SECRET = "test_key_secret_not_real";
 const WEBHOOK_SECRET = "test_webhook_secret_not_real";
@@ -45,18 +47,10 @@ class FakeGateway implements RazorpayGateway {
     return [...this.payments.values()].filter((p) => p.order_id === orderId);
   }
   refunds = new Map<string, GatewayRefund>();
-  refundCalls = 0;
-  /** ok: Razorpay accepts it. reject: a 4xx. timeout: no answer (outcome unknown). */
-  refundMode: "ok" | "reject" | "timeout" | "timeout-but-created" = "ok";
-  refundStatus = "pending";
-  async createRefund(paymentId: string, input: { amount: number; receipt: string; notes: Record<string, string> }) {
-    this.refundCalls++;
-    if (this.refundMode === "reject") throw new GatewayRejected("The refund amount is greater than the amount captured.");
-    if ([...this.refunds.values()].some((r) => r.payment_id === paymentId && r.receipt === input.receipt)) throw new GatewayRejected("Duplicate receipt.");
-    const r: GatewayRefund = { id: `rfnd_${randomUUID().slice(0, 10)}`, payment_id: paymentId, amount: input.amount, status: this.refundStatus, receipt: input.receipt, notes: input.notes };
-    if (this.refundMode === "timeout") throw new Error("timeout");
+  /** A refund staff made in the Razorpay Dashboard. */
+  dashboardRefund(paymentId: string, amount: number, status = "processed") {
+    const r: GatewayRefund = { id: `rfnd_${randomUUID().slice(0, 10)}`, payment_id: paymentId, amount, status };
     this.refunds.set(r.id, r);
-    if (this.refundMode === "timeout-but-created") throw new Error("timeout");
     return r;
   }
   failFetchRefunds = false;
@@ -186,6 +180,30 @@ describe("creating the Razorpay order", () => {
   });
 });
 
+describe("payment emails", () => {
+  it("sends the payment received email once, and no second order email", async () => {
+    const { order, number, token } = await makeOrder();
+    const s = await start(number, token);
+    const input = verifyInput(number, token, s, capture(s));
+    vi.clearAllMocks();
+    await svc.verifyCheckoutPayment(input, client(), gw);
+    await svc.verifyCheckoutPayment(input, client(), gw);
+    expect(mail.notifyPaymentSuccess.mock.calls).toEqual([[order.id]]);
+    expect(mail.notifyOrderPlaced).not.toHaveBeenCalled();
+    expect(mail.notifyPaymentFailed).not.toHaveBeenCalled();
+  });
+
+  it("sends the payment failed email when an attempt fails", async () => {
+    const { order, number, token } = await makeOrder();
+    const s = await start(number, token);
+    const p = capture(s, { status: "failed" });
+    vi.clearAllMocks();
+    await svc.syncPayments(order.id, gw);
+    expect(mail.notifyPaymentFailed).toHaveBeenCalledWith(order.id, p.id);
+    expect(mail.notifyPaymentSuccess).not.toHaveBeenCalled();
+  });
+});
+
 describe("verifying the checkout callback", () => {
   it("marks the order paid only after a valid signature and a captured payment of the right amount", async () => {
     const { order, number, token } = await makeOrder();
@@ -247,7 +265,7 @@ describe("verifying the checkout callback", () => {
     expect(await svc.verifyCheckoutPayment(verifyInput(number, "y".repeat(24), s, p), client(), gw)).toMatchObject({ ok: false });
   });
 
-  it("keeps an authorized-but-not-captured payment as verifying, not paid", async () => {
+  it("keeps an authorized payment as verifying, not paid, until it is captured", async () => {
     const { order, number, token } = await makeOrder();
     const s = await start(number, token);
     const p = capture(s, { status: "authorized" });
@@ -294,7 +312,7 @@ describe("verifying the checkout callback", () => {
 describe("webhooks", () => {
   const send = (event: string, payment: GatewayPayment, eventId = `evt_${randomUUID().slice(0, 8)}`, secret = WEBHOOK_SECRET) => {
     const body = JSON.stringify({ event, payload: { payment: { entity: { ...payment, method: "upi" } } } });
-    return svc.processWebhook(body, createHmac("sha256", secret).update(body).digest("hex"), eventId);
+    return svc.processWebhook(body, createHmac("sha256", secret).update(body).digest("hex"), eventId, gw);
   };
 
   it("rejects a bad signature without touching the order", async () => {
@@ -405,10 +423,10 @@ describe("staff reconcile", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Cancellation racing a payment, inventory, safeToCancelOrder, refunds
+// Holds, payment, cancellation and recovery, without any scheduled job
 // ---------------------------------------------------------------------------
 
-describe("cancellation, payment and stock", () => {
+describe("stock holds", () => {
   type Orders = typeof import("@/lib/services/orders");
   type Life = typeof import("@/lib/services/order-lifecycle");
   let orders: Orders;
@@ -418,147 +436,298 @@ describe("cancellation, payment and stock", () => {
     life = await import("@/lib/services/order-lifecycle");
   });
 
-  const stockOf = async (productId: string) => (await prisma.productStock.findUniqueOrThrow({ where: { product_id_size: { product_id: productId, size: "M" } } })).quantity;
-  async function stockedOrder(quantity = 2, initial = 10) {
+  async function product(initial = 10) {
     const p = await prisma.product.create({ data: { name: `P ${randomUUID().slice(0, 5)}`, slug: `p-${randomUUID()}`, is_published: true, retail_enabled: true, price: 500, sizes: ["M"], track_inventory: true, low_stock_threshold: 1 } });
     await prisma.productStock.create({ data: { product_id: p.id, size: "M", quantity: initial } });
-    const r = await orders.placeOrder({ idempotencyKey: randomUUID(), customerName: "Test Buyer", email: "b@example.com", phone: "9000000000", addressLine: "1 Test Street", city: "Erode", state: "Tamil Nadu", postcode: "638001", notes: null, paymentMethod: "razorpay", items: [{ productId: p.id, size: "M", quantity }] } as never, client());
-    if (!r.ok || !r.orderId || !r.accessToken) throw new Error("order failed");
-    return { productId: p.id, orderId: r.orderId, number: r.orderNumber, token: r.accessToken, initial, quantity };
+    return p.id;
   }
-  /** Makes the order overdue and runs the cancellation job on it, the way the job route does. */
-  const cancelNow = async (orderId: string, safe?: (id: string) => Promise<boolean>) => {
-    await prisma.retailOrder.update({ where: { id: orderId }, data: { payment_due_at: new Date(Date.now() - 60_000) } });
-    return life.expireUnpaidOrders(new Date(), 50, safe);
+  const buy = (productId: string, quantity = 1) =>
+    orders.placeOrder({ idempotencyKey: randomUUID(), customerName: "Test Buyer", email: "b@example.com", phone: "9000000000", addressLine: "1 Test Street", city: "Erode", state: "Tamil Nadu", postcode: "638001", notes: null, paymentMethod: "razorpay", items: [{ productId, size: "M", quantity }] } as never, client());
+  async function order(productId: string, quantity = 1) {
+    const r = await buy(productId, quantity);
+    if (!r.ok || !r.orderId || !r.accessToken) throw new Error("order failed");
+    return { orderId: r.orderId, number: r.orderNumber, token: r.accessToken };
+  }
+  const onHand = async (productId: string) => (await prisma.productStock.findUniqueOrThrow({ where: { product_id_size: { product_id: productId, size: "M" } } })).quantity;
+  const holds = (orderId: string) => prisma.stockReservation.findMany({ where: { order_id: orderId }, orderBy: { created_at: "asc" } });
+  const sales = (orderId: string) => prisma.stockMovement.count({ where: { order_id: orderId, reason: "order" } });
+  /** The 30 minutes and the grace after them have passed (and Razorpay was not asked recently). */
+  async function lapse(orderId: string, ago = 5 * 60_000) {
+    const past = new Date(Date.now() - ago);
+    await prisma.retailOrder.update({ where: { id: orderId }, data: { payment_due_at: past, gateway_checked_at: null } });
+    await prisma.stockReservation.updateMany({ where: { order_id: orderId, status: "active" }, data: { expires_at: past } });
+  }
+  const hook = (event: string, p: GatewayPayment) => {
+    const body = JSON.stringify({ event, payload: { payment: { entity: p } } });
+    return svc.processWebhook(body, createHmac("sha256", WEBHOOK_SECRET).update(body).digest("hex"), `evt_${randomUUID()}`, gw);
   };
-  const releasedCount = (orderId: string) => prisma.stockMovement.count({ where: { order_id: orderId, reason: "order_cancelled" } });
+  const audits = (orderId: string, action: string) => prisma.orderAudit.count({ where: { order_id: orderId, action } });
 
-  it("a payment captured after cancellation is flagged refund_due, refunded in full, and never treated as a sale", async () => {
-    const o = await stockedOrder();
+  it("an authorized payment keeps the order: it cannot be cancelled", async () => {
+    const id = await product(1);
+    const o = await order(id);
     const s = await start(o.number, o.token);
-    await cancelNow(o.orderId);
-    expect(await stockOf(o.productId)).toBe(o.initial); // units went back once
-    const p = capture(s);
-    const res = await svc.verifyCheckoutPayment(verifyInput(o.number, o.token, s, p), client(), gw);
-    expect(res).toMatchObject({ ok: true, paymentStatus: "refund_due" });
-    const after = await row(o.orderId);
-    expect(after).toMatchObject({ status: "cancelled", payment_status: "refund_due" });
-    expect(after.payment_status).not.toBe("paid");
-    // the server started the full refund itself
-    expect(gw.refundCalls).toBe(1);
-    const refunds = await prisma.refund.findMany({ where: { order_id: o.orderId } });
-    expect(refunds).toHaveLength(1);
-    expect(refunds[0]).toMatchObject({ amount: s.amount, requested_by: "system", status: "processing" });
-    // stock was not released or allocated again
-    expect(await stockOf(o.productId)).toBe(o.initial);
-    expect(await releasedCount(o.orderId)).toBe(1);
-    // an audit entry says what happened
-    expect(await prisma.orderAudit.count({ where: { order_id: o.orderId, action: "payment_after_cancel" } })).toBe(1);
+    capture(s, { status: "authorized" }); // no webhook or callback has reached the site yet
+    expect(await life.cancelUnpaidOrder(o.orderId, "customer", gw)).toMatchObject({ ok: false });
+    expect((await row(o.orderId)).payment_status).toBe("verifying");
   });
 
-  it("the same late capture arriving again by webhook changes nothing and refunds once", async () => {
-    const o = await stockedOrder();
+  it("an unpaid order from before holds, whose unit was already taken, can still be paid", async () => {
+    const id = await product(1);
+    const o = await order(id);
+    // As the old code left it: the unit off the shelf, an "order" movement, no hold.
+    await prisma.stockReservation.deleteMany({ where: { order_id: o.orderId } });
+    await prisma.productStock.update({ where: { product_id_size: { product_id: id, size: "M" } }, data: { quantity: 0 } });
+    await prisma.stockMovement.create({ data: { product_id: id, size: "M", delta: -1, quantity_after: 0, reason: "order", order_id: o.orderId } });
     const s = await start(o.number, o.token);
-    await cancelNow(o.orderId);
+    await hook("payment.captured", capture(s));
+    expect((await row(o.orderId)).payment_status).toBe("paid");
+    expect(await onHand(id)).toBe(0);
+    expect(await sales(o.orderId)).toBe(1);
+  });
+
+  it("placing an order holds the unit without taking it off the shelf, and only one of two buyers gets the last one", async () => {
+    const id = await product(1);
+    const [a, b] = await Promise.all([buy(id), buy(id)]);
+    expect([a.ok, b.ok].filter(Boolean)).toHaveLength(1);
+    expect(await onHand(id)).toBe(1);
+    expect(await prisma.stockReservation.count({ where: { product_id: id, status: "active" } })).toBe(1);
+  });
+
+  it("a captured payment takes the units off stock, once", async () => {
+    const id = await product(5);
+    const o = await order(id, 2);
+    const s = await start(o.number, o.token);
     const p = capture(s);
-    const body = JSON.stringify({ event: "payment.captured", payload: { payment: { entity: { ...p, method: "upi" } } } });
-    const sig = createHmac("sha256", WEBHOOK_SECRET).update(body).digest("hex");
-    await svc.processWebhook(body, sig, "evt_late_1", gw);
-    await svc.processWebhook(body, sig, "evt_late_2", gw); // a different event id for the same payment
-    await svc.verifyCheckoutPayment(verifyInput(o.number, o.token, s, p), client(), gw);
+    const input = verifyInput(o.number, o.token, s, p);
+    const results = await Promise.all([svc.verifyCheckoutPayment(input, client(), gw), hook("payment.captured", p), svc.verifyCheckoutPayment(input, client(), gw)]);
+    expect(results[0]).toMatchObject({ ok: true });
+    await hook("order.paid", p);
+    expect((await row(o.orderId)).payment_status).toBe("paid");
+    expect(await onHand(id)).toBe(3);
+    expect(await sales(o.orderId)).toBe(1);
+    expect((await holds(o.orderId)).map((h) => h.status)).toEqual(["sold"]);
+  });
+
+  it("the payment window is told to close when the hold ends, and is not opened with under a minute left", async () => {
+    const id = await product(1);
+    const o = await order(id);
+    const s = await start(o.number, o.token);
+    expect(s.timeoutSeconds).toBeGreaterThan(29 * 60);
+    expect(s.timeoutSeconds).toBeLessThanOrEqual(30 * 60);
+    await prisma.retailOrder.update({ where: { id: o.orderId }, data: { payment_due_at: new Date(Date.now() + 5 * 60_000) } });
+    expect((await start(o.number, o.token)).timeoutSeconds).toBeLessThanOrEqual(5 * 60);
+    await prisma.retailOrder.update({ where: { id: o.orderId }, data: { payment_due_at: new Date(Date.now() + 20_000) } });
+    expect(await svc.createPaymentSession(o.number, o.token, client(), gw)).toMatchObject({ ok: false, status: 409 });
+    expect((await holds(o.orderId)).map((h) => h.status)).toEqual(["active"]);
+  });
+
+  it("an opened window keeps its hold for a short grace after the time is up", async () => {
+    const id = await product(1);
+    const o = await order(id);
+    await start(o.number, o.token);
+    await lapse(o.orderId, 60_000);
+    expect(await life.releaseDueHolds({ productIds: [id] }, gw)).toBe(0);
+    expect(await svc.createPaymentSession(o.number, o.token, client(), gw)).toMatchObject({ ok: false, status: 409 });
+    expect((await buy(id)).ok).toBe(false);
+    await lapse(o.orderId);
+    expect(await life.releaseDueHolds({ productIds: [id] }, gw)).toBe(1);
+    expect((await buy(id)).ok).toBe(true);
+  });
+
+  it("a failed payment keeps the hold for the retry, so nobody else can buy the unit meanwhile", async () => {
+    const id = await product(1);
+    const o = await order(id);
+    const s = await start(o.number, o.token);
+    await hook("payment.failed", capture(s, { status: "failed" })); // the Razorpay window stays open for another try
+    expect((await holds(o.orderId)).map((h) => h.status)).toEqual(["active"]);
+    expect((await buy(id)).ok).toBe(false);
+    await hook("payment.captured", capture(s));
+    expect((await row(o.orderId)).payment_status).toBe("paid");
+    expect(await onHand(id)).toBe(0);
+    expect(await audits(o.orderId, "paid_without_stock")).toBe(0);
+  });
+
+  it("an earlier failure does not release the hold while a retry window is open", async () => {
+    const id = await product(1);
+    const o = await order(id);
+    const s = await start(o.number, o.token);
+    const failed = capture(s, { status: "failed" });
+    await hook("payment.failed", failed);
+    await start(o.number, o.token); // a new window
+    await prisma.retailOrder.update({ where: { id: o.orderId }, data: { gateway_checked_at: null } });
+    await life.recoverOrder(o.orderId, gw); // someone opens the order page
+    await hook("payment.failed", failed); // and the old failure is delivered late
+    expect((await holds(o.orderId)).map((h) => h.status)).toEqual(["active"]);
+    expect((await buy(id)).ok).toBe(false);
+  });
+
+  it("after a failed payment the unit is freed once the time to pay has run out, or on cancelling", async () => {
+    const id = await product(2);
+    const late = await order(id);
+    const gone = await order(id);
+    for (const o of [late, gone]) await hook("payment.failed", capture(await start(o.number, o.token), { status: "failed" }));
+    await lapse(late.orderId);
+    expect(await life.releaseDueHolds({ productIds: [id] }, gw)).toBe(1);
+    expect(await life.cancelUnpaidOrder(gone.orderId, "customer", gw)).toMatchObject({ ok: true });
+    expect((await buy(id, 2)).ok).toBe(true);
+  });
+
+  it("money that arrives for a cancelled order is marked for refund, not sold", async () => {
+    const id = await product(1);
+    const o = await order(id);
+    const s = await start(o.number, o.token);
+    expect(await life.cancelUnpaidOrder(o.orderId, "customer", gw)).toMatchObject({ ok: true });
+    await hook("payment.captured", capture(s));
     expect((await row(o.orderId)).payment_status).toBe("refund_due");
-    expect(await prisma.refund.count({ where: { order_id: o.orderId } })).toBe(1);
-    expect(gw.refundCalls).toBe(1);
+    expect(await onHand(id)).toBe(1);
   });
 
-  it("cancellation and capture at the same moment never leave a cancelled order that is plainly paid", async () => {
-    const outcomes = new Set<string>();
-    for (let i = 0; i < 12; i++) {
-      const o = await stockedOrder();
+  it("a hold whose payment was never opened stops counting by itself", async () => {
+    const id = await product(1);
+    const o = await order(id);
+    expect((await buy(id)).ok).toBe(false);
+    await lapse(o.orderId);
+    expect((await buy(id)).ok).toBe(true); // no job, no check: the sum simply ignores it
+  });
+
+  it("an opened but abandoned payment is freed on the next visit, after asking Razorpay", async () => {
+    const id = await product(1);
+    const o = await order(id);
+    await start(o.number, o.token);
+    await lapse(o.orderId);
+    expect((await buy(id)).ok).toBe(false); // nobody has asked Razorpay yet
+    expect(await life.releaseDueHolds({ productIds: [id] }, gw)).toBe(1);
+    expect((await buy(id)).ok).toBe(true);
+  });
+
+  it("keeps the hold while Razorpay cannot be reached", async () => {
+    const id = await product(1);
+    const o = await order(id);
+    await start(o.number, o.token);
+    await lapse(o.orderId);
+    gw.failFetchOrder = true;
+    expect(await life.releaseDueHolds({ productIds: [id] }, gw)).toBe(0);
+    expect(await life.cancelUnpaidOrder(o.orderId, "customer", gw)).toMatchObject({ ok: false });
+    expect((await buy(id)).ok).toBe(false);
+  });
+
+  it("a UPI payment pending for hours keeps the unit: no release, no second payment, no cancel", async () => {
+    const id = await product(1);
+    const o = await order(id);
+    const s = await start(o.number, o.token);
+    capture(s, { status: "created" });
+    await lapse(o.orderId);
+    await prisma.retailOrder.update({ where: { id: o.orderId }, data: { payment_due_at: new Date(Date.now() - 10 * 3_600_000) } });
+    expect(await life.releaseDueHolds({ productIds: [id] }, gw)).toBe(0);
+    expect((await buy(id)).ok).toBe(false);
+    expect(await svc.createPaymentSession(o.number, o.token, client(), gw)).toEqual({ ok: true, alreadyPaid: true });
+    expect(await life.cancelUnpaidOrder(o.orderId, "admin", gw)).toMatchObject({ ok: false, message: expect.stringContaining("processed") });
+    expect((await row(o.orderId)).payment_status).toBe("verifying");
+  });
+
+  it("a payment that arrives after the hold ran out is sold if the unit is still there", async () => {
+    const id = await product(1);
+    const o = await order(id);
+    const s = await start(o.number, o.token);
+    await lapse(o.orderId);
+    await life.releaseDueHolds({ productIds: [id] }, gw);
+    await hook("payment.captured", capture(s));
+    expect((await row(o.orderId)).payment_status).toBe("paid");
+    expect(await onHand(id)).toBe(0);
+  });
+
+  it("and is flagged for staff if the unit has gone to someone else, without making stock negative", async () => {
+    const id = await product(1);
+    const late = await order(id);
+    const s = await start(late.number, late.token);
+    await lapse(late.orderId);
+    await life.releaseDueHolds({ productIds: [id] }, gw);
+    const other = await order(id);
+    const s2 = await start(other.number, other.token);
+    await hook("payment.captured", capture(s2));
+    await hook("payment.captured", capture(s));
+    expect(await onHand(id)).toBe(0);
+    expect(await audits(late.orderId, "paid_without_stock")).toBe(1);
+    expect(await audits(other.orderId, "paid_without_stock")).toBe(0);
+    // Nothing of the late order stays held, and its page does not claim that all is well.
+    expect((await holds(late.orderId)).filter((h) => h.status === "active")).toEqual([]);
+    expect(await svc.getOrderStatusView(late.number, late.token)).toMatchObject({ paymentStatus: "paid", soldOut: true });
+    expect(await svc.getOrderStatusView(other.number, other.token)).toMatchObject({ soldOut: false });
+  });
+
+  it("a buyer who closed the browser is settled when the order is next looked at", async () => {
+    const id = await product(3);
+    const o = await order(id);
+    const s = await start(o.number, o.token);
+    capture(s); // no callback, no webhook
+    await life.recoverOrder(o.orderId, gw);
+    expect((await row(o.orderId)).payment_status).toBe("paid");
+    expect(await onHand(id)).toBe(2);
+  });
+
+  it("a payment captured without the callback is recorded from the webhook", async () => {
+    const id = await product(3);
+    const o = await order(id);
+    const s = await start(o.number, o.token);
+    await hook("payment.captured", capture(s));
+    expect((await row(o.orderId)).payment_status).toBe("paid");
+    expect(await onHand(id)).toBe(2);
+  });
+
+  it("returning after expiry, the order cannot be paid and says so", async () => {
+    const id = await product(1);
+    const o = await order(id);
+    await lapse(o.orderId);
+    expect(await svc.createPaymentSession(o.number, o.token, client(), gw)).toMatchObject({ ok: false, status: 409 });
+    expect((await svc.getOrderStatusView(o.number, o.token))?.expired).toBe(true);
+    expect((await holds(o.orderId)).map((h) => h.status)).toEqual(["released"]);
+  });
+
+  it("webhooks repeated and out of order sell the units once", async () => {
+    const id = await product(5);
+    const o = await order(id);
+    const s = await start(o.number, o.token);
+    const p = capture(s);
+    const early = { ...p, status: "authorized" };
+    const failed = capture(s, { status: "failed" });
+    await Promise.all([hook("payment.authorized", early), hook("payment.failed", failed), hook("payment.captured", p), hook("payment.captured", p)]);
+    await hook("payment.failed", failed);
+    await hook("payment.authorized", early);
+    expect((await row(o.orderId)).payment_status).toBe("paid");
+    expect(await onHand(id)).toBe(4);
+    expect(await sales(o.orderId)).toBe(1);
+  });
+
+  it("cancelling while a payment is being settled never leaves a cancelled order that is plainly paid", async () => {
+    for (let i = 0; i < 8; i++) {
+      const id = await product(2);
+      const o = await order(id);
       const s = await start(o.number, o.token);
       const p = capture(s);
-      await prisma.retailOrder.update({ where: { id: o.orderId }, data: { payment_due_at: new Date(Date.now() - 60_000) } });
-      await Promise.all([life.expireUnpaidOrders(new Date(), 50), svc.verifyCheckoutPayment(verifyInput(o.number, o.token, s, p), client(), gw)]);
+      await Promise.all([life.cancelUnpaidOrder(o.orderId, "customer", gw), hook("payment.captured", p), buy(id)]);
       const after = await row(o.orderId);
-      const key = `${after.status}/${after.payment_status}`;
-      outcomes.add(key);
-      // Only two end states are allowed: a normal paid order, or a cancelled order whose money is being refunded.
-      expect(["new/paid", "cancelled/refund_due"]).toContain(key);
-      const released = await releasedCount(o.orderId);
-      const stock = await stockOf(o.productId);
-      if (key === "new/paid") {
-        expect(released).toBe(0);
-        expect(stock).toBe(o.initial - o.quantity);
-      } else {
-        expect(released).toBe(1);
-        expect(stock).toBe(o.initial);
-        expect(await prisma.refund.count({ where: { order_id: o.orderId } })).toBe(1);
-      }
+      expect(["new/paid", "cancelled/refund_due"]).toContain(`${after.status}/${after.payment_status}`);
     }
-    expect(outcomes.size).toBeGreaterThan(0);
   });
 
-  it("concurrent verification of the same payment pays the order once with one payment row", async () => {
-    const o = await stockedOrder();
+  it("a second captured payment is flagged and the order stays paid", async () => {
+    const id = await product(5);
+    const o = await order(id);
     const s = await start(o.number, o.token);
-    const p = capture(s);
-    const results = await Promise.all([1, 2, 3, 4].map(() => svc.verifyCheckoutPayment(verifyInput(o.number, o.token, s, p), client(), gw)));
-    for (const r of results) expect(r).toMatchObject({ ok: true, paymentStatus: "paid" });
-    expect(await prisma.payment.count({ where: { order_id: o.orderId } })).toBe(1);
-    expect((await row(o.orderId)).razorpay_payment_id).toBe(p.id);
-  });
-
-  it("two different payments verified together: one pays the order, the other is flagged duplicate", async () => {
-    const o = await stockedOrder();
-    const s = await start(o.number, o.token);
-    const a = capture(s);
-    const b = capture(s);
-    await Promise.all([svc.verifyCheckoutPayment(verifyInput(o.number, o.token, s, a), client(), gw), svc.verifyCheckoutPayment(verifyInput(o.number, o.token, s, b), client(), gw)]);
-    const after = await row(o.orderId);
-    expect(after.payment_status).toBe("paid");
-    expect([a.id, b.id]).toContain(after.razorpay_payment_id);
-    const dupes = await prisma.payment.findMany({ where: { order_id: o.orderId, duplicate: true } });
-    expect(dupes).toHaveLength(1);
-  });
-
-  describe("safeToCancelOrder (regression)", () => {
-    it("settles an order that was paid at Razorpay when both callback and webhook were lost, instead of cancelling it", async () => {
-      const o = await stockedOrder();
-      const s = await start(o.number, o.token);
-      capture(s); // paid at Razorpay, never reported to us
-      const cancelled = await cancelNow(o.orderId, (id) => svc.safeToCancelOrder(id, gw));
-      expect(cancelled).not.toContain(o.orderId);
-      expect(await row(o.orderId)).toMatchObject({ status: "new", payment_status: "paid" });
-      expect(await stockOf(o.productId)).toBe(o.initial - o.quantity);
-    });
-    it("leaves the order alone when Razorpay cannot be reached", async () => {
-      const o = await stockedOrder();
-      await start(o.number, o.token);
-      gw.failFetchOrder = true;
-      const cancelled = await cancelNow(o.orderId, (id) => svc.safeToCancelOrder(id, gw));
-      expect(cancelled).not.toContain(o.orderId);
-      expect((await row(o.orderId)).status).toBe("new");
-    });
-    it("cancels an order that really was not paid, and one that never reached Razorpay", async () => {
-      const a = await stockedOrder();
-      await start(a.number, a.token); // a Razorpay order exists, nothing was paid
-      const b = await stockedOrder(); // payment never started
-      const cancelledA = await cancelNow(a.orderId, (id) => svc.safeToCancelOrder(id, gw));
-      const cancelledB = await cancelNow(b.orderId, (id) => svc.safeToCancelOrder(id, gw));
-      expect(cancelledA).toContain(a.orderId);
-      expect(cancelledB).toContain(b.orderId);
-      expect(await stockOf(a.productId)).toBe(a.initial);
-    });
+    await svc.verifyCheckoutPayment(verifyInput(o.number, o.token, s, capture(s)), client(), gw);
+    const second = capture(s);
+    await svc.verifyCheckoutPayment(verifyInput(o.number, o.token, s, second), client(), gw);
+    expect((await prisma.payment.findMany({ where: { order_id: o.orderId, duplicate: true } }))).toHaveLength(1);
+    expect(await prisma.refund.count({ where: { order_id: o.orderId } })).toBe(0);
+    gw.dashboardRefund(second.id, s.amount);
+    await svc.reconcileOrder(o.orderId, gw);
+    expect((await row(o.orderId)).payment_status).toBe("paid");
+    expect(await onHand(id)).toBe(4);
   });
 });
 
-describe("refunds", () => {
-  type Refunds = typeof import("@/lib/services/refunds");
-  let refunds: Refunds;
-  beforeAll(async () => {
-    refunds = await import("@/lib/services/refunds");
-  });
-
+describe("refunds made in the Razorpay Dashboard", () => {
   async function paid(unitPrice = 500, quantity = 2) {
     const { order, number, token } = await makeOrder({ unitPrice, quantity });
     const s = await start(number, token);
@@ -566,162 +735,49 @@ describe("refunds", () => {
     await svc.verifyCheckoutPayment(verifyInput(number, token, s, p), client(), gw);
     return { order, number, token, s, p, paise: s.amount };
   }
-  const ask = (orderId: string, amountPaise: number | null, key = `k_${randomUUID()}`) => refunds.requestRefund({ orderId, amountPaise, reason: "test", actor: "admin@x", idempotencyKey: key }, gw);
-  const refundWebhook = (event: string, r: { id: string; payment_id: string; amount: number; status: string; notes?: unknown }, eventId = `evt_${randomUUID().slice(0, 8)}`, secret = WEBHOOK_SECRET) => {
+  const refundWebhook = (event: string, r: { id: string; payment_id: string; amount: number; status: string }, eventId = `evt_${randomUUID().slice(0, 8)}`, secret = WEBHOOK_SECRET) => {
     const body = JSON.stringify({ event, payload: { refund: { entity: r }, payment: { entity: { id: r.payment_id } } } });
     return svc.processWebhook(body, createHmac("sha256", secret).update(body).digest("hex"), eventId, gw);
   };
 
-  it("a full refund is requested through Razorpay but the order is not 'refunded' until Razorpay says processed", async () => {
+  it("a part refund, then the rest, move the order to partially refunded and refunded", async () => {
     const o = await paid();
-    const r = await ask(o.order.id, null);
-    expect(r).toMatchObject({ ok: true, status: "processing" });
-    expect(gw.refundCalls).toBe(1);
-    expect((await row(o.order.id)).payment_status).toBe("paid"); // asked, not done
-    const saved = await prisma.refund.findFirstOrThrow({ where: { order_id: o.order.id } });
-    expect(saved).toMatchObject({ amount: o.paise, status: "processing", requested_by: "admin@x" });
-    expect(saved.razorpay_refund_id).toMatch(/^rfnd_/);
-    // Razorpay reports it processed
-    expect(await refundWebhook("refund.processed", { id: saved.razorpay_refund_id!, payment_id: o.p.id, amount: o.paise, status: "processed" })).toMatchObject({ status: 200 });
+    await refundWebhook("refund.processed", { id: "rfnd_part0001", payment_id: o.p.id, amount: 30000, status: "processed" });
+    expect((await row(o.order.id)).payment_status).toBe("partially_refunded");
+    await refundWebhook("refund.processed", { id: "rfnd_part0002", payment_id: o.p.id, amount: o.paise - 30000, status: "processed" });
     expect((await row(o.order.id)).payment_status).toBe("refunded");
-    expect((await prisma.refund.findUniqueOrThrow({ where: { id: saved.id } })).status).toBe("processed");
+    expect(await prisma.refund.findFirstOrThrow({ where: { razorpay_refund_id: "rfnd_part0001" } })).toMatchObject({ requested_by: "razorpay dashboard", amount: 30000 });
     expect((await prisma.payment.findUniqueOrThrow({ where: { razorpay_payment_id: o.p.id } })).status).toBe("refunded");
   });
 
-  it("a refund Razorpay completes immediately marks the order refunded", async () => {
-    gw.refundStatus = "processed";
+  it("bad signature rejected, duplicates ignored, out-of-order never un-processes", async () => {
     const o = await paid();
-    expect(await ask(o.order.id, null)).toMatchObject({ ok: true, status: "processed" });
-    expect((await row(o.order.id)).payment_status).toBe("refunded");
-  });
-
-  it("supports partial refunds, validates the refundable amount, and only refunds the total once", async () => {
-    gw.refundStatus = "processed";
-    const o = await paid(500, 2); // 100000 paise
-    expect(await ask(o.order.id, 30000)).toMatchObject({ ok: true });
-    expect((await row(o.order.id)).payment_status).toBe("partially_refunded");
-    expect(await ask(o.order.id, 80000)).toMatchObject({ ok: false }); // only 70000 left
-    expect(await ask(o.order.id, 0)).toMatchObject({ ok: false });
-    expect(await ask(o.order.id, -5)).toMatchObject({ ok: false });
-    expect(await ask(o.order.id, 12.5)).toMatchObject({ ok: false });
-    expect(await ask(o.order.id, 70000)).toMatchObject({ ok: true });
-    expect((await row(o.order.id)).payment_status).toBe("refunded");
-    expect(await ask(o.order.id, 100)).toMatchObject({ ok: false }); // nothing left
-    expect(gw.refundCalls).toBe(2);
-  });
-
-  it("a repeated request with the same key returns the first and sends nothing to Razorpay again", async () => {
-    const o = await paid();
-    const key = `k_${randomUUID()}`;
-    const a = await ask(o.order.id, 10000, key);
-    const b = await ask(o.order.id, 10000, key);
-    expect(a).toMatchObject({ ok: true, repeated: false });
-    expect(b).toMatchObject({ ok: true, repeated: true });
-    expect(gw.refundCalls).toBe(1);
-    expect(await prisma.refund.count({ where: { order_id: o.order.id } })).toBe(1);
-  });
-
-  it("two simultaneous full refunds with different keys: exactly one goes through", async () => {
-    const o = await paid();
-    const results = await Promise.all([ask(o.order.id, null), ask(o.order.id, null), ask(o.order.id, null)]);
-    expect(results.filter((r) => r.ok)).toHaveLength(1);
-    expect(gw.refundCalls).toBe(1);
-    expect(await prisma.refund.count({ where: { order_id: o.order.id } })).toBe(1);
-  });
-
-  it("refuses orders that were not paid, cash orders, and unknown orders", async () => {
-    const unpaid = await makeOrder();
-    expect(await ask(unpaid.order.id, null)).toMatchObject({ ok: false });
-    const cod = await makeOrder({ method: "cod", paymentStatus: "paid" });
-    expect(await ask(cod.order.id, null)).toMatchObject({ ok: false });
-    expect(await ask(randomUUID(), null)).toMatchObject({ ok: false });
-    expect(gw.refundCalls).toBe(0);
-  });
-
-  it("a refund Razorpay rejects is recorded as failed and the money is refundable again", async () => {
-    const o = await paid();
-    gw.refundMode = "reject";
-    const r = await ask(o.order.id, null);
-    expect(r).toMatchObject({ ok: false });
-    expect((await prisma.refund.findFirstOrThrow({ where: { order_id: o.order.id } })).status).toBe("failed");
-    expect((await row(o.order.id)).payment_status).toBe("paid");
-    gw.refundMode = "ok";
-    expect(await ask(o.order.id, null)).toMatchObject({ ok: true });
-  });
-
-  it("no answer from Razorpay keeps the request pending and holds its amount, so it cannot be doubled", async () => {
-    const o = await paid();
-    gw.refundMode = "timeout-but-created"; // Razorpay created it but we never heard
-    const r = await ask(o.order.id, null);
-    expect(r).toMatchObject({ ok: true, status: "requested" });
-    expect(await ask(o.order.id, null)).toMatchObject({ ok: false }); // amount is held
-    expect((await row(o.order.id)).payment_status).toBe("paid");
-    // Check with Razorpay finds the refund and links it
-    gw.refundMode = "ok";
-    await refunds.syncOrderRefunds(o.order.id, gw);
-    const saved = await prisma.refund.findFirstOrThrow({ where: { order_id: o.order.id } });
-    expect(saved.razorpay_refund_id).toMatch(/^rfnd_/);
-    expect(saved.status).toBe("processing");
-    expect(gw.refundCalls).toBe(1);
-  });
-
-  it("a request Razorpay has no record of is marked failed after ten minutes, freeing the amount", async () => {
-    const o = await paid();
-    gw.refundMode = "timeout"; // never created
-    await ask(o.order.id, null);
-    await refunds.syncOrderRefunds(o.order.id, gw); // too soon: still pending
-    expect((await prisma.refund.findFirstOrThrow({ where: { order_id: o.order.id } })).status).toBe("requested");
-    await refunds.syncOrderRefunds(o.order.id, gw, new Date(Date.now() + 11 * 60_000));
-    expect((await prisma.refund.findFirstOrThrow({ where: { order_id: o.order.id } })).status).toBe("failed");
-    gw.refundMode = "ok";
-    expect(await ask(o.order.id, null)).toMatchObject({ ok: true });
-  });
-
-  it("refund webhooks: bad signature rejected, duplicates ignored, out-of-order never un-processes, failure recorded", async () => {
-    const o = await paid();
-    await ask(o.order.id, null);
-    const saved = await prisma.refund.findFirstOrThrow({ where: { order_id: o.order.id } });
-    const rid = saved.razorpay_refund_id!;
-    const entity = { id: rid, payment_id: o.p.id, amount: o.paise };
+    const entity = { id: `rfnd_${randomUUID().slice(0, 8)}`, payment_id: o.p.id, amount: o.paise };
     expect(await refundWebhook("refund.processed", { ...entity, status: "processed" }, "evt_x", "wrong-secret")).toMatchObject({ status: 400 });
     expect((await row(o.order.id)).payment_status).toBe("paid");
-    expect(await refundWebhook("refund.processed", { ...entity, status: "processed" }, "evt_r1")).toMatchObject({ status: 200 });
+    await refundWebhook("refund.processed", { ...entity, status: "processed" }, "evt_r1");
     expect(await refundWebhook("refund.processed", { ...entity, status: "processed" }, "evt_r1")).toMatchObject({ body: "duplicate" });
-    // a delayed "created" (pending) and a stray "failed" after processed
     await refundWebhook("refund.created", { ...entity, status: "pending" }, "evt_r2");
     await refundWebhook("refund.failed", { ...entity, status: "failed" }, "evt_r3");
-    expect((await prisma.refund.findUniqueOrThrow({ where: { id: saved.id } })).status).toBe("processed");
     expect((await row(o.order.id)).payment_status).toBe("refunded");
     expect(await prisma.refund.count({ where: { order_id: o.order.id } })).toBe(1);
   });
 
-  it("a refund that fails at Razorpay is recorded as failed and the order stays paid", async () => {
+  it("a refund that fails is recorded and the order stays paid", async () => {
     const o = await paid();
-    await ask(o.order.id, null);
-    const saved = await prisma.refund.findFirstOrThrow({ where: { order_id: o.order.id } });
-    await refundWebhook("refund.failed", { id: saved.razorpay_refund_id!, payment_id: o.p.id, amount: o.paise, status: "failed" });
-    expect((await prisma.refund.findUniqueOrThrow({ where: { id: saved.id } })).status).toBe("failed");
+    await refundWebhook("refund.failed", { id: "rfnd_fail0001", payment_id: o.p.id, amount: o.paise, status: "failed" });
+    expect((await prisma.refund.findFirstOrThrow({ where: { order_id: o.order.id } })).status).toBe("failed");
     expect((await row(o.order.id)).payment_status).toBe("paid");
-    expect(await ask(o.order.id, null)).toMatchObject({ ok: true }); // can be tried again
   });
 
-  it("a refund made in the Razorpay Dashboard is picked up from its webhook", async () => {
-    const o = await paid(500, 2);
-    await refundWebhook("refund.processed", { id: "rfnd_dash0001", payment_id: o.p.id, amount: 20000, status: "processed" });
-    const r = await prisma.refund.findFirstOrThrow({ where: { order_id: o.order.id } });
-    expect(r).toMatchObject({ requested_by: "razorpay dashboard", amount: 20000, status: "processed" });
-    expect((await row(o.order.id)).payment_status).toBe("partially_refunded");
-  });
-
-  it("a refund event for a payment we do not know is acknowledged and stores nothing", async () => {
+  it("an event for a payment we do not know is acknowledged and stores nothing", async () => {
     expect(await refundWebhook("refund.processed", { id: "rfnd_ghost01", payment_id: "pay_unknown", amount: 100, status: "processed" })).toMatchObject({ status: 200 });
     expect(await prisma.refund.count({ where: { razorpay_refund_id: "rfnd_ghost01" } })).toBe(0);
   });
 
-  it("'Check with Razorpay' completes a refund whose webhook never arrived", async () => {
+  it("'Check with Razorpay' finds a refund whose webhook never arrived", async () => {
     const o = await paid();
-    await ask(o.order.id, null);
-    for (const r of gw.refunds.values()) r.status = "processed";
+    gw.dashboardRefund(o.p.id, o.paise);
     expect((await svc.reconcileOrder(o.order.id, gw)).ok).toBe(true);
     expect((await row(o.order.id)).payment_status).toBe("refunded");
   });

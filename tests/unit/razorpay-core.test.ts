@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { decideSettlement, mergeRefundStatus, paymentStatusAfterRefunds, refundableAmount, refundStatusFrom, mergePaymentStatus, nextOrderPaymentStatus, orderAmountPaise, safeEqualText, toPaise, verifyCheckoutSignature, verifyWebhookSignature, type GatewayPayment, type OrderForSettlement } from "@/lib/payments/core";
+import { decideSettlement, mergeRefundStatus, paymentStatusAfterRefunds, refundStatusFrom, mergePaymentStatus, nextOrderPaymentStatus, orderAmountPaise, safeEqualText, toPaise, verifyCheckoutSignature, verifyWebhookSignature, type GatewayPayment, type OrderForSettlement } from "@/lib/payments/core";
 
 const SECRET = "test_key_secret_not_real";
 const hmac = (secret: string, data: string) => createHmac("sha256", secret).update(data).digest("hex");
@@ -150,11 +150,6 @@ describe("cancelled orders and refunds (pure rules)", () => {
   });
   it("refund_due, partially_refunded and refunded count as settled: a second capture is a duplicate", () => {
     for (const s of ["refund_due", "partially_refunded", "refunded"]) expect(decideSettlement(order({ payment_status: s, razorpay_payment_id: "pay_old" }), payment())).toEqual({ action: "duplicate_capture" });
-  });
-  it("refundable amount excludes failed refunds only", () => {
-    expect(refundableAmount(100000, [])).toBe(100000);
-    expect(refundableAmount(100000, [{ amount: 30000, status: "processed" }, { amount: 20000, status: "processing" }, { amount: 10000, status: "requested" }, { amount: 5000, status: "failed" }])).toBe(40000);
-    expect(refundableAmount(100, [{ amount: 500, status: "processed" }])).toBe(0);
   });
   it("order becomes refunded only from processed totals", () => {
     expect(paymentStatusAfterRefunds(1000, 0, "paid")).toBe("paid");

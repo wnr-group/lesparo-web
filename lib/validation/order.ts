@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { mobileField, pinField } from "./contact";
-import { GSTIN_PATTERN } from "./enquiry";
+import { isGstin } from "./enquiry";
 
 export const ORDER_STATUSES = ["new", "confirmed", "shipped", "delivered", "cancelled"] as const;
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
@@ -32,7 +32,7 @@ export const orderSchema = z.object({
     .string()
     .trim()
     .toUpperCase()
-    .refine((v) => !v || GSTIN_PATTERN.test(v), "Enter a valid 15-character GST number, for example 33ABCDE1234F1Z5, or leave it empty.")
+    .refine((v) => !v || isGstin(v), "Enter a valid GST number, or leave it empty.")
     .transform((v) => v || undefined)
     .optional(),
   notes: z.string().trim().max(500).optional().transform((v) => v || null),

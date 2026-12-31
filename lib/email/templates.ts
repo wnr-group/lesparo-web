@@ -182,15 +182,16 @@ export const templates = {
     gstNumber?: string | null;
     siteUrl: string;
     statusUrl: string | null;
+    awaitingPayment?: boolean;
   }): Rendered =>
     render({
-      subject: `Order confirmed: ${d.orderNumber}`,
+      subject: `Order received: ${d.orderNumber}`,
       preheader: `We have your order ${d.orderNumber}.`,
       heading: "Thank you for your order",
       greeting: hi(d.name),
       siteUrl: d.siteUrl,
       blocks: [
-        { kind: "p", text: "We have received your order and will update you as it moves along." },
+        { kind: "p", text: d.awaitingPayment ? "We have received your order. It is confirmed once your payment reaches us." : "We have received your order." },
         { kind: "rows", rows: [["Order number", d.orderNumber], ["Payment", d.paymentMethod]] },
         {
           kind: "items",
@@ -198,7 +199,7 @@ export const templates = {
           total: ["Total", money(d.subtotal + (d.shipping ?? 0), d.currency)],
         },
         { kind: "rows", rows: [["Delivering to", d.shipTo], ...(d.gstNumber ? [["GST number", d.gstNumber] as [string, string]] : [])] },
-        ...(d.statusUrl ? [{ kind: "button", label: "View order", url: d.statusUrl } as Block] : []),
+        ...(d.statusUrl ? [{ kind: "button", label: d.awaitingPayment ? "View order and pay" : "View order", url: d.statusUrl } as Block] : []),
       ],
     }),
   paymentSuccess: (d: { name: string; orderNumber: string; currency: string; amount: number; siteUrl: string; statusUrl: string | null }): Rendered =>
@@ -210,6 +211,19 @@ export const templates = {
       siteUrl: d.siteUrl,
       blocks: [
         { kind: "p", text: "We have received your payment. Thank you." },
+        { kind: "rows", rows: [["Order number", d.orderNumber], ["Amount paid", money(d.amount, d.currency)]] },
+        ...(d.statusUrl ? [{ kind: "button", label: "View order", url: d.statusUrl } as Block] : []),
+      ],
+    }),
+  paidSoldOut: (d: { name: string; orderNumber: string; currency: string; amount: number; siteUrl: string; statusUrl: string | null }): Rendered =>
+    render({
+      subject: `Order ${d.orderNumber}: payment received, an item is sold out`,
+      preheader: "We will contact you about your order.",
+      heading: "We need to contact you",
+      greeting: hi(d.name),
+      siteUrl: d.siteUrl,
+      blocks: [
+        { kind: "p", text: "We received your payment, but an item in your order sold out before it arrived. We cannot confirm this order yet. Our team will contact you about it." },
         { kind: "rows", rows: [["Order number", d.orderNumber], ["Amount paid", money(d.amount, d.currency)]] },
         ...(d.statusUrl ? [{ kind: "button", label: "View order", url: d.statusUrl } as Block] : []),
       ],
@@ -228,33 +242,4 @@ export const templates = {
         { kind: "note", text: "If money left your account, your bank normally returns it within a few working days." },
       ],
     }),
-  orderStatus: (d: {
-    name: string;
-    orderNumber: string;
-    status: "confirmed" | "shipped" | "delivered" | "cancelled";
-    tracking?: { carrier: string | null; number: string | null; url: string | null };
-    siteUrl: string;
-    orderUrl: string | null;
-  }): Rendered => {
-    const copy = {
-      confirmed: ["Your order is confirmed", "We have confirmed your order and are getting it ready."],
-      shipped: ["Your order is on its way", "Your order has been shipped."],
-      delivered: ["Your order was delivered", "Your order has been delivered. We hope you enjoy it."],
-      cancelled: ["Your order was cancelled", "Your order has been cancelled. If you did not expect this, please contact us."],
-    }[d.status];
-    const t = d.tracking;
-    const trackRows = (d.status === "shipped" && t ? [t.carrier ? ["Carrier", t.carrier] : null, t.number ? ["Tracking number", t.number] : null] : []).filter(Boolean) as [string, string][];
-    return render({
-      subject: `${copy[0]}: ${d.orderNumber}`,
-      preheader: copy[1],
-      heading: copy[0],
-      greeting: hi(d.name),
-      siteUrl: d.siteUrl,
-      blocks: [
-        { kind: "p", text: copy[1] },
-        { kind: "rows", rows: [["Order number", d.orderNumber], ...trackRows] },
-        ...(d.status === "shipped" && t?.url ? [{ kind: "button", label: "Track shipment", url: t.url } as Block] : d.orderUrl ? [{ kind: "button", label: "View order", url: d.orderUrl } as Block] : []),
-      ],
-    });
-  },
 };

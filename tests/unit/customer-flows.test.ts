@@ -113,6 +113,14 @@ describe("registration and email verification", () => {
     expect(after).toMatchObject({ ok: true });
   });
 
+  it("the link alone does not verify: the sign-up password is needed, and a wrong one keeps the link usable", async () => {
+    await auth.registerCustomer(reg, "1.1.1.1");
+    const token = tokenFrom("verify_email");
+    expect((await auth.verifyEmailWithPassword(token, "someone elses 1", "1.1.1.1")).ok).toBe(false);
+    expect(tables.customer[0].email_verified_at).toBeNull();
+    expect((await auth.verifyEmailWithPassword(token, reg.password, "1.1.1.1")).ok).toBe(true);
+  });
+
   it("a verification link works once only", async () => {
     await auth.registerCustomer(reg, "1.1.1.1");
     const token = tokenFrom("verify_email");

@@ -31,8 +31,8 @@ describe("email templates", () => {
         statusUrl: `${site}/account/orders/x`,
       }),
       templates.paymentSuccess({ name: "Asha", orderNumber: "ORD-1", currency: "INR", amount: 1200, siteUrl: site, statusUrl: null }),
+      templates.paidSoldOut({ name: "Asha", orderNumber: "ORD-1", currency: "INR", amount: 1200, siteUrl: site, statusUrl: null }),
       templates.paymentFailed({ name: "Asha", orderNumber: "ORD-1", siteUrl: site, statusUrl: `${site}/checkout/status` }),
-      templates.orderStatus({ name: "Asha", orderNumber: "ORD-1", status: "shipped", tracking: { carrier: "DTDC", number: "D123", url: "https://track.example/D123" }, siteUrl: site, orderUrl: null }),
     ];
     for (const m of all) {
       expect(m.subject.length).toBeGreaterThan(3);
@@ -51,14 +51,8 @@ describe("email templates", () => {
   });
 
   it("only renders http(s) links", () => {
-    const m = templates.orderStatus({ name: "A", orderNumber: "O", status: "shipped", tracking: { carrier: null, number: null, url: "javascript:alert(1)" }, siteUrl: site, orderUrl: null });
+    const m = templates.paymentFailed({ name: "A", orderNumber: "O", siteUrl: site, statusUrl: "javascript:alert(1)" });
     expect(m.html).not.toContain("javascript:");
-  });
-
-  it("shows tracking details only on the shipped email", () => {
-    const tracking = { carrier: "DTDC", number: "D123", url: null };
-    expect(templates.orderStatus({ name: "A", orderNumber: "O", status: "shipped", tracking, siteUrl: site, orderUrl: null }).text).toContain("D123");
-    expect(templates.orderStatus({ name: "A", orderNumber: "O", status: "delivered", tracking, siteUrl: site, orderUrl: null }).text).not.toContain("D123");
   });
 
   it("does not use em dashes or double hyphens in copy", () => {

@@ -5,10 +5,12 @@ import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { CheckoutState } from "@/app/(site)/checkout/actions";
 import { ButtonLink } from "@/components/ui/button";
-import { createSubmissionKeys } from "@/lib/checkout-key";
+import { orderKeys } from "@/lib/checkout-key";
 import { formatPrice } from "@/lib/format";
 import { quoteShipping, ShippingError } from "@/lib/shipping";
 import { MOBILE_HINT, MOBILE_PATTERN, PIN_HINT, PIN_PATTERN } from "@/lib/validation/contact";
+import { isGstin } from "@/lib/validation/enquiry";
+import { AccountPrompt, type AccountDefaults } from "./account-prompt";
 import { useCart } from "./cart";
 import { VariantLine } from "./variant-line";
 import { BackLink } from "@/components/ui/back-link";
@@ -36,13 +38,13 @@ const PAYMENTS_OFFLINE = [
   ["online_pending", "Pay online", "We will send you a secure payment link after confirming your order."],
 ];
 
-// Kept outside the component, so a retry after leaving the page and coming back still uses the same key.
-const orderKeys = createSubmissionKeys();
 const noSubscribe = () => () => {};
 
 export type CheckoutPrefill = { customerName?: string; phone?: string; email?: string; addressLine?: string; city?: string; state?: string; postcode?: string };
 
-type Props = { action: (s: CheckoutState, fd: FormData) => Promise<CheckoutState>; onlinePayments?: boolean; prefill?: CheckoutPrefill };
+type Props = { action: (s: CheckoutState, fd: FormData) => Promise<CheckoutState>; onlinePayments?: boolean; prefill?: CheckoutPrefill; signedIn?: boolean };
+
+const GST_MESSAGE = "Enter a valid GST number";
 
 /**
  * Next keeps a page's state while the buyer is elsewhere on the site. After an order is saved that would bring them back to the
@@ -57,7 +59,7 @@ export function CheckoutForm(props: Props) {
   return <OrderForm key={form.round} {...props} onSaved={() => setForm((f) => ({ ...f, savedOn: bfcacheId }))} />;
 }
 
-function OrderForm({ action, onlinePayments = false, prefill = {}, onSaved }: Props & { onSaved: () => void }) {
+function OrderForm({ action, onlinePayments = false, prefill = {}, signedIn, onSaved }: Props & { onSaved: () => void }) {
   const router = useRouter();
   const PAYMENTS = onlinePayments ? PAYMENTS_ONLINE : PAYMENTS_OFFLINE;
   const cart = useCart();
@@ -67,16 +69,32 @@ function OrderForm({ action, onlinePayments = false, prefill = {}, onSaved }: Pr
     async (previous: CheckoutState, fd: FormData) => {
       const result = await action(previous, fd);
       if (result.status === "success" || result.status === "placed") {
-        orderKeys.done();
+        // An unpaid online order keeps its key, so ordering the same cart again reopens it instead of holding more stock.
+        if (!(result.status === "placed" && result.online)) orderKeys.done();
         onSaved();
         // An online order keeps its cart until the payment is confirmed (see payment-status.tsx).
         if (result.status === "success") cart.clear();
       }
+      if (result.status === "error") orderKeys.done();
       return result;
     },
     { status: "idle" } as CheckoutState,
   );
   const [pin, setPin] = useState(prefill.postcode ?? "");
+  const [gst, setGst] = useState("");
+  const [gstTouched, setGstTouched] = useState(false);
+  const gstWrong = gst !== "" && !isGstin(gst);
+  // Say so once all 15 characters are in or the box is left, not on every keystroke.
+  const gstProblem = gstWrong && (gstTouched || gst.length === 15) ? GST_MESSAGE : "";
+  // A guest who tries to order is asked to create an account; what they typed is carried over to it.
+  const [askAccount, setAskAccount] = useState<AccountDefaults | null>(null);
+  const requireAccount = (e: React.FormEvent<HTMLFormElement>) => {
+    if (signedIn !== false) return;
+    // Stopping the submit here, not inside the action, keeps the form filled in.
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    setAskAccount({ name: String(fd.get("customerName") ?? ""), email: String(fd.get("email") ?? ""), phone: String(fd.get("phone") ?? "") });
+  };
   // A display estimate only: the server works the delivery charge out again when the order is placed.
   let quote: ReturnType<typeof quoteShipping> | null = null;
   let pinProblem = "";
@@ -145,7 +163,8 @@ function OrderForm({ action, onlinePayments = false, prefill = {}, onSaved }: Pr
   const input = "field h-12";
 
   return (
-    <form action={submit} className="mt-10 grid gap-10 lg:grid-cols-[1fr_22rem] lg:gap-14">
+    <>
+    <form action={submit} onSubmit={requireAccount} className="mt-10 grid gap-10 lg:grid-cols-[1fr_22rem] lg:gap-14">
       <input type="hidden" name="items" value={items} />
       <div aria-hidden className="absolute -left-[9999px]">
         <label>
@@ -198,10 +217,28 @@ function OrderForm({ action, onlinePayments = false, prefill = {}, onSaved }: Pr
           <label htmlFor="gstNumber" className="mb-1.5 block text-sm font-medium">
             GST number <span className="font-normal text-muted">(optional)</span>
           </label>
-          <input id="gstNumber" name="gstNumber" maxLength={15} pattern="[0-9]{2}[A-Za-z]{5}[0-9]{4}[A-Za-z][1-9A-Za-z][Zz][0-9A-Za-z]" title="15-character GST number, for example 33ABCDE1234F1Z5" placeholder="33ABCDE1234F1Z5" autoComplete="off" aria-invalid={f.gstNumber ? true : undefined} aria-describedby={f.gstNumber ? "gstNumber-error" : undefined} className={`${input} w-full uppercase`} />
-          {f.gstNumber && (
-            <p id="gstNumber-error" className="mt-1.5 text-xs text-danger">
-              {f.gstNumber}
+          <input
+            id="gstNumber"
+            name="gstNumber"
+            maxLength={15}
+            value={gst}
+            onChange={(e) => {
+              const value = e.target.value.toUpperCase().replace(/\s/g, "");
+              setGst(value);
+              // The browser then refuses to submit a number with a wrong check digit.
+              e.target.setCustomValidity(!value || isGstin(value) ? "" : GST_MESSAGE);
+            }}
+            onBlur={() => setGstTouched(true)}
+            placeholder="Enter a valid GST number"
+            autoCapitalize="characters"
+            autoComplete="off"
+            aria-invalid={gstProblem || f.gstNumber ? true : undefined}
+            aria-describedby={gstProblem || f.gstNumber ? "gstNumber-error" : undefined}
+            className={`${input} w-full uppercase placeholder:normal-case`}
+          />
+          {(gstProblem || f.gstNumber) && (
+            <p id="gstNumber-error" role="alert" className="mt-1.5 text-xs text-danger">
+              {gstProblem || f.gstNumber}
             </p>
           )}
         </fieldset>
@@ -269,5 +306,7 @@ function OrderForm({ action, onlinePayments = false, prefill = {}, onSaved }: Pr
         </BackLink>
       </aside>
     </form>
+    {signedIn === false && askAccount && <AccountPrompt defaults={askAccount} onClose={() => setAskAccount(null)} />}
+    </>
   );
 }

@@ -52,21 +52,19 @@ The default admin's password is set in `scripts/seed-admin.ts` (override with `A
 | `npm run catalogue:crawl` | Re-snapshot the live lesparo.com catalogue into `data/live-catalogue.json` |
 | `npm run catalogue:import` | Upsert the snapshot into the database (idempotent), copy images into the `product-media` bucket, write `data/legacy-redirects.json` |
 | `npm run staff:grant -- <email> <admin\|sales> [--password <pw>]` | Create a staff user / grant a role (`--revoke` to remove) |
-| `npm run jobs:run` | Process due CRM/email jobs once |
 
 ## Project layout
 
 ```
 app/(site)/          public storefront (home, shop, collections, products, wholesale, about, contact, policies)
 app/admin/           staff sign-in and the protected dashboard
-app/api/jobs/run/    scheduled retry endpoint for integration jobs
 components/          site/, admin/ and ui/ components
 lib/catalogue/       cached catalogue queries, legacy description parser
 lib/services/        enquiry submission, integration job runner, upload sniffing
 lib/integrations/    provider-independent CRM and email adapters (+ test mocks)
 lib/validation/      Zod schemas shared by client and server
 prisma/              schema.prisma and SQL migrations
-scripts/             catalogue crawl/import, staff provisioning, job runner
+scripts/             catalogue crawl/import, staff provisioning
 tests/               unit tests
 docs/                database, integrations, deployment, audit & decision register
 ```

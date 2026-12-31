@@ -4,7 +4,21 @@ import legacyRedirects from "./data/legacy-redirects.json";
 // Catalogue images are served from the project's public Supabase Storage bucket (see lib/storage.ts).
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL) : null;
 
+/** Sent with every response. HSTS is added by Vercel. */
+const securityHeaders = [
+  // Only this site may frame its pages.
+  { key: "X-Frame-Options", value: "SAMEORIGIN" },
+  { key: "Content-Security-Policy", value: "frame-ancestors 'self'; object-src 'none'; base-uri 'self'" },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+];
+
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
+  async headers() {
+    return [{ source: "/:path*", headers: securityHeaders }];
+  },
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
@@ -16,8 +30,8 @@ const nextConfig: NextConfig = {
     },
   },
   experimental: {
-    // Wholesale enquiries accept up to 3 reference files of 8 MB (validated again in lib/services/enquiries.ts).
-    serverActions: { bodySizeLimit: "26mb" },
+    // Vercel refuses requests over 4.5 MB; forms keep their files under 4 MB (lib/upload-limit.ts).
+    serverActions: { bodySizeLimit: "4.5mb" },
   },
   images: {
     // Vercel's image optimisation allowance ran out and /_next/image answers 402, so serve the original files directly.

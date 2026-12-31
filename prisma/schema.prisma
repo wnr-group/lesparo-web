@@ -96,6 +96,7 @@ model Product {
   enquiry_items       EnquiryItem[]
   order_items         RetailOrderItem[]
   stock               ProductStock[]
+  reservations        StockReservation[]
   stock_movements     StockMovement[]
 
   @@index([category_id])
@@ -117,6 +118,28 @@ model ProductStock {
 }
 
 /// Append-only history of every stock change. reason: adjustment | order | order_cancelled | initial.
+/// Units held for an unpaid order. See lib/inventory/reservations.ts.
+model StockReservation {
+  id             String      @id @default(uuid())
+  order_id       String
+  order          RetailOrder @relation(fields: [order_id], references: [id], onDelete: Cascade)
+  product_id     String
+  product        Product     @relation(fields: [product_id], references: [id], onDelete: Cascade)
+  size           String      @default("")
+  quantity       Int
+  /// active | sold | released
+  status         String      @default("active")
+  expires_at     DateTime
+  /// A payment window was opened: counts past expiry until Razorpay says nothing is coming.
+  locked_at      DateTime?
+  resolved_at    DateTime?
+  release_reason String?
+  created_at     DateTime    @default(now())
+
+  @@index([product_id, size, status])
+  @@index([order_id])
+  @@map("stock_reservations")
+}
 model StockMovement {
   id             String   @id @default(uuid())
   product_id     String
@@ -131,6 +154,7 @@ model StockMovement {
   created_at     DateTime @default(now())
 
   @@index([product_id, created_at])
+  @@index([order_id])
   @@map("stock_movements")
 }
 
@@ -362,6 +386,14 @@ model RetailOrder {
   paid_at             DateTime?
   /// Online-payment orders still unpaid at this time are cancelled and their stock released. Null for cash on delivery.
   payment_due_at      DateTime?
+  cancelled_at        DateTime?
+  cancel_reason       String?
+  /// Last time Razorpay was asked about this order, so page visits do not ask again and again.
+  gateway_checked_at  DateTime?
+  /// Set while one request is capturing this order's payment.
+  /// Unused since manual capture was removed.
+  capture_claimed_at  DateTime?
+  reservations        StockReservation[]
   payments            Payment[]
   refunds             Refund[]
   audits              OrderAudit[]

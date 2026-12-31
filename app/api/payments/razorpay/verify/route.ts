@@ -1,4 +1,6 @@
 import { connection } from "next/server";
+import { revalidateTag } from "next/cache";
+import { CATALOGUE_TAG } from "@/lib/catalogue/queries";
 import { z } from "zod";
 import { clientIp, noStore, readJson } from "@/lib/payments/http";
 import { verifyCheckoutPayment } from "@/lib/services/payments";
@@ -23,6 +25,7 @@ export async function POST(request: Request) {
       clientIp(request),
     );
     if (!result.ok) return Response.json({ message: result.message }, { status: result.status, headers: noStore });
+    revalidateTag(CATALOGUE_TAG, "max");
     return Response.json({ paymentStatus: result.paymentStatus }, { headers: noStore });
   } catch (err) {
     console.error("[razorpay/verify]", err instanceof Error ? err.message : "unknown");

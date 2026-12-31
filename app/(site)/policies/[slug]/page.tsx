@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { LoopVideo } from "@/components/site/loop-video";
-import { Alert, Container } from "@/components/ui/primitives";
+import { Container } from "@/components/ui/primitives";
 import { POLICIES } from "@/lib/policies";
 
 export function generateStaticParams() {
@@ -24,17 +23,6 @@ async function PolicyBody({ params }: { params: Promise<{ slug: string }> }) {
     <article>
       <p className="eyebrow">Policies</p>
       <h1 className="mt-4 max-w-3xl font-display text-headline font-bold">{policy.title}</h1>
-      {policy.status === "pending" && (
-        <div className="mt-8 max-w-prose">
-          <Alert tone="info" title="This page is being finalised">
-            The full policy is awaiting approval. For anything not covered here, please{" "}
-            <Link href="/contact" className="underline">
-              contact us
-            </Link>
-            .
-          </Alert>
-        </div>
-      )}
       {slug === "quality" && (
         <div className="mt-10">
           {/* Cotton, the loom, a waistband, folded garments, a boy at play, and the line "Crafted in Erode. Made for You." */}

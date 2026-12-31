@@ -1,5 +1,6 @@
 "use server";
 
+import { UPLOAD_LIMIT_BYTES } from "@/lib/upload-limit";
 import { randomUUID } from "node:crypto";
 import { redirect } from "next/navigation";
 import { refresh, updateTag } from "next/cache";
@@ -63,7 +64,7 @@ export async function saveCategory(id: string | null, _prev: ActionState, fd: Fo
     let coverPath: string | undefined;
     const cover = fd.get("cover");
     if (cover instanceof File && cover.size > 0) {
-      if (cover.size > 10 * 1024 * 1024) return { error: "Cover image must be under 10 MB.", fields: { cover: "Too large." } };
+      if (cover.size > UPLOAD_LIMIT_BYTES) return { error: "Cover image must be under 4 MB.", fields: { cover: "Too large." } };
       const bytes = new Uint8Array(await cover.arrayBuffer());
       const type = sniffFileType(bytes);
       if (!type || type.mime === "application/pdf") return { error: "Cover must be a JPG, PNG or WebP image.", fields: { cover: "Unsupported file." } };

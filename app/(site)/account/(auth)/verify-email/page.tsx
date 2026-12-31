@@ -15,13 +15,14 @@ async function Verify({ searchParams }: { searchParams: PageProps<"/account/veri
   const token = typeof sp.token === "string" ? sp.token : "";
   const sane = token.length >= 20 && token.length <= 200;
   // Opening the page only checks the link; the button below is what uses it up, so mail scanners that open links cannot spend it.
-  const live = sane && ((await tokenIsLive(token, "verify_email")) || (await tokenIsLive(token, "change_email")));
+  const signup = sane && (await tokenIsLive(token, "verify_email"));
+  const live = signup || (sane && (await tokenIsLive(token, "change_email")));
   return (
     <AuthCard title="Confirm your email" eyebrow="Email verification">
       {live ? (
         <div className="space-y-5">
-          <p className="text-ink-soft">One last step. Confirm this email address to finish.</p>
-          <ConfirmEmailForm token={token} />
+          <p className="text-ink-soft">{signup ? "One last step. Enter the password you signed up with to confirm this email address." : "One last step. Confirm this email address to finish."}</p>
+          <ConfirmEmailForm token={token} askPassword={signup} />
         </div>
       ) : (
         <div className="space-y-4">

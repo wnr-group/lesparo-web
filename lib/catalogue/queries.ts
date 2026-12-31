@@ -7,6 +7,7 @@ import { prisma } from "@/lib/db";
 import { publicMediaUrl } from "@/lib/storage";
 import { HOME_PAGE_KEY, readHome, type HomeContent } from "@/lib/validation/home-page";
 import { ABOUT_KEY, CONTACT_KEY, readAbout, readContact, readWhy, WHY_KEY, type AboutContent, type ContactContent, type WhyContent } from "@/lib/validation/pages";
+import { countingHolds } from "@/lib/inventory/reservations";
 import { liveQuantities, stockInfo, type StockInfo } from "@/lib/inventory/status";
 import type { Spec } from "./legacy-description";
 import { searchProducts } from "./search";
@@ -17,7 +18,8 @@ export const CATALOGUE_TAG = "catalogue";
 export const CONTENT_TAG = "site-content";
 
 function cacheCatalogue() {
-  cacheLife("hours");
+  // Short: a stock hold that runs out changes nothing in the database, so only the clock can refresh it.
+  cacheLife("minutes");
   cacheTag(CATALOGUE_TAG);
 }
 
@@ -72,14 +74,15 @@ export type Category = {
 
 export type CategoryNode = Category & { children: CategoryNode[] };
 
-const CARD_INCLUDE = {
+const cardInclude = () => ({
   category: { select: { name: true, slug: true } },
   // The photo marked Primary in the admin leads, on the card and on the product page.
   images: { orderBy: [{ is_primary: "desc" }, { display_order: "asc" }], select: { storage_path: true, alt_text: true, width: true, height: true } },
   stock: { select: { size: true, quantity: true } },
-} satisfies Prisma.ProductInclude;
+  reservations: { where: countingHolds(), select: { size: true, quantity: true } },
+}) satisfies Prisma.ProductInclude;
 
-type CardRow = Prisma.ProductGetPayload<{ include: typeof CARD_INCLUDE }>;
+type CardRow = Prisma.ProductGetPayload<{ include: ReturnType<typeof cardInclude> }>;
 
 /** Published and not archived. */
 const VISIBLE = { is_published: true, archived_at: null } satisfies Prisma.ProductWhereInput;
@@ -95,6 +98,7 @@ export function jsonStrings(v: Prisma.JsonValue): string[] {
 function toCard(row: CardRow): ProductCard {
   const images = row.images.map((i) => ({ url: publicMediaUrl(i.storage_path)!, alt: i.alt_text || row.name, width: i.width, height: i.height }));
   const colours = arrangeColours(coloursFor(row.slug, (Array.isArray(row.specs) ? row.specs : []) as Spec[]), images.map((i) => i.url)).map((c) => ({ name: c.name, image: images.find((i) => photoKey(i.url) === c.photos[0])?.url ?? null }));
+  const stock = row.stock.map((r) => ({ size: r.size, quantity: Math.max(0, r.quantity - row.reservations.filter((h) => h.size === r.size).reduce((n, h) => n + h.quantity, 0)) }));
   return {
     colours,
     id: row.id,
@@ -111,8 +115,8 @@ function toCard(row: CardRow): ProductCard {
     currency: row.currency,
     category: row.category,
     images,
-    stock: stockInfo(row.track_inventory, row.low_stock_threshold, liveQuantities(offeredSizes(jsonStrings(row.sizes), row.price_large), row.stock)),
-    soldOutSizes: row.track_inventory ? offeredSizes(jsonStrings(row.sizes), row.price_large).filter((z) => !(row.stock.find((r) => r.size === z)?.quantity ?? 0)) : [],
+    stock: stockInfo(row.track_inventory, row.low_stock_threshold, liveQuantities(offeredSizes(jsonStrings(row.sizes), row.price_large), stock)),
+    soldOutSizes: row.track_inventory ? offeredSizes(jsonStrings(row.sizes), row.price_large).filter((z) => !(stock.find((r) => r.size === z)?.quantity ?? 0)) : [],
   };
 }
 
@@ -195,7 +199,7 @@ export async function listProducts(query: ProductQuery) {
       ...(query.fabric && { fabric: query.fabric }),
       ...((query.minPrice !== undefined || query.maxPrice !== undefined) && { price: { ...(query.minPrice !== undefined && { gte: query.minPrice }), ...(query.maxPrice !== undefined && { lte: query.maxPrice }) } }),
     },
-    include: CARD_INCLUDE,
+    include: cardInclude(),
   });
   if (query.q)
     rows = searchProducts(rows, query.q, (r) => {
@@ -254,7 +258,7 @@ export async function getFacets(categoryIds?: string[]) {
 export async function getProductBySlug(slug: string): Promise<ProductDetail | null> {
   "use cache";
   cacheCatalogue();
-  const row = await prisma.product.findFirst({ where: { ...VISIBLE, slug }, include: CARD_INCLUDE });
+  const row = await prisma.product.findFirst({ where: { ...VISIBLE, slug }, include: cardInclude() });
   if (!row) return null;
   return {
     ...toCard(row),
@@ -272,7 +276,7 @@ export async function getRelatedProducts(categoryId: string | null, excludeId: s
   if (!categoryId) return [];
   const rows = await prisma.product.findMany({
     where: { ...VISIBLE, category_id: categoryId, id: { not: excludeId } },
-    include: CARD_INCLUDE,
+    include: cardInclude(),
     orderBy: { legacy_id: "asc" },
   });
   return rows.sort(byPhoto).slice(0, limit).map(toCard);
@@ -282,7 +286,7 @@ export async function getProductsBySlugs(slugs: string[]) {
   "use cache";
   cacheCatalogue();
   if (!slugs.length) return [];
-  const rows = await prisma.product.findMany({ where: { ...VISIBLE, slug: { in: slugs } }, include: CARD_INCLUDE });
+  const rows = await prisma.product.findMany({ where: { ...VISIBLE, slug: { in: slugs } }, include: cardInclude() });
   const cards = rows.map(toCard);
   return slugs.map((s) => cards.find((c) => c.slug === s)).filter((c): c is ProductCard => !!c);
 }

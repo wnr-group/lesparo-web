@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { formatPrice } from "@/lib/format";
 
-type Session = { alreadyPaid: true } | { alreadyPaid: false; keyId: string; razorpayOrderId: string; amount: number; currency: string; name: string; description: string; prefill: { name: string; email: string; contact: string } };
+type Session = { alreadyPaid: true } | { alreadyPaid: false; keyId: string; razorpayOrderId: string; amount: number; currency: string; name: string; description: string; prefill: { name: string; email: string; contact: string }; timeoutSeconds: number };
 type CheckoutSuccess = { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string };
 type CheckoutFailure = { error?: { description?: string } };
 
@@ -52,6 +52,8 @@ export function RazorpayPay({ orderNumber, token, amount, currency, label = "Pay
   const router = useRouter();
   const [phase, setPhase] = useState<Phase>("idle");
   const [message, setMessage] = useState("");
+  /** Only Razorpay saying the payment failed lets us say nothing was charged. */
+  const [notCharged, setNotCharged] = useState(false);
   const busy = useRef(false);
   const noteRef = useRef<HTMLDivElement>(null);
 
@@ -82,6 +84,7 @@ export function RazorpayPay({ orderNumber, token, amount, currency, label = "Pay
     if (busy.current) return;
     busy.current = true;
     setMessage("");
+    setNotCharged(false);
     setPhase("starting");
     try {
       const { ok, data } = await post("/api/payments/razorpay/order", { orderNumber, token });
@@ -89,6 +92,8 @@ export function RazorpayPay({ orderNumber, token, amount, currency, label = "Pay
       const session = data as unknown as Session;
       if (session.alreadyPaid) {
         router.push(statusUrl);
+        // Usually this is the page already: read the order again so it shows the payment.
+        router.refresh();
         return;
       }
       await loadCheckout().catch(() => {
@@ -103,16 +108,22 @@ export function RazorpayPay({ orderNumber, token, amount, currency, label = "Pay
         description: session.description,
         prefill: session.prefill,
         theme: { color: "#262e86" },
+        // The window closes when the units stop being held, and every new try goes back through our server, which checks
+        // the stock and the time left first.
+        timeout: session.timeoutSeconds,
+        retry: { enabled: false },
         handler: (r: CheckoutSuccess) => void verify(r),
         modal: {
           escape: true,
           ondismiss: () => {
-            setPhase("dismissed");
+            // The window also closes after a failure or a success: keep what those said.
+            setPhase((p) => (p === "open" ? "dismissed" : p));
             busy.current = false;
           },
         },
       });
       rzp.on("payment.failed", (r) => {
+        setNotCharged(true);
         setMessage(r.error?.description ? `${r.error.description}.` : "The payment did not go through.");
         setPhase("failed");
         busy.current = false;
@@ -134,7 +145,7 @@ export function RazorpayPay({ orderNumber, token, amount, currency, label = "Pay
       {(phase === "failed" || phase === "dismissed") && (
         <div ref={noteRef} tabIndex={-1} role={phase === "failed" ? "alert" : "status"} className="mb-4 flex gap-3 border border-line bg-paper p-4 text-sm outline-none">
           <AlertTriangle className="mt-0.5 size-4 shrink-0 text-danger" aria-hidden />
-          <p>{phase === "failed" ? `${message} You have not been charged for a failed attempt. You can try again.` : "The payment window was closed and nothing was charged. Your order is saved, so you can pay when you are ready."}</p>
+          <p>{phase === "failed" ? notCharged ? `${message} You have not been charged for a failed attempt. You can try again.` : message : "The payment window was closed and nothing was charged. Your order is saved, so you can pay when you are ready."}</p>
         </div>
       )}
       <button type="button" onClick={start} disabled={working} aria-busy={working} className="inline-flex h-13 w-full items-center justify-center gap-2 rounded-full bg-indigo px-6 font-semibold text-white transition-colors hover:bg-indigo-deep disabled:opacity-70">

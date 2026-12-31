@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { PaymentStatusPanel } from "@/components/site/payment-status";
 import { Container } from "@/components/ui/primitives";
+import { orderIdForBuyer, recoverOrder } from "@/lib/services/order-lifecycle";
 import { getOrderStatusView } from "@/lib/services/payments";
 
 // The URL carries the buyer's private token: keep it out of search results and out of Referer headers.
@@ -13,7 +14,10 @@ async function Status({ searchParams }: { searchParams: PageProps<"/checkout/sta
   const sp = await searchParams;
   const orderNumber = typeof sp.o === "string" ? sp.o : "";
   const token = typeof sp.t === "string" ? sp.t : "";
-  const order = orderNumber && token ? await getOrderStatusView(orderNumber, token) : null;
+  // Opening the page also catches up with Razorpay, in case a webhook or the checkout callback never arrived.
+  const id = orderNumber && token ? await orderIdForBuyer(orderNumber, token) : null;
+  if (id) await recoverOrder(id);
+  const order = id ? await getOrderStatusView(orderNumber, token) : null;
   if (!order) {
     return (
       <div className="mx-auto mt-10 max-w-xl border border-line bg-paper p-8">

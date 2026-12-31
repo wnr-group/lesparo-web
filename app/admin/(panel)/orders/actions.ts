@@ -2,14 +2,14 @@
 
 import { refresh } from "next/cache";
 import { z } from "zod";
-import { AuthorizationError, requireAdmin, requireStaff } from "@/lib/auth/staff";
+import { AuthorizationError, requireStaff } from "@/lib/auth/staff";
 import { prisma } from "@/lib/db";
 import { releaseStock } from "@/lib/inventory/stock";
 import { updateTag } from "next/cache";
 import { CATALOGUE_TAG } from "@/lib/catalogue/queries";
-import { notifyOrderStatus } from "@/lib/email/notifications";
+import { releaseHolds } from "@/lib/inventory/reservations";
+import { blocksCancel } from "@/lib/services/order-lifecycle";
 import { reconcileOrder } from "@/lib/services/payments";
-import { requestRefund } from "@/lib/services/refunds";
 import { ORDER_STATUSES, PAYMENT_STATUSES } from "@/lib/validation/order";
 import { notifyWhatsapp } from "@/lib/whatsapp/notifications";
 
@@ -35,30 +35,46 @@ export async function updateOrder(id: string, _prev: ActionState, fd: FormData):
     const parsed = schema.safeParse(Object.fromEntries(fd.entries()));
     if (!parsed.success) return { error: parsed.error.issues.some((i) => i.path[0] === "trackingUrl") ? "The tracking link must start with https://" : "Choose a valid status." };
     const orderId = z.uuid().parse(id);
-    const order = await prisma.retailOrder.findUnique({ where: { id: orderId }, select: { status: true, payment_status: true, payment_method: true } });
-    if (!order) return { error: "Order not found." };
-
-
     const { status, paymentStatus } = parsed.data;
-    const paymentChanged = paymentStatus !== order.payment_status;
+    const actor = session.email ?? session.userId;
+    // Cancelling an unpaid online order follows the buyer's rule: Razorpay is asked first, and no payment may be in progress.
+    if (status === "cancelled") {
+      const current = await prisma.retailOrder.findUnique({ where: { id: orderId }, select: { status: true, payment_status: true, payment_method: true } });
+      if (current && current.payment_method === "razorpay" && current.status !== "cancelled" && ["pending", "failed", "verifying"].includes(current.payment_status)) {
+        const blocked = await blocksCancel(orderId);
+        if (blocked) return { error: blocked };
+      }
+    }
+    // One transaction with the order row locked: a payment arriving now waits for this save (and then sees it), and the status
+    // change, its audit entries and the units going back to stock all succeed or all fail together.
+    const saved = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM retail_orders WHERE id = ${orderId} FOR UPDATE`;
+    const order = await tx.retailOrder.findUnique({ where: { id: orderId }, select: { status: true, payment_status: true, payment_method: true } });
+    if (!order) return { error: "Order not found." };
+    const cancelling = status === "cancelled" && order.status !== "cancelled";
+    // Money was taken for an order that will not be sent, so it is flagged as owed back.
+    const nextPayment = cancelling && paymentStatus === "paid" ? "refund_due" : paymentStatus;
+    const paymentChanged = nextPayment !== order.payment_status;
     // Cancelling returned the order's units to stock. Reopening it would leave a live order with no stock behind it,
     // so a cancelled order stays cancelled: place a new order instead.
     if (order.status === "cancelled" && status !== "cancelled") return { error: "A cancelled order cannot be reopened because its stock was returned. Place a new order instead." };
-    // Razorpay orders are never marked refunded by typing it: a refund is requested below and the order becomes refunded only when Razorpay reports it processed.
-    if (order.payment_method === "razorpay" && paymentChanged) return { error: "This payment is managed through Razorpay. Use “Check with Razorpay” to refresh it, or the Refund form to refund it." };
+    // Razorpay orders are never marked refunded by typing it: staff refund in the Razorpay Dashboard and the order becomes refunded only when Razorpay reports it processed.
+    if (order.payment_method === "razorpay" && paymentStatus !== order.payment_status) return { error: "This payment is managed through Razorpay. Use “Check with Razorpay” to refresh it, or refund it in the Razorpay Dashboard." };
 
-    const actor = session.email ?? session.userId;
-    const cancelling = status === "cancelled" && order.status !== "cancelled";
-    // One transaction: the status change, its audit entries and (for a cancellation) the units going back to stock all succeed
-    // or all fail together. A failure can never leave an order cancelled with its stock still taken.
-    await prisma.$transaction(async (tx) => {
-      await tx.retailOrder.update({ where: { id: orderId }, data: { status, payment_status: paymentStatus, tracking_carrier: parsed.data.trackingCarrier, tracking_number: parsed.data.trackingNumber, tracking_url: parsed.data.trackingUrl } });
+    if (order.payment_method === "razorpay" && status !== order.status && (status === "shipped" || status === "delivered") && !["paid", "partially_refunded"].includes(order.payment_status))
+      return { error: "This order has not been paid, so it cannot be marked shipped or delivered." };
+
+      await tx.retailOrder.update({ where: { id: orderId }, data: { status, payment_status: nextPayment, tracking_carrier: parsed.data.trackingCarrier, tracking_number: parsed.data.trackingNumber, tracking_url: parsed.data.trackingUrl, ...(cancelling ? { cancelled_at: new Date(), cancel_reason: `Cancelled by ${actor}` } : {}) } });
       if (status !== order.status) await tx.orderAudit.create({ data: { order_id: orderId, actor, action: "order_status", from_value: order.status, to_value: status } });
-      if (paymentChanged) await tx.orderAudit.create({ data: { order_id: orderId, actor, action: "payment_status", from_value: order.payment_status, to_value: paymentStatus } });
-      if (cancelling) await releaseStock(tx, orderId, actor);
-    });
-    // The customer is told once per status (the email key includes the status), after the change is saved.
-    if (status !== order.status) notifyOrderStatus(orderId, status);
+      if (paymentChanged) await tx.orderAudit.create({ data: { order_id: orderId, actor, action: "payment_status", from_value: order.payment_status, to_value: nextPayment } });
+      if (cancelling) {
+        await releaseHolds(tx, orderId, "cancelled");
+        await releaseStock(tx, orderId, actor);
+      }
+      return { error: null, changed: status !== order.status, cancelling };
+    }, { timeout: 20_000, maxWait: 10_000 });
+    if (saved.error !== null) return { error: saved.error };
+    const { changed, cancelling } = saved;
     // On every save while shipped, so tracking added later still goes out. The send log stops a second message.
     if (status === "shipped") notifyWhatsapp("order_dispatched", orderId);
     // The cancelled order's units are back on sale, so the shop tags update straight away.
@@ -85,31 +101,6 @@ export async function reconcileOrderAction(id: string): Promise<ActionState> {
   } catch (err) {
     if (err instanceof AuthorizationError) return { error: err.message };
     console.error("[admin/orders/reconcile]", err);
-    return { error: "Something went wrong. Please try again." };
-  }
-}
-
-const refundSchema = z.object({
-  amount: z.string().trim().regex(/^(\d{1,7}(\.\d{1,2})?)?$/, "Enter the amount in rupees, for example 250 or 250.50, or leave it empty to refund everything.").optional(),
-  reason: optionalText(200),
-  key: z.string().regex(/^[A-Za-z0-9_-]{10,64}$/, "Reload the page and try again."),
-});
-
-/** Refunds an online order through Razorpay (admins only). Empty amount refunds everything still refundable. */
-export async function refundOrderAction(id: string, _prev: ActionState, fd: FormData): Promise<ActionState> {
-  try {
-    const session = await requireAdmin();
-    const orderId = z.uuid().parse(id);
-    const parsed = refundSchema.safeParse(Object.fromEntries(fd.entries()));
-    if (!parsed.success) return { error: parsed.error.issues[0].message };
-    const amountPaise = parsed.data.amount ? Math.round(Number(parsed.data.amount) * 100) : null;
-    const result = await requestRefund({ orderId, amountPaise, reason: parsed.data.reason, actor: session.email ?? session.userId, idempotencyKey: parsed.data.key });
-    if (!result.ok) return { error: result.message };
-    refresh();
-    return { ok: true };
-  } catch (err) {
-    if (err instanceof AuthorizationError) return { error: err.message };
-    console.error("[admin/orders/refund]", err instanceof Error ? err.message : "unknown");
     return { error: "Something went wrong. Please try again." };
   }
 }

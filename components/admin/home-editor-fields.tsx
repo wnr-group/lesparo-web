@@ -2,6 +2,7 @@
 
 import { ArrowDown, ArrowUp, ChevronDown, ImagePlus, Loader2, Plus, Trash2, Video } from "lucide-react";
 import { useId, useState, useTransition, type ReactNode } from "react";
+import { shrinkUploads, UPLOAD_LIMIT_BYTES, UPLOAD_TOO_LARGE } from "@/lib/upload-limit";
 import { uploadHomeImage, uploadHomeVideo } from "@/app/admin/(panel)/content/actions";
 
 /** The form pieces used by the home page editor. Every one is controlled, so the preview can follow each keystroke. */
@@ -45,6 +46,8 @@ export function Picture({ label, value, focus, onChange, onFocus, optional }: { 
     const fd = new FormData();
     fd.set("image", file);
     start(async () => {
+      // Banners are shown wide, so they keep more pixels than product photos.
+      if (!(await shrinkUploads(fd, 2400))) return setError(UPLOAD_TOO_LARGE);
       const result = await uploadHomeImage(fd);
       setError(result.error ?? null);
       if (result.url) onChange(result.url);
@@ -168,7 +171,7 @@ export function Section({ title, help, show, onShow, open, onOpen, children }: {
   );
 }
 
-/** A film for the home page: upload an MP4 or WebM (up to 24 MB), preview it, or remove it. Empty means no video yet. */
+/** A film for the home page: upload an MP4 or WebM (up to 4 MB), preview it, or remove it. Empty means no video yet. */
 export function VideoUpload({ label, value, onChange }: { label: string; value: string; onChange: (url: string) => void }) {
   const id = useId();
   const [busy, start] = useTransition();
@@ -177,6 +180,7 @@ export function VideoUpload({ label, value, onChange }: { label: string; value: 
     if (!file) return;
     const fd = new FormData();
     fd.set("video", file);
+    if (file.size > UPLOAD_LIMIT_BYTES) return setError("The video must be under 4 MB. Shorten it or compress it first.");
     start(async () => {
       const result = await uploadHomeVideo(fd);
       setError(result.error ?? null);
@@ -220,7 +224,7 @@ export function VideoUpload({ label, value, onChange }: { label: string; value: 
             </button>
           )}
         </div>
-        <p className="mt-1 text-[0.7rem] text-muted">MP4 or WebM, up to 24 MB. It plays by itself, muted and looping.</p>
+        <p className="mt-1 text-[0.7rem] text-muted">MP4 or WebM, up to 4 MB. It plays by itself, muted and looping.</p>
         {error && (
           <p role="alert" className="mt-1 text-xs text-danger">
             {error}
