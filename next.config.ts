@@ -6,7 +6,7 @@ const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ? new URL(process.env.N
 
 /** Sent with every response. HSTS is added by Vercel. */
 const securityHeaders = [
-  // Only this site may frame its pages (the admin home page editor shows a preview in a frame).
+  // Only this site may frame its pages.
   { key: "X-Frame-Options", value: "SAMEORIGIN" },
   { key: "Content-Security-Policy", value: "frame-ancestors 'self'; object-src 'none'; base-uri 'self'" },
   { key: "X-Content-Type-Options", value: "nosniff" },

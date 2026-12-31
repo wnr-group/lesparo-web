@@ -1,27 +1,20 @@
 "use client";
 
-import { Eye, Monitor, Smartphone, X } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { saveHomePage } from "@/app/admin/(panel)/content/actions";
-import { buttonClass } from "@/components/ui/button";
 import { LAUNCH_CARDS, pickLaunches } from "@/lib/catalogue/launches";
 import type { HomeContent } from "@/lib/validation/home-page";
 import { ActionForm } from "./forms";
 import { Items, LinkField, Picture, Section, Text, VideoUpload } from "./home-editor-fields";
-import { HomePreviewFrame } from "./home-preview-frame";
 
 type Key = keyof HomeContent;
 /** Sections with a Show box. The footer has none: it is always there. */
 type Switchable = Exclude<Key, "footer">;
 
-/** The home page, section by section in the order customers meet them, with the page itself previewed alongside. */
+/** The home page, section by section in the order customers meet them, */
 export function HomeEditor({ initial, categories, products }: { initial: HomeContent; categories: { slug: string; label: string }[]; /** Products that can appear under New launches, newest first. */ products: { slug: string; name: string; category: string; image: string }[] }) {
   const [content, setContent] = useState(initial);
   const [open, setOpen] = useState<Key | "">("banner");
-  const [slide, setSlide] = useState(0);
-  const [device, setDevice] = useState<"computer" | "phone">("computer");
-  const [large, setLarge] = useState(false);
-  const dialog = useRef<HTMLDialogElement>(null);
   const list = useRef<HTMLDivElement>(null);
 
   // React empties a form after its action runs, which would un-tick boxes and reset pickers on screen. Keep them as chosen.
@@ -33,7 +26,6 @@ export function HomeEditor({ initial, categories, products }: { initial: HomeCon
   }, []);
 
   const set = <K extends Key>(key: K, change: Partial<HomeContent[K]>) => setContent((c) => ({ ...c, [key]: { ...c[key], ...change } }));
-  const preview = useMemo(() => ({ content, section: open, slide }), [content, open, slide]);
   const section = (key: Switchable, title: string, help: string) => ({
     title,
     help,
@@ -86,23 +78,8 @@ export function HomeEditor({ initial, categories, products }: { initial: HomeCon
     </Items>
   );
 
-  const devices = (
-    <div className="flex gap-1 rounded-full bg-linen p-1 text-xs font-semibold">
-      {(["computer", "phone"] as const).map((d) => (
-        <button key={d} type="button" onClick={() => setDevice(d)} aria-pressed={device === d} className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 capitalize ${device === d ? "bg-ink text-white" : "text-ink-soft"}`}>
-          {d === "computer" ? <Monitor className="size-3.5" aria-hidden /> : <Smartphone className="size-3.5" aria-hidden />}
-          {d}
-        </button>
-      ))}
-    </div>
-  );
-  const showLarge = () => {
-    setLarge(true);
-    dialog.current?.showModal();
-  };
-
   return (
-    <div className="grid gap-6 xl:grid-cols-[minmax(0,28rem)_minmax(0,1fr)]">
+    <div className="max-w-3xl">
       <ActionForm action={saveHomePage} submitLabel="Save home page" successMessage="Saved. The website now shows this." className="min-w-0">
         <input type="hidden" name="content" value={JSON.stringify(content)} />
         <datalist id="home-links">
@@ -117,10 +94,6 @@ export function HomeEditor({ initial, categories, products }: { initial: HomeCon
             </option>
           ))}
         </datalist>
-        <button type="button" onClick={showLarge} className={`${buttonClass("secondary", "sm")} mb-3 xl:hidden`}>
-          <Eye className="size-4" aria-hidden /> Preview home page
-        </button>
-
         <div ref={list} className="space-y-3">
           <Section {...section("announcement", "Announcement bar", "The slim strip above the menu, on every page")}>
             <p className="rounded-lg bg-linen px-3 py-2 text-xs leading-relaxed text-ink-soft">Up to 5 messages. With more than one, they roll one at a time. The link is optional and follows the message. Phones have little room, so give long messages a shorter phone version. A link address can be a page like /shop, an https:// address or mailto:name@example.com.</p>
@@ -141,7 +114,7 @@ export function HomeEditor({ initial, categories, products }: { initial: HomeCon
 
           <Section {...section("banner", "1. Banner", "The large sliding pictures at the top")}>
             <p className="text-xs text-muted">Wide pictures work best (about 2200 × 1228). The phone picture is tall (9:16).</p>
-            <Items name="Banner" max={10} items={banner.slides} onChange={(slides) => set("banner", { slides })} onPick={setSlide} blank={() => ({ label: "", title: "", highlight: "", text: "", buttonLabel: "Shop now", buttonLink: "/shop", image: "", imagePhone: "", focus: "50% 50%", alt: "" })}>
+            <Items name="Banner" max={10} items={banner.slides} onChange={(slides) => set("banner", { slides })} blank={() => ({ label: "", title: "", highlight: "", text: "", buttonLabel: "Shop now", buttonLink: "/shop", image: "", imagePhone: "", focus: "50% 50%", alt: "" })}>
               {(s, change) => (
                 <>
                   <Picture label="Wide picture" value={s.image} focus={s.focus} onChange={(image) => change({ image })} onFocus={(focus) => change({ focus })} />
@@ -368,32 +341,6 @@ export function HomeEditor({ initial, categories, products }: { initial: HomeCon
           </Section>
         </div>
       </ActionForm>
-
-      <aside aria-label="Home page preview" className="hidden xl:sticky xl:top-16 xl:flex xl:h-[calc(100dvh-5rem)] xl:flex-col xl:self-start">
-        <div className="mb-2 flex items-center justify-between gap-2">
-          {devices}
-          <button type="button" onClick={showLarge} className="text-xs font-semibold text-indigo hover:underline">
-            Large preview
-          </button>
-        </div>
-        <div className="min-h-0 flex-1">{!large && <HomePreviewFrame state={preview} device={device} />}</div>
-      </aside>
-
-      <dialog ref={dialog} aria-label="Home page preview" onClose={() => setLarge(false)} className="m-auto h-[94dvh] max-h-none w-[96vw] max-w-none rounded-2xl p-0 backdrop:bg-black/60">
-        {large && (
-          <div className="flex h-full flex-col">
-            <div className="flex items-center justify-between gap-4 border-b border-line bg-white px-4 py-2.5">
-              {devices}
-              <button type="button" onClick={() => dialog.current?.close()} className={buttonClass("secondary", "sm")}>
-                <X className="size-4" aria-hidden /> Close
-              </button>
-            </div>
-            <div className="min-h-0 flex-1 p-3">
-              <HomePreviewFrame state={preview} device={device} />
-            </div>
-          </div>
-        )}
-      </dialog>
     </div>
   );
 }
