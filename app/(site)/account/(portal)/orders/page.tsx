@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { OrderStatusBadge, PaymentStatusBadge, dateOnly } from "@/components/account/status";
+import { CancelOrder } from "@/components/site/cancel-order";
 import { ButtonLink } from "@/components/ui/button";
 import { requireCustomerPage } from "@/lib/auth/customer";
 import { formatPrice } from "@/lib/format";
@@ -45,6 +46,7 @@ export default async function OrdersPage() {
                     <PaymentStatusBadge status={o.payment_status} method={o.payment_method} />
                   </div>
                 </Link>
+                {o.access_token && o.status === "new" && ["pending", "failed"].includes(o.payment_status) && <CancelOrder orderNumber={o.order_number} token={o.access_token} />}
               </li>
             );
           })}
