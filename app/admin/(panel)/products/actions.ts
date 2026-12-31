@@ -14,6 +14,7 @@ import { fieldErrors } from "@/lib/services/enquiry-form";
 import { sniffFileType } from "@/lib/services/file-sniff";
 import { shrinkPhoto } from "@/lib/services/shrink-image";
 import { removeFile, saveFile } from "@/lib/storage";
+import { UPLOAD_LIMIT_BYTES } from "@/lib/upload-limit";
 import { productSchema } from "@/lib/validation/catalogue";
 
 export type ActionState = { ok?: boolean; error?: string; fields?: Record<string, string> };
@@ -34,7 +35,6 @@ function done() {
   refresh();
 }
 
-const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 
 type PreparedImage = { bytes: Uint8Array; ext: string };
 
@@ -45,7 +45,7 @@ async function prepareImages(files: File[]): Promise<{ error: string } | { image
   if (files.length > 12) return { error: "Upload up to 12 images at a time." };
   const images: PreparedImage[] = [];
   for (const file of files) {
-    if (file.size > MAX_IMAGE_BYTES) return { error: `${file.name} is larger than 10 MB.` };
+    if (file.size > UPLOAD_LIMIT_BYTES) return { error: `${file.name} is larger than 4 MB.` };
     const bytes = new Uint8Array(await file.arrayBuffer());
     const type = sniffFileType(bytes);
     if (!type || type.mime === "application/pdf") return { error: `${file.name} is not a JPG, PNG or WebP image.` };

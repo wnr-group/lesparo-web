@@ -86,26 +86,8 @@ export const notifyWhatsapp = (kind: WhatsappKind, orderId: string) => defer(() 
 /** The two messages a paid online order gets. Safe to call more than once: the send log stops repeats. */
 export const notifyWhatsappPaid = (orderId: string) =>
   defer(async () => {
+    // The approved messages confirm the order, which is not true when an item sold out before the money arrived.
+    if (await prisma.orderAudit.findFirst({ where: { order_id: orderId, action: "paid_without_stock" }, select: { id: true } })) return;
     await sendWhatsapp("order_placed", orderId);
     await sendWhatsapp("payment_received", orderId);
   });
-
-/** Re-sends failed messages from the scheduled job run, waiting longer after each attempt. */
-export async function retryFailedWhatsapp(limit = 25) {
-  if (!config()) return 0;
-  const rows = await prisma.whatsappLog.findMany({
-    where: { status: "failed", attempts: { lt: MAX_ATTEMPTS } },
-    orderBy: { updated_at: "asc" },
-    take: limit,
-    select: { idempotency_key: true, attempts: true, updated_at: true },
-  });
-  let retried = 0;
-  for (const r of rows) {
-    if (Date.now() - r.updated_at.getTime() < 2 ** r.attempts * 60_000) continue;
-    const [kind, orderId] = r.idempotency_key.split(":");
-    if (!(WHATSAPP_KINDS as readonly string[]).includes(kind)) continue;
-    await sendWhatsapp(kind as WhatsappKind, orderId);
-    retried++;
-  }
-  return retried;
-}

@@ -126,10 +126,6 @@ async function main() {
     check("POST razorpay/verify with a bad body -> 400", r.status === 400, `status ${r.status}`);
     r = await req(anon, "/api/payments/razorpay/webhook", { method: "POST", body: "{}" });
     check("POST razorpay/webhook with no secret configured -> 503 (never 200)", r.status === 503, `status ${r.status}`);
-    r = await req(anon, "/api/jobs/run");
-    check("GET /api/jobs/run without the cron secret -> 401", r.status === 401, `status ${r.status}`);
-    r = await req(anon, "/api/jobs/run", { headers: { authorization: "Bearer e2e-cron-secret-0123456789abcdef" } });
-    check("GET /api/jobs/run with the cron secret -> 200", r.status === 200, `status ${r.status}`);
 
     console.log("\n--- unauthorized access to admin pages and endpoints");
     for (const p of ["/admin", "/admin/orders", "/admin/orders/00000000-0000-0000-0000-000000000000", "/admin/products", "/admin/products/new", "/admin/categories", "/admin/enquiries", "/admin/pricing", "/admin/content", "/admin/reset-password", "/admin/attachments/00000000-0000-0000-0000-000000000000"]) {

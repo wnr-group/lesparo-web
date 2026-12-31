@@ -10,7 +10,7 @@ import { placeOrderAction } from "./actions";
 
 export const metadata: Metadata = { title: "Checkout", robots: { index: false } };
 
-/** Signed-in customers get their details and default address filled in; everyone else sees the plain form. */
+/** Signed-in customers get their details and default address filled in. A guest can fill the form but needs an account to order. */
 async function Checkout() {
   const online = razorpayEnabled();
   const me = await getCustomer();
@@ -18,19 +18,23 @@ async function Checkout() {
     return (
       <>
         <p className="mt-3 text-sm text-ink-soft">
-          Have an account?{" "}
+          You need an account to place an order.{" "}
           <Link href="/account/login?next=/checkout" className="font-semibold text-indigo hover:underline">
             Sign in
           </Link>{" "}
-          to fill this in for you and follow your order. Or just continue as a guest.
+          or{" "}
+          <Link href="/account/register" className="font-semibold text-indigo hover:underline">
+            create one
+          </Link>
+          .
         </p>
-        <CheckoutForm action={placeOrderAction} onlinePayments={online} />
+        <CheckoutForm action={placeOrderAction} onlinePayments={online} signedIn={false} />
       </>
     );
   }
   const address = (await listAddresses(me.id))[0];
   const prefill: CheckoutPrefill = { customerName: address?.full_name ?? me.name, phone: address?.phone ?? me.phone, email: me.email, addressLine: address?.line, city: address?.city, state: address?.state, postcode: address?.postcode };
-  return <CheckoutForm action={placeOrderAction} onlinePayments={online} prefill={prefill} />;
+  return <CheckoutForm action={placeOrderAction} onlinePayments={online} prefill={prefill} signedIn />;
 }
 
 export default function CheckoutPage() {

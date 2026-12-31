@@ -2,8 +2,6 @@ import "server-only";
 import { prisma } from "@/lib/db";
 import { serverEnv } from "@/lib/env";
 import type { CrmEnquiry } from "@/lib/integrations/crm/types";
-import { retryFailedEmails } from "@/lib/email/notifications";
-import { retryFailedWhatsapp } from "@/lib/whatsapp/notifications";
 import { getCrm, getEmail } from "@/lib/integrations/registry";
 import { blockedReason, executeJob, type JobOperation, type JobRecord } from "./job-runner";
 
@@ -17,7 +15,8 @@ export function jobsForNewEnquiry() {
   const all: JobOperation[] = ["crm.create_enquiry", "email.sales_notification", "email.buyer_confirmation"];
   // Enquiries are received in the admin panel. A CRM or email step is queued only once that provider is configured;
   // with none set up there is nothing to queue, so no "blocked" jobs pile up.
-  const ops = all.filter((operation) => (operation.startsWith("crm.") ? deps.crm : deps.email));
+  // The sales email is optional: without SALES_NOTIFICATION_EMAIL, staff read enquiries in the admin and the CRM.
+  const ops = all.filter((operation) => (operation.startsWith("crm.") ? deps.crm : deps.email && (operation !== "email.sales_notification" || deps.salesInbox)));
   return ops.map((operation) => {
     const reason = blockedReason(operation, deps);
     return {
@@ -93,20 +92,6 @@ export async function processJob(jobId: string): Promise<void> {
 export async function processEntityJobs(entityId: string) {
   const jobs = await prisma.integrationJob.findMany({ where: { entity_id: entityId, status: { in: ["pending", "failed"] } }, select: { id: true } });
   for (const job of jobs) await processJob(job.id);
-}
-
-/** Processes all due jobs. Run on a schedule (see docs/deployment.md). */
-export async function processDueJobs(limit = 50) {
-  const jobs = await prisma.integrationJob.findMany({
-    where: { status: { in: ["pending", "failed"] }, next_attempt_at: { lte: new Date() } },
-    orderBy: { next_attempt_at: "asc" },
-    take: limit,
-    select: { id: true },
-  });
-  for (const job of jobs) await processJob(job.id);
-  await retryFailedEmails().catch((err) => console.error("[jobs] email retry failed", err));
-  await retryFailedWhatsapp().catch((err) => console.error("[jobs] whatsapp retry failed", err));
-  return jobs.length;
 }
 
 /** Staff-triggered retry of a blocked/failed job (re-checks configuration). */

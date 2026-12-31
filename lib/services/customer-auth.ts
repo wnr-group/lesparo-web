@@ -120,6 +120,19 @@ export async function confirmEmailToken(token: string, type: "verify_email" | "c
   return { ok: true, changed: false };
 }
 
+/**
+ * The verification button asks for the password too. Anyone can sign up with someone else's address, so following the link
+ * alone must not switch on a password the owner of the inbox did not choose. A wrong password leaves the link usable.
+ */
+export async function verifyEmailWithPassword(token: string, password: string, client: string): ReturnType<typeof confirmEmailToken> {
+  if (!(await allow("verify", client, 10, 900))) return { ok: false, message: TOO_MANY };
+  const row = await prisma.customerToken.findUnique({ where: { token_hash: sha256(token) }, select: { customer_id: true } });
+  const c = row && (await prisma.customer.findUnique({ where: { id: row.customer_id }, select: { password_hash: true } }));
+  if (!c) return { ok: false, message: "This link is invalid or has expired. Request a new one and try again." };
+  if (!(await bcrypt.compare(password, c.password_hash))) return { ok: false, message: "That password does not match this sign-up. If you did not choose it, use “Forgot password” to set your own." };
+  return confirmEmailToken(token, "verify_email");
+}
+
 // ---------------------------------------------------------------------------
 // Sign in
 // ---------------------------------------------------------------------------

@@ -129,11 +129,6 @@ export function safeEqualText(a: string | null | undefined, b: string | null | u
   return x.length === y.length && timingSafeEqual(x, y);
 }
 
-/** Paise that can still be refunded: what was paid, less every refund that is not failed (requested and processing ones count, so two requests cannot both take the same money). */
-export function refundableAmount(paid: number, refunds: { amount: number; status: string }[]): number {
-  return Math.max(0, paid - refunds.filter((r) => r.status !== "failed").reduce((n, r) => n + r.amount, 0));
-}
-
 /** Razorpay refund status to ours: pending is "processing", processed is "processed", failed is "failed". */
 export function refundStatusFrom(razorpayStatus: string): "processing" | "processed" | "failed" {
   if (razorpayStatus === "processed") return "processed";

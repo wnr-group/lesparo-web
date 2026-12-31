@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { UPLOAD_LIMIT_BYTES } from "@/lib/upload-limit";
 
 export const ENQUIRY_STATUSES = [
   "new",
@@ -26,7 +27,8 @@ export const ENQUIRY_STATUS_LABELS: Record<EnquiryStatus, string> = {
 
 export const ATTACHMENT_RULES = {
   maxFiles: 3,
-  maxBytes: 8 * 1024 * 1024,
+  /** All the files together: the host refuses larger requests. */
+  maxBytes: UPLOAD_LIMIT_BYTES,
   accept: ".jpg,.jpeg,.png,.webp,.pdf",
 } as const;
 

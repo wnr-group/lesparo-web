@@ -51,7 +51,7 @@ export function LoginForm({ next }: { next?: string }) {
   );
 }
 
-export function RegisterForm() {
+export function RegisterForm({ next, defaults }: { next?: string; defaults?: { name?: string; email?: string; phone?: string } } = {}) {
   const [state, action] = useActionState(registerAction, idle);
   if (state.ok)
     return (
@@ -59,8 +59,8 @@ export function RegisterForm() {
         <Result state={state} />
         <p className="text-sm text-ink-soft">Open the email we sent to {state.values?.email ?? "your inbox"} and tap the link to activate your account. It can take a minute to arrive, so check your spam folder too.</p>
         {state.values?.email && <ResendForm email={state.values.email} />}
-        <BackLink href="/account/login">
-          Back to sign in
+        <BackLink href={next ? `/account/login?next=${encodeURIComponent(next)}` : "/account/login"}>
+          {next ? "I have confirmed it, sign in" : "Back to sign in"}
         </BackLink>
       </div>
     );
@@ -71,9 +71,9 @@ export function RegisterForm() {
           Website <input type="text" name="website" tabIndex={-1} autoComplete="off" />
         </label>
       </div>
-      <TextField label="Full name" icon={<UserRound />} name="name" autoComplete="name" required state={state} />
-      <TextField label="Email" icon={<Mail />} name="email" type="email" autoComplete="email" required state={state} />
-      <TextField label="Mobile number" icon={<Phone />} name="phone" type="tel" maxLength={17} pattern={MOBILE_PATTERN} title={MOBILE_HINT} autoComplete="tel" inputMode="tel" required state={state} />
+      <TextField label="Full name" icon={<UserRound />} name="name" defaultValue={defaults?.name} autoComplete="name" required state={state} />
+      <TextField label="Email" icon={<Mail />} name="email" type="email" defaultValue={defaults?.email} autoComplete="email" required state={state} />
+      <TextField label="Mobile number" defaultValue={defaults?.phone} icon={<Phone />} name="phone" type="tel" maxLength={17} pattern={MOBILE_PATTERN} title={MOBILE_HINT} autoComplete="tel" inputMode="tel" required state={state} />
       <TextField label="Password" icon={<Lock />} name="password" type="password" autoComplete="new-password" required state={state} hint="At least 8 characters, with a letter and a number." />
       <Result state={state} />
       <Submit className="h-13 w-full text-[0.95rem]">Create account</Submit>
@@ -119,13 +119,19 @@ export function ResetPasswordForm({ token }: { token: string }) {
   );
 }
 
-export function ConfirmEmailForm({ token }: { token: string }) {
+export function ConfirmEmailForm({ token, askPassword }: { token: string; askPassword?: boolean }) {
   const [state, action] = useActionState(confirmEmailAction, idle);
   return (
     <form action={action} className="space-y-5">
       <input type="hidden" name="token" value={token} />
+      {askPassword && <TextField name="password" label="Password" state={state} type="password" autoComplete="current-password" required />}
       <Result state={state} />
       <Submit className="h-13 w-full text-[0.95rem]">Confirm email address</Submit>
+      {askPassword && (
+        <Link href="/account/forgot-password" className="block text-center text-sm text-muted hover:underline">
+          Forgot password?
+        </Link>
+      )}
       {state.message && (
         <Link href="/account/login" className="block text-center text-sm font-medium text-indigo hover:underline">
           Go to sign in

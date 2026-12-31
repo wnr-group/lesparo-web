@@ -6,6 +6,7 @@ import type { Prisma } from "@prisma/client";
 import { requestDb } from "@/lib/db";
 import { ORDER_STATUSES, ORDER_STATUS_LABELS, type OrderStatus } from "@/lib/validation/order";
 import { requireStaffPage } from "@/lib/auth/staff";
+import { releaseDueHolds } from "@/lib/services/order-lifecycle";
 
 const PAGE_SIZE = 25;
 const money = (n: number, c: string) => new Intl.NumberFormat("en-IN", { style: "currency", currency: c, maximumFractionDigits: 0 }).format(n);
@@ -15,11 +16,14 @@ export default async function OrdersPage(props: PageProps<"/admin/orders">) {
   const sp = await props.searchParams;
   const status = typeof sp.status === "string" && (ORDER_STATUSES as readonly string[]).includes(sp.status) ? sp.status : "";
   const page = Math.max(1, Number(sp.page) || 1);
+  // No scheduled job: viewing the orders also settles the ones whose time to pay has run out.
+  await releaseDueHolds();
   const db = await requestDb();
   const where: Prisma.RetailOrderWhereInput = status ? { status } : {};
-  const [orders, count] = await Promise.all([
+  const [orders, count, refundsDue] = await Promise.all([
     db.retailOrder.findMany({ where, orderBy: { created_at: "desc" }, skip: (page - 1) * PAGE_SIZE, take: PAGE_SIZE, include: { _count: { select: { items: true } } } }),
     db.retailOrder.count({ where }),
+    db.retailOrder.findMany({ where: { OR: [{ payment_status: "refund_due" }, { payments: { some: { duplicate: true, status: "captured" } } }, { audits: { some: { action: "paid_without_stock" } } }] }, orderBy: { created_at: "desc" }, take: 20, select: { id: true, order_number: true } }),
   ]);
   const pageCount = Math.max(1, Math.ceil(count / PAGE_SIZE));
   const href = (p: number) => `/admin/orders?${new URLSearchParams({ ...(status && { status }), ...(p > 1 && { page: String(p) }) })}`;
@@ -27,6 +31,16 @@ export default async function OrdersPage(props: PageProps<"/admin/orders">) {
   return (
     <>
       <PageHeader title="Retail orders" tag={<AudienceTag type="retail" />} description={`${count} order${count === 1 ? "" : "s"} from the website cart. Wholesale requests are under B2B enquiries.`} />
+      {refundsDue.length > 0 && (
+        <p role="alert" className="mb-4 border border-danger/40 bg-paper p-3 text-sm text-danger">
+          Needs attention (refund due, second payment or no stock):{" "}
+          {refundsDue.map((o) => (
+            <Link key={o.id} href={`/admin/orders/${o.id}`} className="mr-2 font-semibold underline">
+              {o.order_number}
+            </Link>
+          ))}
+        </p>
+      )}
       <form className="mb-4 flex items-end gap-3" action="/admin/orders">
         <div>
           <label htmlFor="status" className="mb-1 block text-xs text-muted">

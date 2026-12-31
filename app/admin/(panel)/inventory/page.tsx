@@ -8,6 +8,8 @@ import { jsonStrings, sanitiseSearch } from "@/lib/catalogue/queries";
 import { requestDb } from "@/lib/db";
 import { liveQuantities, stockInfo } from "@/lib/inventory/status";
 import { requireStaffPage } from "@/lib/auth/staff";
+import { countingHolds } from "@/lib/inventory/reservations";
+import { releaseDueHolds } from "@/lib/services/order-lifecycle";
 
 const PAGE_SIZE = 40;
 
@@ -24,6 +26,7 @@ export default async function InventoryPage(props: PageProps<"/admin/inventory">
   const q = typeof sp.q === "string" ? sanitiseSearch(sp.q) : "";
   const show = typeof sp.show === "string" ? sp.show : "";
   const page = Math.max(1, Number(sp.page) || 1);
+  await releaseDueHolds();
   const db = await requestDb();
 
   const where: Prisma.ProductWhereInput = {
@@ -34,7 +37,7 @@ export default async function InventoryPage(props: PageProps<"/admin/inventory">
   // Low and out of stock depend on the total over sizes, so they are worked out here rather than in SQL (the catalogue is small).
   const all = await db.product.findMany({
     where,
-    select: { id: true, name: true, sku: true, sizes: true, price_large: true, track_inventory: true, low_stock_threshold: true, category: { select: { name: true } }, stock: { select: { size: true, quantity: true } } },
+    select: { id: true, name: true, sku: true, sizes: true, price_large: true, track_inventory: true, low_stock_threshold: true, category: { select: { name: true } }, stock: { select: { size: true, quantity: true } }, reservations: { where: countingHolds(), select: { quantity: true } } },
     orderBy: { name: "asc" },
   });
   const rows = all.map((p) => ({ ...p, info: stockInfo(p.track_inventory, p.low_stock_threshold, liveQuantities(offeredSizes(jsonStrings(p.sizes), p.price_large), p.stock)) }));
@@ -79,7 +82,7 @@ export default async function InventoryPage(props: PageProps<"/admin/inventory">
       </form>
 
       {list.length ? (
-        <Table head={["Product", "Category", "By size", "On hand", "Status", ""]}>
+        <Table head={["Product", "Category", "By size", "On hand", "Held", "Status", ""]}>
           {list.map((p) => {
             const sizes = offeredSizes(jsonStrings(p.sizes), p.price_large);
             return (
@@ -95,6 +98,7 @@ export default async function InventoryPage(props: PageProps<"/admin/inventory">
                   {p.track_inventory && sizes.length ? sizes.map((z) => `${z}: ${p.stock.find((s) => s.size === z)?.quantity ?? 0}`).join("  ·  ") : sizes.length ? `${sizes.length} sizes` : "One size"}
                 </td>
                 <td className="px-4 py-2 tabular-nums">{p.track_inventory ? p.info.total : "—"}</td>
+                <td className="px-4 py-2 tabular-nums text-ink-soft">{p.reservations.reduce((n, r) => n + r.quantity, 0) || "—"}</td>
                 <td className="px-4 py-2">
                   <StatusBadge level={p.info.level} />
                 </td>

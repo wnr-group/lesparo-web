@@ -7,9 +7,9 @@ import { ActionForm } from "@/components/admin/forms";
 import { formatDate, PageHeader, Panel } from "@/components/admin/ui";
 import { requestDb } from "@/lib/db";
 import { ORDER_STATUSES, ORDER_STATUS_LABELS, PAYMENT_METHODS, PAYMENT_STATUSES } from "@/lib/validation/order";
-import { reconcileOrderAction, refundOrderAction, updateOrder } from "../actions";
-import { refundableAmount } from "@/lib/payments/core";
+import { reconcileOrderAction, updateOrder } from "../actions";
 import { requireStaffPage } from "@/lib/auth/staff";
+import { recoverOrder } from "@/lib/services/order-lifecycle";
 
 const REFUND_LABEL: Record<string, string> = { requested: "Refund requested", processing: "Refund processing", processed: "Refund completed", failed: "Refund failed" };
 
@@ -18,12 +18,11 @@ const money = (n: number, c: string) => new Intl.NumberFormat("en-IN", { style: 
 export default async function OrderPage(props: PageProps<"/admin/orders/[id]">) {
   await requireStaffPage();
   const { id } = await props.params;
+  await recoverOrder(id);
   const db = await requestDb();
   const order = await db.retailOrder.findUnique({ where: { id }, include: { items: true, refunds: { orderBy: { created_at: "asc" } }, payments: { orderBy: { created_at: "asc" } }, audits: { orderBy: { created_at: "desc" }, take: 20 } } });
   if (!order) notFound();
   const online = order.payment_method === "razorpay";
-  // One key per page load: a double click or a resubmit of this form cannot refund twice.
-  const refundKey = crypto.randomUUID();
   const whatsapp = order.whatsapp_opt_in ? await db.whatsappLog.findMany({ where: { order_id: order.id }, orderBy: { created_at: "asc" } }) : [];
   const method = PAYMENT_METHODS[order.payment_method as keyof typeof PAYMENT_METHODS] ?? order.payment_method;
 
@@ -143,13 +142,13 @@ export default async function OrderPage(props: PageProps<"/admin/orders/[id]">) 
                     <li key={p.id} className="py-2">
                       <span className="font-mono">{p.razorpay_payment_id}</span> · {p.status}
                       {p.method ? ` · ${p.method}` : ""}
-                      {p.duplicate ? " · DUPLICATE: refund in Razorpay Dashboard" : ""}
+                      {p.duplicate ? " · SECOND PAYMENT: refund it in the Razorpay Dashboard" : ""}
                       {p.error_description ? <span className="block text-muted">{p.error_description}</span> : null}
                     </li>
                   ))}
                 </ul>
               )}
-              {order.payment_status === "refund_due" && <p className="mt-4 border border-danger/40 bg-paper p-3 text-xs text-danger">Payment was received after this order was cancelled. It must be refunded: an automatic refund is attempted; if it does not complete, use the Refund form below.</p>}
+              {order.payment_status === "refund_due" && <p className="mt-4 border border-danger/40 bg-paper p-3 text-xs text-danger">This order is cancelled but its payment has not been returned. Refund an online payment in the Razorpay Dashboard; this page updates when Razorpay reports it.</p>}
               {order.refunds.length > 0 && (
                 <ul className="mt-4 divide-y divide-line border-t border-line text-xs">
                   {order.refunds.map((r) => (
@@ -161,16 +160,6 @@ export default async function OrderPage(props: PageProps<"/admin/orders/[id]">) 
                     </li>
                   ))}
                 </ul>
-              )}
-              {order.razorpay_payment_id && order.razorpay_amount !== null && ["paid", "refund_due", "partially_refunded"].includes(order.payment_status) && refundableAmount(order.razorpay_amount, order.refunds) > 0 && (
-                <div className="mt-4 border-t border-line pt-4">
-                  <p className="mb-2 text-xs text-muted">Refundable now: {money(refundableAmount(order.razorpay_amount, order.refunds) / 100, order.currency)}. The order shows as refunded only when Razorpay reports the refund as completed.</p>
-                  <ActionForm action={refundOrderAction.bind(null, order.id)} submitLabel="Refund through Razorpay" successMessage="Refund requested." className="space-y-2">
-                    <input type="hidden" name="key" value={refundKey} />
-                    <input name="amount" inputMode="decimal" placeholder="Amount in rupees (empty = refund all)" aria-label="Refund amount in rupees" className="field h-10 w-full py-0 text-sm" />
-                    <input name="reason" maxLength={200} placeholder="Reason (optional)" aria-label="Refund reason" className="field h-10 w-full py-0 text-sm" />
-                  </ActionForm>
-                </div>
               )}
               <div className="mt-4">
                 <ActionForm action={reconcileOrderAction.bind(null, order.id)} submitLabel="Check with Razorpay" successMessage="Checked with Razorpay.">
@@ -215,7 +204,7 @@ export default async function OrderPage(props: PageProps<"/admin/orders/[id]">) 
               Tracking link
             </label>
             <input id="trackingUrl" name="trackingUrl" type="url" defaultValue={order.tracking_url ?? ""} maxLength={500} placeholder="https://" className="field h-10 w-full" />
-            <p className="mt-2 text-xs text-muted">Add tracking before marking the order Shipped: the customer is emailed once when the status changes.</p>
+            <p className="mt-2 text-xs text-muted">Add tracking before marking the order Shipped. No shipping email is sent to the customer.</p>
           </ActionForm>
           <p className="mt-3 text-xs text-muted">
             {order.whatsapp_opt_in ? "WhatsApp updates: yes. The dispatch message goes once the order is Shipped and both carrier and tracking number are filled in, so check them before saving." : "WhatsApp updates: the customer did not ask for them."}
@@ -226,7 +215,7 @@ export default async function OrderPage(props: PageProps<"/admin/orders/[id]">) 
               {m.last_error ? ` · ${m.last_error}` : ""}
             </p>
           ))}
-          {online && <p className="mt-3 text-xs text-muted">Payment status on online orders is set by Razorpay. Refund an online order with the Refund form.</p>}
+          {online && <p className="mt-3 text-xs text-muted">Payment status on online orders is set by Razorpay. Refund an online order in the Razorpay Dashboard.</p>}
         </Panel>
         {order.audits.length > 0 && (
           <Panel title="Change log">

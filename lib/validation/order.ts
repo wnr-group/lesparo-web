@@ -32,7 +32,7 @@ export const orderSchema = z.object({
     .string()
     .trim()
     .toUpperCase()
-    .refine((v) => !v || isGstin(v), "Enter a valid 15-character GST number, for example 33ABCDE1234F1Z7, or leave it empty.")
+    .refine((v) => !v || isGstin(v), "Enter a valid GST number, or leave it empty.")
     .transform((v) => v || undefined)
     .optional(),
   notes: z.string().trim().max(500).optional().transform((v) => v || null),

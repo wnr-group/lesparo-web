@@ -17,3 +17,6 @@ export function createSubmissionKeys(newId: () => string = () => crypto.randomUU
     },
   };
 }
+
+/** The checkout page's keys. Shared with the order status page, which finishes with a key once the order is paid. */
+export const orderKeys = createSubmissionKeys();

@@ -3,8 +3,8 @@ import { randomBytes } from "node:crypto";
 import { coloursFor, itemName } from "@/lib/catalogue/product-colours";
 import { offeredSizes, unitPrice } from "@/lib/catalogue/size-price";
 import { prisma } from "@/lib/db";
-import { OutOfStockError, reserveStock } from "@/lib/inventory/stock";
-import { paymentDeadline } from "@/lib/services/order-lifecycle";
+import { holdStock, paymentDeadline, sellStock } from "@/lib/inventory/reservations";
+import { OutOfStockError } from "@/lib/inventory/stock";
 import { razorpayEnabled } from "@/lib/payments/razorpay";
 import { quoteShipping, ShippingError } from "@/lib/shipping";
 import { hitRateLimit, rateLimitKey } from "@/lib/services/enquiries";
@@ -17,9 +17,14 @@ export type PlaceOrderResult = { ok: true; orderId?: string; /** False when a re
  * browser sends about money is trusted. Idempotent on idempotencyKey so a double submit places one order.
  */
 export async function placeOrder(input: OrderInput, clientId: string, customerId: string | null = null): Promise<PlaceOrderResult> {
-  const existing = await prisma.retailOrder.findUnique({ where: { idempotency_key: input.idempotencyKey }, select: { order_number: true, subtotal: true, shipping: true, currency: true, payment_method: true, access_token: true } });
+  const existing = await prisma.retailOrder.findUnique({ where: { idempotency_key: input.idempotencyKey }, select: { order_number: true, subtotal: true, shipping: true, currency: true, payment_method: true, access_token: true, status: true, payment_status: true, payment_due_at: true } });
+  const lapsed = existing && (existing.status === "cancelled" || (["pending", "failed"].includes(existing.payment_status) && !!existing.payment_due_at && existing.payment_due_at <= new Date()));
+  if (lapsed) return { ok: false, message: "That order has expired or was cancelled. Please press Place order again." };
   if (existing) return { ok: true, orderNumber: existing.order_number, subtotal: existing.subtotal, shipping: existing.shipping, currency: existing.currency, paymentMethod: existing.payment_method, accessToken: existing.access_token };
 
+  // "We will send a payment link" is offered only while online payment is off. Accepted otherwise, it would be an order
+  // nobody has paid for and that never expires.
+  if (input.paymentMethod === "online_pending" && razorpayEnabled()) return { ok: false, message: "Please pay online to place your order. Reload the page and try again." };
   if (input.paymentMethod === "razorpay" && !razorpayEnabled()) return { ok: false, message: "Online payment is not available right now. Please try again later, or call us to order." };
 
   if (!(await hitRateLimit(rateLimitKey(`order:${clientId}`), 10, 3600))) return { ok: false, message: "Too many orders from this connection. Please try again later." };
@@ -92,7 +97,9 @@ export async function placeOrder(input: OrderInput, clientId: string, customerId
       },
       select: { id: true, order_number: true },
     }).then(async (o) => {
-      await reserveStock(tx, o.id, lines);
+      // Online payment: the units are only held until it is captured. Without it, the order takes them now.
+      await holdStock(tx, o.id, lines, { expiresAt: paymentDeadline() });
+      if (input.paymentMethod !== "razorpay" && (await sellStock(tx, o.id)) === "short") throw new Error("stock changed while placing the order");
       return o;
     });
   });

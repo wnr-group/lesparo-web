@@ -226,7 +226,7 @@ function PhotoPicker({ urls, main, onMain, onPick }: { urls: string[]; main: num
           <input id="new-images" name="images" type="file" multiple accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => onPick([...(e.target.files ?? [])])} />
         </label>
       </div>
-      <p className="mt-2 text-xs text-muted">JPG, PNG or WebP, up to 10 MB each, up to 12. Click a photo to make it Primary: it shows first on the product card. You can reorder them after saving.</p>
+      <p className="mt-2 text-xs text-muted">JPG, PNG or WebP, up to 12. Large photos are made smaller before they are sent. Click a photo to make it Primary: it shows first on the product card. You can reorder them after saving.</p>
     </div>
   );
 }
@@ -690,7 +690,7 @@ export function ImageManager({
       {error && <p className="mt-3 text-sm text-danger">{error}</p>}
       <div className="mt-6 border-t border-line pt-4">
         <ActionForm action={uploadAction} submitLabel="Upload" successMessage="Uploaded." resetOnSuccess>
-          <p className="mb-2 text-xs text-muted">Add images (JPG, PNG or WebP, up to 10 MB each)</p>
+          <p className="mb-2 text-xs text-muted">Add images (JPG, PNG or WebP). Large photos are made smaller before they are sent.</p>
           <FilePicker id="images" name="images" multiple accept="image/jpeg,image/png,image/webp" label="Choose images" />
         </ActionForm>
       </div>

@@ -4,10 +4,12 @@ import { CheckCircle2, Clock, XCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { ButtonLink } from "@/components/ui/button";
+import { orderKeys } from "@/lib/checkout-key";
 import { splitItemName } from "@/lib/catalogue/product-colours";
 import { formatPrice } from "@/lib/format";
 import type { OrderStatusView } from "@/lib/services/payments";
 import { PAYMENT_METHODS } from "@/lib/validation/order";
+import { CancelOrder } from "./cancel-order";
 import { useCart } from "./cart";
 import { VariantLine } from "./variant-line";
 import { RazorpayPay } from "./razorpay-pay";
@@ -30,6 +32,7 @@ export function PaymentStatusPanel({ order, token }: { order: OrderStatusView; t
     if ((paid || !online) && !cleared.current) {
       cleared.current = true;
       cart.clear();
+      orderKeys.done();
     }
   });
 
@@ -118,13 +121,26 @@ export function PaymentStatusPanel({ order, token }: { order: OrderStatusView; t
       </div>
     );
 
+  if (order.soldOut)
+    return (
+      <div role="status" className={shell}>
+        <Clock className="size-8 text-indigo" aria-hidden />
+        <h2 className="mt-4 font-display text-3xl font-bold">Payment received, but an item is sold out</h2>
+        <p className="mt-3 text-ink-soft">
+          Order reference <strong className="text-ink">{order.orderNumber}</strong> · {total}. It sold out before your payment arrived, so we cannot confirm this order yet. Our team will contact you about it.
+        </p>
+        {summary}
+        {links}
+      </div>
+    );
+
   if (paid || ps === "refunded" || ps === "partially_refunded" || ps === "refund_due")
     return (
       <div role="status" className={shell}>
         <CheckCircle2 className="size-8 text-success" aria-hidden />
-        <h2 className="mt-4 font-display text-3xl font-bold">{paid ? "Payment received, thank you" : ps === "refund_due" ? "Your payment is being refunded" : ps === "partially_refunded" ? "Part of this order was refunded" : "This order was refunded"}</h2>
+        <h2 className="mt-4 font-display text-3xl font-bold">{paid ? "Payment received, thank you" : ps === "refund_due" ? "Your refund is due" : ps === "partially_refunded" ? "Part of this order was refunded" : "This order was refunded"}</h2>
         <p className="mt-3 text-ink-soft">
-          Order reference <strong className="text-ink">{order.orderNumber}</strong> · {total}. {paid ? "We will confirm delivery details by phone or email." : ps === "refund_due" ? "This order was cancelled before your payment arrived, so the full amount is being returned to your original payment method." : "The refund returns to your original payment method."}
+          Order reference <strong className="text-ink">{order.orderNumber}</strong> · {total}. {paid ? "We will confirm delivery details by phone or email." : ps === "refund_due" ? "This order was cancelled, so your payment is due to be returned to your original payment method." : "The refund returns to your original payment method."}
         </p>
         {summary}
         {links}
@@ -138,6 +154,18 @@ export function PaymentStatusPanel({ order, token }: { order: OrderStatusView; t
         <h2 className="mt-4 font-display text-3xl font-bold">This order was cancelled</h2>
         <p className="mt-3 text-ink-soft">
           Order reference <strong className="text-ink">{order.orderNumber}</strong>. Please call us if you think this is a mistake.
+        </p>
+        {links}
+      </div>
+    );
+
+  if (order.expired)
+    return (
+      <div role="status" className={shell}>
+        <XCircle className="size-8 text-danger" aria-hidden />
+        <h2 className="mt-4 font-display text-3xl font-bold">This order has expired</h2>
+        <p className="mt-3 text-ink-soft">
+          Order reference <strong className="text-ink">{order.orderNumber}</strong>. The time to pay ran out. Please place the order again.
         </p>
         {links}
       </div>
@@ -170,6 +198,7 @@ export function PaymentStatusPanel({ order, token }: { order: OrderStatusView; t
       <div className="mt-6">
         <RazorpayPay orderNumber={order.orderNumber} token={token} amount={Math.round((order.subtotal + order.shipping) * 100)} currency={order.currency} label={failed ? "Try payment again" : "Pay securely"} />
       </div>
+      <CancelOrder orderNumber={order.orderNumber} token={token} />
     </div>
   );
 }

@@ -3,6 +3,7 @@
 import { Loader2 } from "lucide-react";
 import { createContext, use, useActionState, useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { buttonClass } from "@/components/ui/button";
+import { shrinkUploads, UPLOAD_TOO_LARGE } from "@/lib/upload-limit";
 
 type ActionState = { ok?: boolean; error?: string; fields?: Record<string, string> };
 
@@ -27,7 +28,7 @@ export function ActionForm({
   resetOnSuccess?: boolean;
   className?: string;
 }) {
-  const [state, formAction, pending] = useActionState(action, {});
+  const [state, formAction, pending] = useActionState(async (previous: ActionState, fd: FormData): Promise<ActionState> => ((await shrinkUploads(fd)) ? action(previous, fd) : { error: UPLOAD_TOO_LARGE }), {});
   const formRef = useRef<HTMLFormElement>(null);
   // The success message hides 4s after each result; a new result shows it again.
   const [dismissed, setDismissed] = useState<ActionState | null>(null);

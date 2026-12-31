@@ -6,7 +6,7 @@ import { z } from "zod";
 import { clientId } from "@/lib/auth/client-id";
 import { CustomerAuthError, endCustomerSession, requireCustomer, safeNext, startCustomerSession } from "@/lib/auth/customer";
 import { prisma } from "@/lib/db";
-import { authenticateCustomer, changePassword, confirmEmailToken, registerCustomer, requestEmailChange, requestPasswordReset, resendVerification, resetPassword } from "@/lib/services/customer-auth";
+import { authenticateCustomer, changePassword, confirmEmailToken, registerCustomer, requestEmailChange, requestPasswordReset, resendVerification, resetPassword, tokenIsLive, verifyEmailWithPassword } from "@/lib/services/customer-auth";
 import { deleteAddress, makeDefaultAddress, saveAddress } from "@/lib/services/customer-account";
 import { fieldErrors } from "@/lib/services/enquiry-form";
 import { addressSchema, changePasswordSchema, emailChangeSchema, forgotSchema, loginSchema, profileSchema, registerSchema, resetSchema, tokenSchema } from "@/lib/validation/customer";
@@ -120,11 +120,10 @@ export async function confirmEmailAction(_prev: AccountState, fd: FormData): Pro
   const result = await guard(async () => {
     const parsed = tokenSchema.safeParse({ token: fd.get("token") });
     if (!parsed.success) return { message: "This link is invalid or has expired." };
-    let r = await confirmEmailToken(parsed.data.token, "verify_email");
-    if (!r.ok) {
-      const alt = await confirmEmailToken(parsed.data.token, "change_email");
-      if (alt.ok) r = alt;
-    }
+    // A change of address was asked for by a signed-in customer; a new sign-up has to prove its password.
+    const r = (await tokenIsLive(parsed.data.token, "change_email"))
+      ? await confirmEmailToken(parsed.data.token, "change_email")
+      : await verifyEmailWithPassword(parsed.data.token, String(fd.get("password") ?? ""), await clientId());
     if (!r.ok) return { message: r.message };
     return { ok: true, code: r.changed ? "changed" : "verified" };
   });

@@ -1,4 +1,5 @@
 import { stockLabel } from "@/lib/inventory/status";
+import { ReleaseHolds } from "@/components/site/release-holds";
 import { ArrowRight, ChevronDown, ChevronRight, ClipboardList, Flame, Globe, Heart, HelpCircle, Info, Layers, Package, RotateCcw, Ruler, ShieldCheck, Shirt, Store, Truck, type LucideIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -168,6 +169,7 @@ async function ProductView({ params }: { params: Promise<{ slug: string }> }) {
             </p>
           )}
           {retail && largeSizes.length > 0 && <p className="mt-1 text-sm text-ink-soft">{`${largeSizes.join(", ")}: ${formatPrice(p.priceLarge!, p.currency)} per piece`}</p>}
+          {(p.stock.level === "out" || p.soldOutSizes.length > 0) && <ReleaseHolds productId={p.id} />}
           {stockText && (
             <p className={`mt-3 inline-flex items-center gap-2 rounded-full px-3 py-1 text-[0.78rem] font-bold ${p.stock.level === "out" ? "bg-danger text-white" : "bg-[#fff1cc] text-[#8a5a12] ring-1 ring-[#f0c35a]"}`}>
               {p.stock.level === "low" && <Flame aria-hidden className="size-4 fill-[#f59e0b] text-[#d9480f] motion-safe:animate-[flame_1.4s_ease-in-out_infinite]" />}

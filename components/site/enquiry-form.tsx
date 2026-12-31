@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useActionState, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { EnquiryFormState } from "@/app/(site)/wholesale/actions";
 import { BUSINESS } from "@/lib/business";
+import { shrinkUploads, UPLOAD_TOO_LARGE } from "@/lib/upload-limit";
 import { ATTACHMENT_RULES, IEC_PATTERN, isGstin } from "@/lib/validation/enquiry";
 import { readEnquiryList, useEnquiryList } from "./enquiry-list";
 
@@ -82,7 +83,11 @@ export function EnquiryForm({
   preselectColour?: string;
   preselectSize?: string;
 }) {
-  const [state, formAction, pending] = useActionState(action, { status: "idle" } as EnquiryFormState);
+  const [state, formAction, pending] = useActionState(async (previous: EnquiryFormState, fd: FormData): Promise<EnquiryFormState> => {
+    if (await shrinkUploads(fd)) return action(previous, fd);
+    const values = Object.fromEntries([...fd].flatMap(([k, v]) => (typeof v === "string" ? [[k, v]] : [])));
+    return { status: "error", message: UPLOAD_TOO_LARGE, fields: { attachments: UPLOAD_TOO_LARGE }, values };
+  }, { status: "idle" } as EnquiryFormState);
   const list = useEnquiryList();
   const [idempotencyKey, setIdempotencyKey] = useState("");
   const [lines, setLines] = useState<Line[]>([]);
@@ -373,7 +378,7 @@ export function EnquiryForm({
         <Field id={`${uid}-msg`} label="Requirement" required error={err("message")} hint="Delivery location, timelines, packing or branding needs.">
           <textarea {...aria(`${uid}-msg`, "message")} rows={4} className="field field-soft" />
         </Field>
-        <Field id={`${uid}-files`} label={`Reference files (up to ${ATTACHMENT_RULES.maxFiles}, 8 MB each)`} error={err("attachments")} hint="JPG, PNG, WebP or PDF. Files are stored privately.">
+        <Field id={`${uid}-files`} label={`Reference files (up to ${ATTACHMENT_RULES.maxFiles}, 4 MB in total)`} error={err("attachments")} hint="JPG, PNG, WebP or PDF. Files are stored privately.">
           <label
             htmlFor={`${uid}-files`}
             className={clsx("flex cursor-pointer items-center gap-3 rounded-lg border border-dashed border-sand bg-paper px-4 py-4 text-sm hover:border-ink", err("attachments") && "border-danger")}

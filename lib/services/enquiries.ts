@@ -3,6 +3,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { prisma } from "@/lib/db";
 import { serverEnv } from "@/lib/env";
 import { removeFile, saveFile } from "@/lib/storage";
+import { UPLOAD_TOO_LARGE } from "@/lib/upload-limit";
 import { ATTACHMENT_RULES, type EnquiryInput } from "@/lib/validation/enquiry";
 import { safeDisplayName, sniffFileType } from "./file-sniff";
 import { jobsForNewEnquiry } from "./jobs";
@@ -17,9 +18,10 @@ export function validateAttachments(files: File[]): Promise<{ ok: true; files: V
   return (async () => {
     const real = files.filter((f) => f.size > 0);
     if (real.length > ATTACHMENT_RULES.maxFiles) return { ok: false, message: `Attach up to ${ATTACHMENT_RULES.maxFiles} files.` };
+    if (real.reduce((sum, f) => sum + f.size, 0) > ATTACHMENT_RULES.maxBytes) return { ok: false, message: UPLOAD_TOO_LARGE };
     const out: ValidatedFile[] = [];
     for (const f of real) {
-      if (f.size > ATTACHMENT_RULES.maxBytes) return { ok: false, message: `${safeDisplayName(f.name)} is larger than 8 MB.` };
+      if (f.size > ATTACHMENT_RULES.maxBytes) return { ok: false, message: `${safeDisplayName(f.name)} is larger than 4 MB.` };
       const bytes = new Uint8Array(await f.arrayBuffer());
       const type = sniffFileType(bytes);
       if (!type) return { ok: false, message: `${safeDisplayName(f.name)} is not a JPG, PNG, WebP or PDF file.` };
