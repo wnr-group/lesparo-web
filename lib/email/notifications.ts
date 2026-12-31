@@ -17,9 +17,13 @@ type Order = NonNullable<Awaited<ReturnType<typeof loadOrder>>>;
 const statusUrl = (o: Order) => (o.access_token ? `${siteUrl()}/checkout/status?o=${encodeURIComponent(o.order_number)}&t=${encodeURIComponent(o.access_token)}` : null);
 const accountUrl = (o: Order) => (o.customer_id ? `${siteUrl()}/account/orders/${encodeURIComponent(o.order_number)}` : statusUrl(o));
 
+const paidSoldOut = async (orderId: string) => !!(await prisma.orderAudit.findFirst({ where: { order_id: orderId, action: "paid_without_stock" }, select: { id: true } }));
+
 export async function sendOrderPlaced(orderId: string) {
   const o = await loadOrder(orderId);
   if (!o) return;
+  // An online order is confirmed only by its payment, and not at all if an item sold out before the money arrived.
+  if (o.payment_method === "razorpay" && (o.payment_status !== "paid" || (await paidSoldOut(o.id)))) return;
   const rendered = templates.orderPlaced({
     name: o.customer_name,
     orderNumber: o.order_number,
@@ -31,9 +35,7 @@ export async function sendOrderPlaced(orderId: string) {
     shipTo: `${o.address_line}, ${o.city}, ${o.state} ${o.postcode}`,
     gstNumber: o.gst_number,
     siteUrl: siteUrl(),
-    // An order still to be paid links to the page that takes the payment.
-    awaitingPayment: o.payment_method === "razorpay" && o.payment_status !== "paid",
-    statusUrl: o.payment_method === "razorpay" && o.payment_status !== "paid" ? statusUrl(o) : accountUrl(o),
+    statusUrl: accountUrl(o),
   });
   await sendEmail({ to: o.email, rendered, template: "order_placed", key: `order_placed:${o.id}`, entityId: o.id });
 }
@@ -43,8 +45,7 @@ export async function sendPaymentSuccess(orderId: string) {
   if (!o) return;
   const data = { name: o.customer_name, orderNumber: o.order_number, currency: o.currency, amount: o.subtotal + o.shipping, siteUrl: siteUrl(), statusUrl: accountUrl(o) };
   // Paid after the last units went: the buyer must not be told that all is well.
-  const soldOut = await prisma.orderAudit.findFirst({ where: { order_id: o.id, action: "paid_without_stock" }, select: { id: true } });
-  const rendered = soldOut ? templates.paidSoldOut(data) : templates.paymentSuccess(data);
+  const rendered = (await paidSoldOut(o.id)) ? templates.paidSoldOut(data) : templates.paymentSuccess(data);
   await sendEmail({ to: o.email, rendered, template: "payment_success", key: `payment_success:${o.id}`, entityId: o.id });
 }
 

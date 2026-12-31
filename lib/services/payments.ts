@@ -4,7 +4,7 @@ import { prisma } from "@/lib/db";
 import { decideSettlement, SETTLED_STATUSES, mergePaymentStatus, nextOrderPaymentStatus, orderAmountPaise, safeEqualText, verifyCheckoutSignature, verifyWebhookSignature, type GatewayPayment, type Settlement } from "@/lib/payments/core";
 import { createGateway, razorpayConfig, type RazorpayGateway } from "@/lib/payments/razorpay";
 import { recordRemoteRefund, syncOrderRefunds } from "@/lib/services/refunds";
-import { notifyPaymentFailed, notifyPaymentSuccess } from "@/lib/email/notifications";
+import { notifyOrderPlaced, notifyPaymentFailed, notifyPaymentSuccess } from "@/lib/email/notifications";
 import { notifyWhatsappPaid } from "@/lib/whatsapp/notifications";
 import { HOLD_MS, holdStock, lockHolds, orderLines, paymentDeadline, releaseHolds, sellStock } from "@/lib/inventory/reservations";
 import { OutOfStockError } from "@/lib/inventory/stock";
@@ -204,6 +204,7 @@ async function applyPayment(order: OrderForApply, payment: GatewayPayment, extra
     return settlement;
   }, { timeout: 20_000, maxWait: 10_000 });
   if (notice === "paid") {
+    notifyOrderPlaced(order.id);
     notifyPaymentSuccess(order.id);
     notifyWhatsappPaid(order.id);
   } else if (notice === "failed") notifyPaymentFailed(order.id, payment.id);

@@ -182,7 +182,6 @@ export const templates = {
     gstNumber?: string | null;
     siteUrl: string;
     statusUrl: string | null;
-    awaitingPayment?: boolean;
   }): Rendered =>
     render({
       subject: `Order received: ${d.orderNumber}`,
@@ -191,7 +190,7 @@ export const templates = {
       greeting: hi(d.name),
       siteUrl: d.siteUrl,
       blocks: [
-        { kind: "p", text: d.awaitingPayment ? "We have received your order. It is confirmed once your payment reaches us." : "We have received your order." },
+        { kind: "p", text: "We have received your order." },
         { kind: "rows", rows: [["Order number", d.orderNumber], ["Payment", d.paymentMethod]] },
         {
           kind: "items",
@@ -199,7 +198,7 @@ export const templates = {
           total: ["Total", money(d.subtotal + (d.shipping ?? 0), d.currency)],
         },
         { kind: "rows", rows: [["Delivering to", d.shipTo], ...(d.gstNumber ? [["GST number", d.gstNumber] as [string, string]] : [])] },
-        ...(d.statusUrl ? [{ kind: "button", label: d.awaitingPayment ? "View order and pay" : "View order", url: d.statusUrl } as Block] : []),
+        ...(d.statusUrl ? [{ kind: "button", label: "View order", url: d.statusUrl } as Block] : []),
       ],
     }),
   paymentSuccess: (d: { name: string; orderNumber: string; currency: string; amount: number; siteUrl: string; statusUrl: string | null }): Rendered =>

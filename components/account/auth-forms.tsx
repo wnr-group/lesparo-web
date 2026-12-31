@@ -87,9 +87,6 @@ export function ForgotPasswordForm() {
     return (
       <div role="status" className="space-y-4">
         <Result state={state} />
-        <BackLink href="/account/login">
-          Back to sign in
-        </BackLink>
       </div>
     );
   return (
