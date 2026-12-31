@@ -8,7 +8,7 @@ function form(overrides: Record<string, string | null> = {}) {
     idempotencyKey: "0b8e9c5e-3a52-4f63-9a35-2d6c8f9a1b11",
     customerName: "Test Buyer",
     companyName: "Test Traders",
-    gstNumber: "33abcde1234f1z5",
+    gstNumber: "33abcde1234f1z7",
     email: "buyer@example.com",
     phone: "+91 90000 00000",
     message: "Need 600 pieces delivered to Coimbatore.",
@@ -29,7 +29,7 @@ describe("wholesale enquiry validation", () => {
   });
 
   it("requires a shop name and a valid GST number, and uppercases the GST", () => {
-    expect(parseEnquiryForm(form()).data).toMatchObject({ companyName: "Test Traders", gstNumber: "33ABCDE1234F1Z5", priceListRequest: false });
+    expect(parseEnquiryForm(form()).data).toMatchObject({ companyName: "Test Traders", gstNumber: "33ABCDE1234F1Z7", priceListRequest: false });
     expect(parseEnquiryForm(form({ companyName: "" })).error?.issues[0].path).toEqual(["companyName"]);
     expect(parseEnquiryForm(form({ gstNumber: "" })).success).toBe(false);
     expect(parseEnquiryForm(form({ gstNumber: "NOT-A-GSTIN" })).success).toBe(false);

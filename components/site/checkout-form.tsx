@@ -198,7 +198,7 @@ function OrderForm({ action, onlinePayments = false, prefill = {}, onSaved }: Pr
           <label htmlFor="gstNumber" className="mb-1.5 block text-sm font-medium">
             GST number <span className="font-normal text-muted">(optional)</span>
           </label>
-          <input id="gstNumber" name="gstNumber" maxLength={15} pattern="[0-9]{2}[A-Za-z]{5}[0-9]{4}[A-Za-z][1-9A-Za-z][Zz][0-9A-Za-z]" title="15-character GST number, for example 33ABCDE1234F1Z5" placeholder="33ABCDE1234F1Z5" autoComplete="off" aria-invalid={f.gstNumber ? true : undefined} aria-describedby={f.gstNumber ? "gstNumber-error" : undefined} className={`${input} w-full uppercase`} />
+          <input id="gstNumber" name="gstNumber" maxLength={15} pattern="[0-9]{2}[A-Za-z]{5}[0-9]{4}[A-Za-z][1-9A-Za-z][Zz][0-9A-Za-z]" title="15-character GST number, for example 33ABCDE1234F1Z7" placeholder="33ABCDE1234F1Z7" autoComplete="off" aria-invalid={f.gstNumber ? true : undefined} aria-describedby={f.gstNumber ? "gstNumber-error" : undefined} className={`${input} w-full uppercase`} />
           {f.gstNumber && (
             <p id="gstNumber-error" className="mt-1.5 text-xs text-danger">
               {f.gstNumber}
