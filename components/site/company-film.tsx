@@ -11,7 +11,7 @@ export function CompanyFilm({ data }: { data: HomeContent["companyFilm"] }) {
         <div className="grid items-center gap-10 lg:grid-cols-[1.5fr_1fr] lg:gap-12">
           <div data-reveal="clip" className="relative aspect-[16/10] overflow-hidden rounded-[2rem] bg-[#2b1d16] shadow-[0_40px_80px_-40px_rgba(60,30,15,0.6)]">
             {data.video ? (
-              <AutoVideo src={data.video} poster={data.image} label={data.heading} controls className="size-full object-cover" />
+              <AutoVideo src={data.video} poster={data.image} label={data.heading} sound={data.sound !== false} soundButton className="size-full object-cover" />
             ) : (
               <>
                 <Image src={data.image} alt="" fill sizes="(min-width:1024px) 55vw, 100vw" className="object-cover" style={{ objectPosition: data.focus }} />

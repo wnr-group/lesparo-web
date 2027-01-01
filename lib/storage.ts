@@ -42,6 +42,17 @@ export async function saveFile(area: StorageArea, relative: string, bytes: Uint8
   if (!res.ok) throw new Error(`Storage upload failed for ${relative}: ${res.status} ${await res.text()}`);
 }
 
+/** A one-time address the browser can upload this one file to, for files too big to pass through the app. */
+export async function createUploadUrl(area: StorageArea, relative: string): Promise<string> {
+  const p = objectPath(relative);
+  if (!p) throw new Error(`Invalid storage path: ${relative}`);
+  const { url, headers } = config();
+  const res = await fetch(`${url}/storage/v1/object/upload/sign/${BUCKETS[area]}/${p}`, { method: "POST", headers });
+  if (!res.ok) throw new Error(`Storage upload address failed for ${relative}: ${res.status} ${await res.text()}`);
+  const signed = (await res.json()) as { url: string };
+  return `${url}/storage/v1${signed.url}`;
+}
+
 export async function readStoredFile(area: StorageArea, relative: string): Promise<Buffer | null> {
   const p = objectPath(relative);
   if (!p) return null;

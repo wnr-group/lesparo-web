@@ -208,11 +208,11 @@ export function HomeEditor({ initial, categories, products }: { initial: HomeCon
             <p className="text-xs text-muted">Each card is a video. Until a video is uploaded, the picture shows with a &ldquo;video coming soon&rdquo; mark.</p>
             <Text label="Label" value={innovations.label} max={60} onChange={(label) => set("innovations", { label })} />
             <Text label="Heading" value={innovations.heading} max={60} onChange={(heading) => set("innovations", { heading })} />
-            <Items name="Fabric" max={8} items={innovations.items} onChange={(items) => set("innovations", { items })} blank={() => ({ name: "", tag: "", line: "", link: "/shop", image: "", focus: "50% 50%", video: "" })}>
+            <Items name="Fabric" max={8} items={innovations.items} onChange={(items) => set("innovations", { items })} blank={() => ({ name: "", tag: "", line: "", link: "/shop", image: "", focus: "50% 50%", video: "", sound: true as boolean | undefined })}>
               {(f, change) => (
                 <>
                   <Picture label="Picture (shown until the video loads)" value={f.image} focus={f.focus} onChange={(image) => change({ image })} onFocus={(focus) => change({ focus })} />
-                  <VideoUpload label="Video" value={f.video} onChange={(video) => change({ video })} />
+                  <VideoUpload label="Video" value={f.video} onChange={(video) => change({ video })} sound={f.sound !== false} onSound={(sound) => change({ sound })} />
                   <div className="grid gap-3 sm:grid-cols-2">
                     <Text label="Fabric name" value={f.name} max={40} onChange={(name) => change({ name })} />
                     <Text label="Used for (small text above the name)" value={f.tag} max={40} onChange={(tag) => change({ tag })} />
@@ -227,7 +227,7 @@ export function HomeEditor({ initial, categories, products }: { initial: HomeCon
           <Section {...section("companyFilm", "9. Company film", "A video with a few words beside it")}>
             <p className="text-xs text-muted">With no video, a placeholder shows until one is uploaded.</p>
             <Picture label="Picture (shown until the video loads)" value={companyFilm.image} focus={companyFilm.focus} onChange={(image) => set("companyFilm", { image })} onFocus={(focus) => set("companyFilm", { focus })} />
-            <VideoUpload label="Video" value={companyFilm.video} onChange={(video) => set("companyFilm", { video })} />
+            <VideoUpload label="Video" value={companyFilm.video} onChange={(video) => set("companyFilm", { video })} sound={companyFilm.sound !== false} onSound={(sound) => set("companyFilm", { sound })} />
             <Text label="Label" value={companyFilm.label} max={60} onChange={(label) => set("companyFilm", { label })} />
             <Text label="Heading" value={companyFilm.heading} max={60} onChange={(heading) => set("companyFilm", { heading })} />
             <Text label="Text" rows={3} value={companyFilm.text} max={400} onChange={(text) => set("companyFilm", { text })} />
