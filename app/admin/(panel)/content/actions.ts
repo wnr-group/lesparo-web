@@ -1,11 +1,12 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
 import { refresh, updateTag } from "next/cache";
 import { AuthorizationError, requireAdmin } from "@/lib/auth/staff";
 import { CONTENT_TAG } from "@/lib/catalogue/queries";
 import { prisma } from "@/lib/db";
-import { saveUploadedImage, saveUploadedVideo, UploadError } from "@/lib/services/admin-upload";
-import { publicMediaUrl } from "@/lib/storage";
+import { saveUploadedImage, UploadError } from "@/lib/services/admin-upload";
+import { createUploadUrl, publicMediaUrl } from "@/lib/storage";
 import { HOME_PAGE_KEY, homeSchema } from "@/lib/validation/home-page";
 
 export type ActionState = { ok?: boolean; error?: string; fields?: Record<string, string> };
@@ -81,13 +82,17 @@ export async function uploadHomeImage(fd: FormData): Promise<{ url?: string; err
   }
 }
 
-/** Stores one film for the home page and returns the address to play it from. The page changes only when it is saved. */
-export async function uploadHomeVideo(fd: FormData): Promise<{ url?: string; error?: string }> {
+/**
+ * Gives the browser a one-time address to upload one home page film to, and the address to play it from afterwards.
+ * The film does not pass through the app, which would limit it to 4 MB. The bucket enforces the size and type.
+ */
+export async function startHomeVideoUpload(ext: "mp4" | "webm"): Promise<{ uploadUrl?: string; url?: string; error?: string }> {
   try {
     await requireAdmin();
-    return { url: publicMediaUrl(await saveUploadedVideo(fd, "video", "site/home"))! };
+    const path = `site/home/${randomUUID()}.${ext === "webm" ? "webm" : "mp4"}`;
+    return { uploadUrl: await createUploadUrl("media", path), url: publicMediaUrl(path)! };
   } catch (err) {
-    if (err instanceof AuthorizationError || err instanceof UploadError) return { error: err.message };
+    if (err instanceof AuthorizationError) return { error: err.message };
     console.error("[admin/content]", err);
     return { error: "The upload failed. Please try again." };
   }

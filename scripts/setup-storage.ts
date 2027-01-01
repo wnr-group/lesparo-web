@@ -8,11 +8,12 @@
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { BUCKETS, saveFile, type StorageArea } from "../lib/storage";
+import { VIDEO_LIMIT_BYTES } from "../lib/upload-limit";
 
 const MB = 1024 * 1024;
 const SETTINGS: Record<StorageArea, { public: boolean; file_size_limit: number; allowed_mime_types: string[] }> = {
-  // Videos (home page films) are allowed here too, up to 24 MB: the admin upload checks the same limit.
-  media: { public: true, file_size_limit: 24 * MB, allowed_mime_types: ["image/jpeg", "image/png", "image/webp", "image/avif", "video/mp4", "video/webm"] },
+  // Videos (home page films) are allowed here too, up to 50 MB: the admin upload checks the same limit.
+  media: { public: true, file_size_limit: VIDEO_LIMIT_BYTES, allowed_mime_types: ["image/jpeg", "image/png", "image/webp", "image/avif", "video/mp4", "video/webm"] },
   attachments: { public: false, file_size_limit: 10 * MB, allowed_mime_types: ["image/jpeg", "image/png", "image/webp", "application/pdf"] },
 };
 

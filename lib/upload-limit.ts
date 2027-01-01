@@ -4,6 +4,10 @@
  */
 export const UPLOAD_LIMIT_BYTES = 4 * 1024 * 1024;
 
+/** Videos go from the browser straight to storage, so they are not bound by the limit above. 50 MB is the most storage takes. */
+export const VIDEO_LIMIT_BYTES = 50 * 1024 * 1024;
+export const VIDEO_TOO_LARGE = "The video must be under 50 MB. Shorten it or compress it first.";
+
 export const UPLOAD_TOO_LARGE = "The files are too large to send together (4 MB at most). Choose fewer or smaller files.";
 
 /** Photos under this are left as they are. */

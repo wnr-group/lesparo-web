@@ -2,8 +2,9 @@
 
 import { ArrowDown, ArrowUp, ChevronDown, ImagePlus, Loader2, Plus, Trash2, Video } from "lucide-react";
 import { useId, useState, useTransition, type ReactNode } from "react";
-import { shrinkUploads, UPLOAD_LIMIT_BYTES, UPLOAD_TOO_LARGE } from "@/lib/upload-limit";
-import { uploadHomeImage, uploadHomeVideo } from "@/app/admin/(panel)/content/actions";
+import { sniffVideoType } from "@/lib/services/file-sniff";
+import { shrinkUploads, UPLOAD_TOO_LARGE, VIDEO_LIMIT_BYTES, VIDEO_TOO_LARGE } from "@/lib/upload-limit";
+import { startHomeVideoUpload, uploadHomeImage } from "@/app/admin/(panel)/content/actions";
 
 /** The form pieces used by the home page editor. Every one is controlled, so the preview can follow each keystroke. */
 
@@ -171,27 +172,34 @@ export function Section({ title, help, show, onShow, open, onOpen, children }: {
   );
 }
 
-/** A film for the home page: upload an MP4 or WebM (up to 4 MB), preview it, or remove it. Empty means no video yet. */
-export function VideoUpload({ label, value, onChange }: { label: string; value: string; onChange: (url: string) => void }) {
+/** A film for the home page: upload an MP4 or WebM (up to 50 MB), preview it, or remove it. Empty means no video yet. */
+export function VideoUpload({ label, value, onChange, sound, onSound }: { label: string; value: string; onChange: (url: string) => void; sound: boolean; onSound: (sound: boolean) => void }) {
   const id = useId();
   const [busy, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const upload = (file: File | undefined) => {
     if (!file) return;
-    const fd = new FormData();
-    fd.set("video", file);
-    if (file.size > UPLOAD_LIMIT_BYTES) return setError("The video must be under 4 MB. Shorten it or compress it first.");
+    if (file.size > VIDEO_LIMIT_BYTES) return setError(VIDEO_TOO_LARGE);
+    setError(null);
     start(async () => {
-      const result = await uploadHomeVideo(fd);
-      setError(result.error ?? null);
-      if (result.url) onChange(result.url);
+      try {
+        const type = sniffVideoType(new Uint8Array(await file.slice(0, 12).arrayBuffer()));
+        if (!type) return setError("Use an MP4 or WebM video.");
+        const result = await startHomeVideoUpload(type.ext);
+        if (!result.uploadUrl || !result.url) return setError(result.error ?? "The upload failed. Please try again.");
+        const res = await fetch(result.uploadUrl, { method: "PUT", headers: { "Content-Type": type.mime, "Cache-Control": "max-age=31536000" }, body: file });
+        if (!res.ok) return setError("The upload failed. Please try again.");
+        onChange(result.url);
+      } catch {
+        setError("The upload failed. Check your connection and try again.");
+      }
     });
   };
   return (
     <div className="flex items-start gap-3">
-      <div className="relative aspect-video w-28 shrink-0 overflow-hidden rounded-lg bg-mist ring-1 ring-line">
+      <div className="relative aspect-video w-44 shrink-0 overflow-hidden rounded-lg bg-mist ring-1 ring-line">
         {value ? (
-          <video src={value} muted playsInline preload="metadata" className="size-full object-cover" />
+          <video src={value} muted autoPlay loop playsInline preload="metadata" className="size-full object-cover" />
         ) : (
           <span className="absolute inset-0 grid place-items-center text-center text-[0.6rem] text-muted">No video yet</span>
         )}
@@ -224,7 +232,11 @@ export function VideoUpload({ label, value, onChange }: { label: string; value: 
             </button>
           )}
         </div>
-        <p className="mt-1 text-[0.7rem] text-muted">MP4 or WebM, up to 4 MB. It plays by itself, muted and looping.</p>
+        <p className="mt-1 text-[0.7rem] text-muted">{busy ? "Uploading… keep this page open." : "MP4 or WebM, up to 50 MB. It plays by itself and loops."}</p>
+        <label className="mt-2 flex items-center gap-1.5 text-xs">
+          <input type="checkbox" checked={sound} onChange={(e) => onSound(e.target.checked)} className="accent-indigo" /> Play with sound
+        </label>
+        <p className="mt-1 text-[0.7rem] text-muted">{sound ? "Browsers allow sound only after a visitor clicks or taps the page. Until then it plays silently." : "Plays silently for everyone."}</p>
         {error && (
           <p role="alert" className="mt-1 text-xs text-danger">
             {error}

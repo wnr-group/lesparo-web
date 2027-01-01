@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import { ArrowRight, ChevronLeft, ChevronRight, Play } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight, Play, Volume2, VolumeX } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState } from "react";
@@ -15,6 +15,8 @@ import type { HomeContent } from "@/lib/validation/home-page";
  */
 export function Innovations({ data }: { data: HomeContent["innovations"] }) {
   const [i, setI] = useState(0);
+  const [quiet, setQuiet] = useState(false); // the visitor turned the sound off
+  const [audible, setAudible] = useState<Record<number, boolean>>({}); // which cards can be heard right now
   const touch = useRef<number | null>(null);
   const items = data.items;
   const n = items.length;
@@ -63,7 +65,7 @@ export function Innovations({ data }: { data: HomeContent["innovations"] }) {
             >
               <button type="button" tabIndex={-1} onClick={() => !a && setI(k)} className="relative block size-full overflow-hidden rounded-2xl bg-[#2b1d16] shadow-[0_30px_60px_-30px_rgba(60,30,15,0.55)]">
                 {it.video ? (
-                  <AutoVideo src={it.video} poster={it.image} label={`${it.name} video`} active={a} className="absolute inset-0 size-full object-cover" />
+                  <AutoVideo src={it.video} poster={it.image} label={`${it.name} video`} active={a} sound={it.sound !== false && !quiet} onAudible={(on) => setAudible((s) => ({ ...s, [k]: on }))} className="absolute inset-0 size-full object-cover" />
                 ) : (
                   <>
                     <Image src={it.image} alt="" fill sizes="(min-width:1024px) 45vw, 80vw" className="object-cover" style={{ objectPosition: it.focus }} />
@@ -81,6 +83,11 @@ export function Innovations({ data }: { data: HomeContent["innovations"] }) {
                   <span className="mt-1 block font-display text-[clamp(1.5rem,1rem+1.8vw,2.6rem)] font-extrabold leading-none tracking-tight">{it.name}</span>
                 </span>
               </button>
+              {a && it.video && it.sound !== false && (
+                <button type="button" aria-pressed={!!audible[k]} aria-label={audible[k] ? "Turn the sound off" : "Turn the sound on"} onClick={() => setQuiet(!!audible[k])} className="absolute right-4 top-4 grid size-11 place-items-center rounded-full bg-[#fff1e0]/95 text-[#b4532a] shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun">
+                  {audible[k] ? <Volume2 className="size-5" aria-hidden /> : <VolumeX className="size-5" aria-hidden />}
+                </button>
+              )}
             </div>
           );
         })}

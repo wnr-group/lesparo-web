@@ -76,10 +76,10 @@ export const homeSchema = z.object({
     show: z.boolean(),
     label: text(60),
     heading: needed(60),
-    items: z.array(z.object({ name: needed(40), tag: text(40), line: text(200), link: linkSchema, image: imageSchema, focus, video })).max(8),
+    items: z.array(z.object({ name: needed(40), tag: text(40), line: text(200), link: linkSchema, image: imageSchema, focus, video, sound: z.boolean().optional() })).max(8),
   }),
   /** The company film with a few words beside it. No video yet shows a placeholder. */
-  companyFilm: z.object({ show: z.boolean(), label: text(60), heading: needed(60), text: text(400), video, image: imageSchema, focus }),
+  companyFilm: z.object({ show: z.boolean(), label: text(60), heading: needed(60), text: text(400), video, sound: z.boolean().optional(), image: imageSchema, focus }),
   film2: z.object({ show: z.boolean() }),
   details: z.object({ show: z.boolean(), label: text(60), heading: needed(100), panels: z.array(picture).max(3) }),
   quality: z.object({ show: z.boolean(), label: text(60), heading: needed(100), highlight: text(100), points: z.array(z.object({ title: needed(60), text: text(300) })).max(3), ...button, badge: text(60), image: imageSchema, focus }),
